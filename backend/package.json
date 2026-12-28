@@ -1,0 +1,11 @@
+{
+  "name": "busan-job-buddy-backend",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.9" },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/server.js",
+    "test": "node --test \"test/*.test.js\"",
+    "examples": "node test/examples.js"
+  }
+}

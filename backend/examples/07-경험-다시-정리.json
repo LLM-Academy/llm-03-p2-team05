@@ -1,0 +1,133 @@
+{
+  "path": "POST /api/facts",
+  "request": {
+    "consent": true,
+    "student": {
+      "language": "vi",
+      "major": "경영학",
+      "degree": "4년제 졸업",
+      "visa": "D-10",
+      "topik": 4,
+      "languages": [
+        "베트남어"
+      ],
+      "wantedJobs": [
+        "마케팅",
+        "판매·상담"
+      ],
+      "skills": ""
+    },
+    "qa": [
+      {
+        "kind": "basic",
+        "question": "Hãy kể về một trải nghiệm bạn nhớ nhất ở trường, khi làm thêm hoặc trong câu lạc bộ. Lúc đó bạn đã làm gì?",
+        "answer": "Ở lễ hội của trường, tôi đã bán món ăn Việt Nam ở một gian hàng cùng 4 người bạn.",
+        "posting": ""
+      },
+      {
+        "kind": "basic",
+        "question": "Lúc đó bạn phụ trách việc gì?",
+        "answer": "Nhiều khách thấy món ăn lạ nên tôi so sánh với món Hàn Quốc tương tự để giải thích bằng tiếng Hàn.",
+        "posting": ""
+      },
+      {
+        "kind": "basic",
+        "question": "Lúc đó bạn phụ trách việc gì?",
+        "answer": "Chúng tôi bán hết 120 phần trong một ngày. Tôi phụ trách giới thiệu món ăn cho khách.",
+        "posting": ""
+      },
+      {
+        "kind": "posting",
+        "question": "Bạn đã từng giúp ai giải đáp thắc mắc chưa? Nếu chưa có, bạn cứ nói là chưa có.",
+        "answer": "Nhiều khách thấy món ăn lạ nên tôi so sánh với món Hàn Quốc tương tự để giải thích bằng tiếng Hàn.",
+        "posting": "ex01"
+      },
+      {
+        "kind": "posting",
+        "question": "Bạn đã từng giúp ai giải đáp thắc mắc chưa? Nếu chưa có, bạn cứ nói là chưa có.",
+        "answer": "Nhiều khách thấy món ăn lạ nên tôi so sánh với món Hàn Quốc tương tự để giải thích bằng tiếng Hàn.",
+        "posting": "ex01"
+      },
+      {
+        "kind": "why",
+        "question": "Vì sao bạn muốn ứng tuyển vào công việc này? Hãy kể điều bạn thích ở tin tuyển dụng này.",
+        "answer": "Tôi thích giới thiệu sản phẩm mới cho người chưa biết.",
+        "posting": "ex01"
+      },
+      {
+        "kind": "plan",
+        "question": "Nếu được nhận vào công ty này, bạn muốn thử làm việc gì?",
+        "answer": "Tôi muốn làm bài giới thiệu mỹ phẩm dễ hiểu cho khách Việt Nam.",
+        "posting": "ex01"
+      }
+    ]
+  },
+  "status": 200,
+  "response": {
+    "facts": [
+      {
+        "id": "F1",
+        "native": "Ở lễ hội của trường, tôi đã bán món ăn Việt Nam ở một gian hàng cùng 4 người bạn.",
+        "ko": "(예시 번역) 답변 1의 내용을 했습니다.",
+        "answer": 1,
+        "quote": "Ở lễ hội của trường, tôi đã bán món ăn Việt Nam ở một gian hàng cùng 4 người bạn.",
+        "found": true,
+        "posting": ""
+      },
+      {
+        "id": "F2",
+        "native": "Nhiều khách thấy món ăn lạ nên tôi so sánh với món Hàn Quốc tương tự để giải thích bằng tiếng Hàn.",
+        "ko": "(예시 번역) 답변 2의 내용을 했습니다.",
+        "answer": 2,
+        "quote": "Nhiều khách thấy món ăn lạ nên tôi so sánh với món Hàn Quốc tương tự để giải thích bằng tiếng Hàn.",
+        "found": true,
+        "posting": ""
+      },
+      {
+        "id": "F3",
+        "native": "Chúng tôi bán hết 120 phần trong một ngày.",
+        "ko": "(예시 번역) 답변 3의 내용을 했습니다.",
+        "answer": 3,
+        "quote": "Chúng tôi bán hết 120 phần trong một ngày.",
+        "found": true,
+        "posting": ""
+      },
+      {
+        "id": "F4",
+        "native": "Nhiều khách thấy món ăn lạ nên tôi so sánh với món Hàn Quốc tương tự để giải thích bằng tiếng Hàn.",
+        "ko": "(예시 번역) 답변 4의 내용을 했습니다.",
+        "answer": 4,
+        "quote": "Nhiều khách thấy món ăn lạ nên tôi so sánh với món Hàn Quốc tương tự để giải thích bằng tiếng Hàn.",
+        "found": true,
+        "posting": ""
+      },
+      {
+        "id": "F5",
+        "native": "Nhiều khách thấy món ăn lạ nên tôi so sánh với món Hàn Quốc tương tự để giải thích bằng tiếng Hàn.",
+        "ko": "(예시 번역) 답변 5의 내용을 했습니다.",
+        "answer": 5,
+        "quote": "Nhiều khách thấy món ăn lạ nên tôi so sánh với món Hàn Quốc tương tự để giải thích bằng tiếng Hàn.",
+        "found": true,
+        "posting": ""
+      },
+      {
+        "id": "F6",
+        "native": "Tôi thích giới thiệu sản phẩm mới cho người chưa biết.",
+        "ko": "(예시 번역) 답변 6의 내용을 했습니다.",
+        "answer": 6,
+        "quote": "Tôi thích giới thiệu sản phẩm mới cho người chưa biết.",
+        "found": true,
+        "posting": "ex01"
+      },
+      {
+        "id": "F7",
+        "native": "Tôi muốn làm bài giới thiệu mỹ phẩm dễ hiểu cho khách Việt Nam.",
+        "ko": "(예시 번역) 답변 7의 내용을 했습니다.",
+        "answer": 7,
+        "quote": "Tôi muốn làm bài giới thiệu mỹ phẩm dễ hiểu cho khách Việt Nam.",
+        "found": true,
+        "posting": "ex01"
+      }
+    ]
+  }
+}

@@ -1,0 +1,159 @@
+import fs from 'node:fs';
+import { NONE, CATEGORIES, JOB_DEGREES, CAREERS, KOREAN, LANGUAGES } from './options.js';
+
+/* ---------- 공고 표(CSV) 읽기 ---------- */
+export const COLUMNS = ['번호', '회사', '직무', '직무 분야', '업무 내용', '근무 지역', '고용 형태', '학력', '경력', '한국어', '필수 언어', '우대 언어', '연봉', '비자', '제출 서류', '마감일', '원문 링크', '확인 날짜', '확인한 사람'];
+
+export function parseCSV(text) {
+  const rows = [[]];
+  let cell = '', quoted = false;
+  text = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c !== '"') cell += c;
+      else if (text[i + 1] === '"') { cell += '"'; i++; }
+      else quoted = false;
+    } else if (c === '"') quoted = true;
+    else if (c === ',') { rows.at(-1).push(cell); cell = ''; }
+    else if (c === '\n') { rows.at(-1).push(cell); cell = ''; rows.push([]); }
+    else cell += c;
+  }
+  rows.at(-1).push(cell);
+  return rows.map(r => r.map(x => x.trim())).filter(r => r.some(Boolean));
+}
+
+const isDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s)) && new Date(s).toISOString().startsWith(s);
+const list = s => (s ? s.split(/[,/]/).map(x => x.trim()).filter(Boolean) : []);
+const topikOf = s => Number(/^TOPIK ([1-6])급$/.exec(s || '')?.[1] || 0);
+
+/* 잘못 적힌 줄은 추천에 쓰지 않고, 어느 줄의 무엇이 틀렸는지 알려 준다 */
+export function loadJobs(text) {
+  const [head = [], ...rows] = parseCSV(text), jobs = [], problems = [], seen = new Set();
+  const missing = COLUMNS.filter(c => !head.includes(c));
+  if (missing.length) return { jobs, problems: ['첫 줄에 없는 항목: ' + missing.join(', ')] };
+  rows.forEach((r, i) => {
+    const bad = [], get = c => { const v = r[head.indexOf(c)] || ''; return v === NONE ? '' : v; };
+    const oneOf = (c, all) => { const v = get(c); if (v && !all.includes(v)) bad.push(`${c} "${v}"은(는) ${all.join(' / ')} 중 하나여야 합니다`); return v || null; };
+    for (const c of ['번호', '회사', '직무', '직무 분야', '원문 링크', '확인 날짜']) if (!get(c)) bad.push(c + '이(가) 비어 있습니다');
+    if (seen.has(get('번호'))) bad.push('번호 "' + get('번호') + '"이(가) 겹칩니다');
+    seen.add(get('번호'));
+    if (get('원문 링크') && !/^https?:\/\//.test(get('원문 링크'))) bad.push('원문 링크는 http로 시작해야 합니다');
+    if (get('확인 날짜') && !isDate(get('확인 날짜'))) bad.push('확인 날짜는 2026-12-28처럼 적습니다');
+    const deadline = get('마감일');
+    if (deadline && deadline !== '상시' && !isDate(deadline)) bad.push('마감일은 2026-12-28처럼 적거나 "상시"로 적습니다');
+    const korean = get('한국어');
+    if (korean && !KOREAN[korean] && !topikOf(korean)) bad.push(`한국어 "${korean}"은(는) ${Object.keys(KOREAN).join(' / ')} / TOPIK 4급처럼 적습니다`);
+    for (const c of ['필수 언어', '우대 언어']) for (const l of list(get(c))) if (!LANGUAGES.includes(l)) bad.push(`${c} "${l}"은(는) ${LANGUAGES.join(' / ')} 중 하나여야 합니다`);
+    /* "D-2, F-4 외"처럼 끝에 "외"가 있으면 다른 비자도 있을 수 있다는 뜻이다 */
+    const visaText = get('비자'), more = /(^|[\s,])외$/.test(visaText), visas = list(visaText.replace(/[\s,]*외$/, ''));
+    for (const v of visas) if (!/^[A-H]-\d{1,2}$/.test(v)) bad.push(`비자 "${v}"은(는) D-10, E-7처럼 적습니다`);
+    const job = {
+      id: get('번호'), company: get('회사'), title: get('직무'), category: oneOf('직무 분야', CATEGORIES), duties: get('업무 내용') || null,
+      area: get('근무 지역') || null, employment: get('고용 형태') || null, degree: oneOf('학력', JOB_DEGREES), career: oneOf('경력', CAREERS),
+      korean: korean || null, requiredLanguages: list(get('필수 언어')), preferredLanguages: list(get('우대 언어')), salary: get('연봉') || null,
+      visas, moreVisas: more, documents: get('제출 서류') || null, deadline: deadline || null, url: get('원문 링크'), checkedOn: get('확인 날짜')
+    };
+    if (bad.length) problems.push(...bad.map(b => `공고 ${i + 1}번째 줄(${job.id || '번호 없음'}): ${b}`)); else jobs.push(job);
+  });
+  return { jobs, problems };
+}
+
+/* 공고 표 파일이 바뀌면 다음 요청 때 다시 읽는다. 새 표를 쓸 수 없으면 전에 읽은 공고를 계속 쓴다 */
+export function jobsFile(file, { log = console.log, stale = STALE } = {}) {
+  let jobs = [], last = '';
+  return () => {
+    let now = '없음', text;
+    try { const s = fs.statSync(file); now = s.mtimeMs + '/' + s.size; if (now === last) return jobs; text = fs.readFileSync(file, 'utf8'); }
+    catch (e) { const why = '읽지 못함 ' + e.code; if (last !== why) log('공고 표를 읽지 못했습니다(' + e.code + '). ' + (jobs.length ? '전에 읽은 공고 ' + jobs.length + '건을 계속 씁니다.' : file)); last = why; return jobs; }
+    last = now;
+    const r = loadJobs(text);
+    r.problems.forEach(p => log('확인 필요 - ' + p));
+    if (!r.jobs.length) { log('새 공고 표에 쓸 수 있는 공고가 없습니다.' + (jobs.length ? ' 전에 읽은 공고 ' + jobs.length + '건을 계속 씁니다.' : '')); return jobs; }
+    jobs = r.jobs;
+    const old = needCheck(jobs, today(), stale);
+    log('공고 ' + jobs.length + '건을 읽었습니다.' + (old.length ? ' 다시 확인할 공고 ' + old.length + '건: ' + old.join(', ') : ''));
+    return jobs;
+  };
+}
+
+/* ---------- 오래된 공고: 확인한 지 며칠이 지나면 표시하고, 더 지나면 추천에서 뺀다 ---------- */
+export const STALE = { recheck: 7, hide: 14 };
+const daysSince = (date, day) => Math.round((Date.parse(day) - Date.parse(date)) / 86400e3);
+const closed = (job, day) => !!job.deadline && job.deadline !== '상시' && job.deadline < day;
+/* 확인 날짜가 앞날이면 잘못 적은 것이므로 다시 확인하게 한다 */
+const isOld = (job, day, stale) => { const n = daysSince(job.checkedOn, day); return n < 0 || n >= Math.min(stale.recheck, stale.hide); };
+export const needCheck = (jobs, day = today(), stale = STALE) => jobs.filter(j => !closed(j, day) && isOld(j, day, stale)).map(j => j.id);
+
+/* ---------- 추천: AI 없이 규칙으로만 비교한다 ---------- */
+export const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(new Date());
+const topikText = n => (n ? 'TOPIK ' + n + '급' : 'TOPIK 없음');
+
+export function match(job, s, day = today(), stale = STALE) {
+  const good = [], lacking = [], ask = [], blocked = [];
+  const onD = s.visa.startsWith('D'), e7 = job.visas.includes('E-7');
+  const junior = s.degree.startsWith('전문학사'), rank = s.degree.startsWith('석사') ? 4 : junior ? 2 : 3;
+
+  if (closed(job, day)) blocked.push('마감된 공고');
+  if (daysSince(job.checkedOn, day) >= stale.hide) blocked.push('확인한 지 오래된 공고');
+  if (!job.deadline) ask.push('마감일이 언제인가요?');
+  if (s.wantedJobs.includes(job.category)) good.push('희망 직무: ' + job.category); else blocked.push('희망 직무가 아님');
+
+  if (job.career === '경력') { if (s.workYears) { good.push('회사 경력 ' + s.workYears + '년이 있음'); ask.push('필요한 경력의 기간과 분야가 맞나요?'); } else blocked.push('경력직 공고'); }
+  else if (job.career) good.push('신입도 지원 가능');
+  else ask.push('신입도 지원할 수 있나요?');
+
+  const need = { 전문학사: 2, 학사: 3, 석사: 4 }[job.degree] || 0;
+  if (!job.degree) ask.push('필요한 학력이 있나요?');
+  else if (rank < need) blocked.push(job.degree + ' 이상 필요');
+  else if (need) { good.push('학력 조건: ' + job.degree); if (rank === need && s.degree.endsWith('예정')) ask.push('졸업 예정자도 지원할 수 있나요?'); }
+
+  if (job.visas.includes(s.visa)) good.push('공고에 ' + s.visa + ' 표시가 있음');
+  else if (e7 || job.moreVisas || !job.visas.length) ask.push(s.visa + ' 비자도 지원할 수 있나요?');
+  else blocked.push('공고에 ' + s.visa + ' 표시가 없음');
+  if (onD) {
+    if (e7) { good.push('공고에 E-7 표시가 있음'); ask.push('어떤 E-7 직종으로 채용할 계획인가요?'); } else ask.push('졸업한 뒤 E-7 비자 변경을 지원하나요?');
+    if (junior) ask.push('전문학사 전공(' + (s.major || '전공') + ')이 이 직무와 관련 있다고 보나요?');
+    if (!/\d/.test(job.salary || '')) ask.push('연봉이 얼마인가요? E-7 비자에는 임금 기준이 있습니다.');
+  }
+
+  if (job.requiredLanguages.length) {
+    const l = job.requiredLanguages.filter(x => s.languages.includes(x));
+    if (l.length) good.push('필요한 언어: ' + l.join(', ')); else blocked.push(job.requiredLanguages.join(' 또는 ') + ' 필요');
+  }
+  if (job.preferredLanguages.length) {
+    const l = job.preferredLanguages.filter(x => s.languages.includes(x));
+    if (l.length) good.push('우대 언어: ' + l.join(', ')); else lacking.push('우대 언어(' + job.preferredLanguages.join(', ') + ')가 없음');
+  }
+  const topik = topikOf(job.korean);
+  if (topik) { if (s.topik >= topik) good.push(job.korean + ' 조건에 맞음'); else blocked.push(job.korean + ' 필요'); }
+  else if (!job.korean) ask.push('한국어를 어느 정도 해야 하나요?');
+  else if (s.topik >= KOREAN[job.korean]) good.push('한국어 "' + job.korean + '" 수준에 맞을 것으로 봄');
+  else { lacking.push('공고의 한국어 수준은 "' + job.korean + '"인데 지금은 ' + topikText(s.topik)); ask.push(topikText(s.topik) + '도 지원할 수 있나요?'); }
+  return { job, good, lacking, ask, blocked, recheck: isOld(job, day, stale) };
+}
+
+export function recommend(jobs, s, day = today(), stale = STALE) {
+  const all = jobs.map(j => match(j, s, day, stale)), score = m => m.good.length * 2 - m.ask.length - m.lacking.length * 2;
+  const end = m => (/^\d/.test(m.job.deadline || '') ? m.job.deadline : '9');
+  const fit = all.filter(m => !m.blocked.length).sort((a, b) => score(b) - score(a) || end(a).localeCompare(end(b)));
+  return {
+    top: fit.slice(0, 3), fit: fit.length, total: jobs.length,
+    near: all.filter(m => m.blocked.length === 1 && !/마감|희망|경력|확인한 지/.test(m.blocked[0]))
+  };
+}
+
+export const jobText = j => [
+  j.company + ' ' + j.title, j.duties && '업무: ' + j.duties, j.area && '근무지: ' + j.area, j.employment && '고용 형태: ' + j.employment,
+  j.requiredLanguages.length && '필요한 언어: ' + j.requiredLanguages.join(' 또는 '), j.preferredLanguages.length && '우대 언어: ' + j.preferredLanguages.join(', '),
+  j.korean && '한국어: ' + j.korean
+].filter(Boolean).join('\n');
+
+/* 붙여 넣은 공고에서 비자와 TOPIK 조건만 찾아 비교한다 */
+export function postingWarnings(text, s) {
+  const out = [], visas = new Set([...text.matchAll(/(?<![A-Za-z0-9])([DEFH])\s?-?\s?(10|[1-9])(?![0-9A-Za-z])/g)].map(m => m[1] + '-' + m[2]).filter(x => /^(D-(2|4|10)|E-[1-9]|F-[2-6]|H-[12])$/.test(x)));
+  if (visas.size && !visas.has(s.visa)) out.push('공고에 적힌 비자(' + [...visas].join(', ') + ')에 내 비자 ' + s.visa + '가 없습니다. 지원할 수 있는지 먼저 확인하세요.');
+  const k = [...text.matchAll(/TOPIK[^\d\n]{0,25}([1-6])\s*급\s*(?:이상|필수)/gi)].map(m => Number(m[1]));
+  if (k.length && s.topik < Math.min(...k)) out.push('공고는 TOPIK ' + Math.min(...k) + '급 이상을 요구합니다. 지금은 ' + (s.topik ? s.topik + '급' : '급수가 없음') + '입니다.');
+  return out;
+}

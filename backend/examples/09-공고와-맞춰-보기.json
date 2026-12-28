@@ -1,0 +1,191 @@
+{
+  "path": "POST /api/fit",
+  "request": {
+    "consent": true,
+    "student": {
+      "language": "vi",
+      "major": "경영학",
+      "degree": "4년제 졸업",
+      "visa": "D-10",
+      "topik": 4,
+      "languages": [
+        "베트남어"
+      ],
+      "wantedJobs": [
+        "마케팅",
+        "판매·상담"
+      ],
+      "skills": ""
+    },
+    "facts": [
+      {
+        "id": "F1",
+        "native": "Ở lễ hội của trường, tôi đã bán món ăn Việt Nam ở một gian hàng cùng 4 người bạn.",
+        "ko": "(예시 번역) 답변 1의 내용을 했습니다.",
+        "answer": 1,
+        "quote": "Ở lễ hội của trường, tôi đã bán món ăn Việt Nam ở một gian hàng cùng 4 người bạn.",
+        "posting": ""
+      },
+      {
+        "id": "F2",
+        "native": "Nhiều khách thấy món ăn lạ nên tôi so sánh với món Hàn Quốc tương tự để giải thích bằng tiếng Hàn.",
+        "ko": "(예시 번역) 답변 2의 내용을 했습니다.",
+        "answer": 2,
+        "quote": "Nhiều khách thấy món ăn lạ nên tôi so sánh với món Hàn Quốc tương tự để giải thích bằng tiếng Hàn.",
+        "posting": ""
+      },
+      {
+        "id": "F3",
+        "native": "Chúng tôi bán hết 120 phần trong một ngày.",
+        "ko": "(예시 번역) 답변 3의 내용을 했습니다.",
+        "answer": 3,
+        "quote": "Chúng tôi bán hết 120 phần trong một ngày.",
+        "posting": ""
+      },
+      {
+        "id": "F4",
+        "native": "Nhiều khách thấy món ăn lạ nên tôi so sánh với món Hàn Quốc tương tự để giải thích bằng tiếng Hàn.",
+        "ko": "(예시 번역) 답변 4의 내용을 했습니다.",
+        "answer": 4,
+        "quote": "Nhiều khách thấy món ăn lạ nên tôi so sánh với món Hàn Quốc tương tự để giải thích bằng tiếng Hàn.",
+        "posting": ""
+      },
+      {
+        "id": "F5",
+        "native": "Nhiều khách thấy món ăn lạ nên tôi so sánh với món Hàn Quốc tương tự để giải thích bằng tiếng Hàn.",
+        "ko": "(예시 번역) 답변 5의 내용을 했습니다.",
+        "answer": 5,
+        "quote": "Nhiều khách thấy món ăn lạ nên tôi so sánh với món Hàn Quốc tương tự để giải thích bằng tiếng Hàn.",
+        "posting": ""
+      },
+      {
+        "id": "F6",
+        "native": "Tôi thích giới thiệu sản phẩm mới cho người chưa biết.",
+        "ko": "(예시 번역) 답변 6의 내용을 했습니다.",
+        "answer": 6,
+        "quote": "Tôi thích giới thiệu sản phẩm mới cho người chưa biết.",
+        "posting": "ex01"
+      },
+      {
+        "id": "F7",
+        "native": "Tôi muốn làm bài giới thiệu mỹ phẩm dễ hiểu cho khách Việt Nam.",
+        "ko": "(예시 번역) 답변 7의 내용을 했습니다.",
+        "answer": 7,
+        "quote": "Tôi muốn làm bài giới thiệu mỹ phẩm dễ hiểu cho khách Việt Nam.",
+        "posting": "ex01"
+      }
+    ],
+    "posting": {
+      "id": "ex01"
+    }
+  },
+  "status": 200,
+  "response": {
+    "needs": [
+      {
+        "need": "맡은 업무",
+        "needNative": "(bản dịch mẫu) 맡은 업무",
+        "source": "P2",
+        "level": "have",
+        "refs": [
+          "F1"
+        ],
+        "ko": "말한 경험이 이 일과 이어집니다.",
+        "native": "(bản dịch mẫu) 말한 경험이 이 일과 이어집니다."
+      },
+      {
+        "need": "고객 의견 정리",
+        "needNative": "(bản dịch mẫu) 고객 의견 정리",
+        "source": "P2",
+        "level": "near",
+        "refs": [
+          "F2"
+        ],
+        "ko": "말한 경험이 이 일과 이어집니다.",
+        "native": "(bản dịch mẫu) 말한 경험이 이 일과 이어집니다."
+      },
+      {
+        "need": "사무 프로그램 쓰기",
+        "needNative": "(bản dịch mẫu) 사무 프로그램 쓰기",
+        "source": "P1",
+        "level": "none",
+        "refs": [],
+        "ko": "",
+        "native": ""
+      }
+    ],
+    "main": [
+      "F1"
+    ],
+    "sources": {
+      "S1": {
+        "label": "내 조건",
+        "text": "전공: 경영학"
+      },
+      "S2": {
+        "label": "내 조건",
+        "text": "학위: 4년제 졸업"
+      },
+      "S3": {
+        "label": "내 조건",
+        "text": "한국어: TOPIK 4급"
+      },
+      "S4": {
+        "label": "내 조건",
+        "text": "할 수 있는 언어: 베트남어"
+      },
+      "F1": {
+        "label": "내 답변 1",
+        "text": "Ở lễ hội của trường, tôi đã bán món ăn Việt Nam ở một gian hàng cùng 4 người bạn."
+      },
+      "F2": {
+        "label": "내 답변 2",
+        "text": "Nhiều khách thấy món ăn lạ nên tôi so sánh với món Hàn Quốc tương tự để giải thích bằng tiếng Hàn."
+      },
+      "F3": {
+        "label": "내 답변 3",
+        "text": "Chúng tôi bán hết 120 phần trong một ngày."
+      },
+      "F4": {
+        "label": "내 답변 4",
+        "text": "Nhiều khách thấy món ăn lạ nên tôi so sánh với món Hàn Quốc tương tự để giải thích bằng tiếng Hàn."
+      },
+      "F5": {
+        "label": "내 답변 5",
+        "text": "Nhiều khách thấy món ăn lạ nên tôi so sánh với món Hàn Quốc tương tự để giải thích bằng tiếng Hàn."
+      },
+      "F6": {
+        "label": "내 답변 6",
+        "text": "Tôi thích giới thiệu sản phẩm mới cho người chưa biết."
+      },
+      "F7": {
+        "label": "내 답변 7",
+        "text": "Tôi muốn làm bài giới thiệu mỹ phẩm dễ hiểu cho khách Việt Nam."
+      },
+      "P1": {
+        "label": "공고",
+        "text": "가상해운대화장품 해외 마케팅 신입"
+      },
+      "P2": {
+        "label": "공고",
+        "text": "업무: 베트남 시장에 제품을 소개하는 콘텐츠를 기획합니다. 베트남 고객의 문의와 의견을 정리해 팀에 전달합니다."
+      },
+      "P3": {
+        "label": "공고",
+        "text": "근무지: 부산 해운대구"
+      },
+      "P4": {
+        "label": "공고",
+        "text": "고용 형태: 정규직"
+      },
+      "P5": {
+        "label": "공고",
+        "text": "우대 언어: 베트남어"
+      },
+      "P6": {
+        "label": "공고",
+        "text": "한국어: 일상"
+      }
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "path": "POST /api/interview/next",
+  "request": {
+    "consent": true,
+    "student": {
+      "language": "vi",
+      "major": "경영학",
+      "degree": "4년제 졸업",
+      "visa": "D-10",
+      "topik": 4,
+      "languages": [
+        "베트남어"
+      ],
+      "wantedJobs": [
+        "마케팅",
+        "판매·상담"
+      ],
+      "skills": ""
+    },
+    "qa": [
+      {
+        "kind": "basic",
+        "question": "Hãy kể về một trải nghiệm bạn nhớ nhất ở trường, khi làm thêm hoặc trong câu lạc bộ. Lúc đó bạn đã làm gì?",
+        "answer": "Ở lễ hội của trường, tôi đã bán món ăn Việt Nam ở một gian hàng cùng 4 người bạn.",
+        "posting": ""
+      }
+    ]
+  },
+  "status": 200,
+  "response": {
+    "done": false,
+    "question": {
+      "kind": "basic",
+      "text": "Lúc đó bạn phụ trách việc gì?",
+      "ko": "그때 어떤 일을 맡았나요?",
+      "about": "",
+      "posting": ""
+    }
+  }
+}
