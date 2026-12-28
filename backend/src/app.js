@@ -1,0 +1,153 @@
+import http from 'node:http';
+import fs from 'node:fs';
+import { createHash } from 'node:crypto';
+import * as options from './options.js';
+import { makeAgent } from './agent.js';
+import { AIError } from './ai.js';
+import { privateInfo, mask } from './evidence.js';
+import { needCheck, jobText, postingWarnings } from './jobs.js';
+
+class HttpError extends Error { constructor(status, code, message) { super(message); this.status = status; this.code = code; } }
+const bad = m => new HttpError(400, 'bad_request', m);
+const AI_MESSAGE = { ai_busy: [429, '지금은 AI를 쓰는 사람이 많습니다. 잠시 뒤에 다시 해 주세요.'], ai_limit: [429, '오늘 쓸 수 있는 AI 횟수를 모두 썼습니다.'], ai_failed: [502, 'AI의 답을 받지 못했습니다. 다시 해 주세요.'] };
+
+/* ---------- 화면이 보낸 값 검사 ---------- */
+function str(v, name, max, required) {
+  if (v === undefined || v === null) v = '';
+  if (typeof v !== 'string') throw bad(name + '은(는) 글자여야 합니다.');
+  v = v.trim();
+  if (required && !v) throw bad(name + '이(가) 비어 있습니다.');
+  if (v.length > max) throw bad(name + '은(는) ' + max + '자까지 쓸 수 있습니다.');
+  return v;
+}
+function pick(v, all, name) { if (!all.includes(v)) throw bad(name + '은(는) ' + all.join(', ') + ' 중 하나여야 합니다.'); return v; }
+function array(v, name, max) { if (!Array.isArray(v) || v.length > max) throw bad(name + '은(는) 최대 ' + max + '개의 목록이어야 합니다.'); return v; }
+function noPrivate(v) { const p = privateInfo(v); if (p) throw new HttpError(422, 'private_info', p + '로 보이는 내용이 있습니다. 지우고 다시 보내 주세요.'); return v; }
+const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+
+/* 여기 없는 항목(학교, 이름 등)은 보내도 버린다. AI로 가지 않는다 */
+function readStudent(v) {
+  v = obj(v);
+  const topik = v.topik ?? 0;
+  if (!Number.isInteger(topik) || topik < 0 || topik > 6) throw bad('topik은 0(없음)부터 6까지의 숫자여야 합니다.');
+  const workYears = v.workYears ?? 0;
+  if (!Number.isInteger(workYears) || workYears < 0 || workYears > 50) throw bad('workYears는 회사에서 일한 햇수(0부터 50까지의 숫자)여야 합니다.');
+  const student = {
+    language: pick(v.language, Object.keys(options.LANGUAGE), 'student.language'), visa: pick(v.visa, options.VISAS, 'student.visa'),
+    degree: pick(v.degree, options.DEGREES, 'student.degree'), topik, workYears, major: noPrivate(str(v.major, 'student.major', 50)), skills: noPrivate(str(v.skills, 'student.skills', 200)),
+    languages: array(v.languages ?? [], 'student.languages', 10).map(x => pick(x, options.LANGUAGES, 'student.languages')),
+    wantedJobs: array(v.wantedJobs, 'student.wantedJobs', 10).map(x => pick(x, options.CATEGORIES, 'student.wantedJobs'))
+  };
+  if (!student.wantedJobs.length) throw bad('하고 싶은 일을 하나 이상 골라 주세요.');
+  return student;
+}
+const readQa = (v, required) => {
+  const qa = array(v ?? [], 'qa', 30).map((x, i) => {
+    x = obj(x);
+    return { kind: pick(x.kind, ['basic', 'posting', 'why', 'plan'], `qa[${i}].kind`), question: str(x.question, `qa[${i}].question`, 1000, true), answer: noPrivate(str(x.answer, `qa[${i}].answer`, 2000, true)), posting: str(x.posting, `qa[${i}].posting`, 60) };
+  });
+  if (required && !qa.length) throw bad('답변이 하나 이상 있어야 합니다.');
+  return qa;
+};
+const readFacts = (v, required) => {
+  const seen = new Set(), facts = array(v ?? [], 'facts', 30).map((x, i) => {
+    x = obj(x);
+    if (!/^F\d{1,2}$/.test(x.id) || seen.has(x.id)) throw bad(`facts[${i}].id는 겹치지 않는 F1, F2 같은 번호여야 합니다.`);
+    seen.add(x.id);
+    return { id: x.id, posting: str(x.posting, `facts[${i}].posting`, 60), answer: Number(x.answer) || 0, ko: noPrivate(str(x.ko, `facts[${i}].ko`, 1000, true)), native: noPrivate(str(x.native, `facts[${i}].native`, 1000)), quote: noPrivate(str(x.quote, `facts[${i}].quote`, 2000, true)) };
+  });
+  if (required && !facts.length) throw bad('확인한 경험이 하나 이상 있어야 합니다.');
+  return facts;
+};
+/* 서류에서 중심으로 쓸 경험 (선택, 최대 2개) */
+const readMain = (v, facts) => {
+  const main = [...new Set(array(v ?? [], 'main', 2).map(String))];
+  if (main.some(k => !facts.some(f => f.id === k))) throw bad('main에는 facts에 있는 경험 번호만 넣어야 합니다.');
+  return main;
+};
+/* 회사가 정한 자기소개서 문항 (선택, 최대 5개). limit은 공백을 넣은 최대 글자 수 */
+const readQuestions = (v, type) => {
+  const list = array(v ?? [], 'questions', 5).map((x, i) => {
+    x = obj(x); const limit = x.limit ?? null;
+    if (limit !== null && (!Number.isInteger(limit) || limit < 100 || limit > 3000)) throw bad(`문항 ${i + 1}의 글자 수는 100부터 3000까지의 숫자로 적어 주세요.`);
+    return { text: mask(str(x.text, `questions[${i}].text`, 500, true)), limit };
+  });
+  if (list.length && type !== 'letter') throw bad('questions는 자기소개서에만 쓸 수 있습니다.');
+  return list;
+};
+/* 공고는 우리 표의 번호(id)나 붙여 넣은 글(text)로 보낸다 */
+function readPosting(v, jobs, required) {
+  if (!v && !required) return null;
+  v = obj(v);
+  if (v.text !== undefined) {
+    const text = mask(str(v.text, 'posting.text', 8000, true));
+    return { key: v.id ? str(v.id, 'posting.id', 60) : 'text-' + createHash('sha256').update(text).digest('hex').slice(0, 10), text };
+  }
+  const job = jobs.find(j => j.id === v.id);
+  if (!job) throw v.id ? new HttpError(404, 'not_found', '이 공고는 목록에서 빠졌습니다. 다른 공고를 골라 주세요.') : bad('posting에 id나 text가 있어야 합니다.');
+  return { key: job.id, text: jobText(job) };
+}
+const readSentences = v => {
+  const out = array(v, 'sentences', 30).map((x, i) => {
+    x = obj(x);
+    return { section: str(x.section, `sentences[${i}].section`, 50), ko: noPrivate(str(x.ko, `sentences[${i}].ko`, 1000, true)), native: str(x.native, `sentences[${i}].native`, 1000), ...(x.period === undefined ? {} : { period: noPrivate(str(x.period, `sentences[${i}].period`, 100)) }), kind: x.kind === 'wish' ? 'wish' : 'fact', refs: array(x.refs ?? [], `sentences[${i}].refs`, 40).map(String) };
+  });
+  if (!out.length) throw bad('확인할 문장이 없습니다.');
+  return out;
+};
+
+/* ---------- 서버 ---------- */
+const PAGE = { '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'] };
+const PAGE_HEAD = { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'content-security-policy': "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; base-uri 'none'; form-action 'none'; frame-ancestors 'self'" };
+
+export function createApp({ ai, jobs: source, mode = 'fake', origins = [], log = console.log, day, stale }) {
+  const jobs = typeof source === 'function' ? source : () => source;
+  const agent = makeAgent(ai);
+  const consent = b => { if (b.consent !== true) throw new HttpError(403, 'no_consent', 'AI로 보내는 데 먼저 동의해야 합니다.'); };
+  const GET = {
+    '/api/health': () => { const all = jobs(); return { ok: true, ai: mode, jobs: all.length, recheck: needCheck(all, day, stale) }; },
+    '/api/options': () => ({ languages: options.LANGUAGE, visas: options.VISAS, degrees: options.DEGREES, spokenLanguages: options.LANGUAGES, categories: options.CATEGORIES })
+  };
+  const POST = {
+    '/api/interview/next': (b, sig) => { const x = { student: readStudent(b.student), qa: readQa(b.qa), posting: readPosting(b.posting, jobs()) }; consent(b); return agent.nextQuestion(x, sig); },
+    '/api/facts': (b, sig) => { const x = { student: readStudent(b.student), qa: readQa(b.qa, true) }; consent(b); return agent.organize(x, sig); },
+    '/api/jobs/recommend': (b, sig) => { const x = { student: readStudent(b.student), facts: readFacts(b.facts) }; if (x.facts.length) consent(b); return agent.recommendJobs(x, jobs(), sig, day, stale); },
+    '/api/postings/check': b => { const p = readPosting({ text: b.text }, jobs(), true); return { id: p.key, text: p.text, warnings: postingWarnings(p.text, readStudent(b.student)) }; },
+    '/api/fit': (b, sig) => { const x = { student: readStudent(b.student), facts: readFacts(b.facts, true), posting: readPosting(b.posting, jobs(), true) }; consent(b); return agent.fit(x, sig); },
+    '/api/documents': (b, sig) => { const x = { type: pick(b.type, ['letter', 'resume'], 'type'), student: readStudent(b.student), facts: readFacts(b.facts, true), posting: readPosting(b.posting, jobs(), true) }; x.main = readMain(b.main, x.facts); x.questions = readQuestions(b.questions, x.type); consent(b); return agent.write(x, sig); },
+    '/api/documents/verify': (b, sig) => { const x = { student: readStudent(b.student), facts: readFacts(b.facts, true), posting: readPosting(b.posting, jobs()), sentences: readSentences(b.sentences) }; consent(b); return agent.verifySentences(x, sig); }
+  };
+
+  async function body(req) {
+    const parts = []; let size = 0;
+    for await (const c of req) { if ((size += c.length) > 200_000) throw new HttpError(413, 'too_large', '보낸 내용이 너무 깁니다.'); parts.push(c); }
+    try { return obj(JSON.parse(Buffer.concat(parts).toString('utf8'))); } catch { throw bad('JSON 형식이 아닙니다.'); }
+  }
+
+  return http.createServer(async (req, res) => {
+    const start = Date.now(), path = req.url.split('?')[0], origin = req.headers.origin, gone = new AbortController();
+    res.on('close', () => { if (!res.writableEnded) gone.abort(); });
+    const send = (status, value, code = '') => {
+      if (res.destroyed) return;
+      const head = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', vary: 'origin' };
+      if (origins.includes(origin)) Object.assign(head, { 'access-control-allow-origin': origin, 'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'GET, POST' });
+      res.writeHead(status, head).end(value === null ? undefined : JSON.stringify(value));
+      /* 답변 내용은 기록하지 않는다 */
+      log([req.method, GET[path] || POST[path] ? path : '(없는 주소)', status, code, Date.now() - start + 'ms'].filter(Boolean).join(' '));
+    };
+    try {
+      if (req.method === 'OPTIONS') return send(204, null);
+      if (req.method === 'GET' && Object.hasOwn(PAGE, path)) { const [file, type] = PAGE[path]; return res.writeHead(200, { ...PAGE_HEAD, 'content-type': type + '; charset=utf-8' }).end(fs.readFileSync(new URL('../public/' + file, import.meta.url))); }
+      if (origin && !origins.includes(origin) && origin !== 'http://' + req.headers.host && origin !== 'https://' + req.headers.host) throw new HttpError(403, 'bad_origin', '허용하지 않은 주소에서 온 요청입니다.');
+      if (!Object.hasOwn(GET, path) && !Object.hasOwn(POST, path)) throw new HttpError(404, 'not_found', '없는 주소입니다.');
+      const table = req.method === 'GET' ? GET : req.method === 'POST' ? POST : {};
+      if (!Object.hasOwn(table, path)) throw new HttpError(405, 'bad_method', '이 주소에서 쓸 수 없는 방식입니다.');
+      send(200, table === GET ? GET[path]() : await POST[path](await body(req), gone.signal));
+    } catch (e) {
+      if (e instanceof HttpError) return send(e.status, { error: { code: e.code, message: e.message } }, e.code);
+      if (e instanceof AIError) { const [status, message] = AI_MESSAGE[e.code]; if (e.message !== e.code) log('ai 오류: ' + e.message); return send(status, { error: { code: e.code, message } }, e.code); }
+      log('서버 오류: ' + (gone.signal.aborted ? '화면이 연결을 끊음' : e.stack));
+      send(500, { error: { code: 'server_error', message: '서버에 문제가 생겼습니다. 다시 해 주세요.' } });
+    }
+  });
+}

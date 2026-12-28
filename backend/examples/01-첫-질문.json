@@ -1,0 +1,33 @@
+{
+  "path": "POST /api/interview/next",
+  "request": {
+    "consent": true,
+    "student": {
+      "language": "vi",
+      "major": "경영학",
+      "degree": "4년제 졸업",
+      "visa": "D-10",
+      "topik": 4,
+      "languages": [
+        "베트남어"
+      ],
+      "wantedJobs": [
+        "마케팅",
+        "판매·상담"
+      ],
+      "skills": ""
+    },
+    "qa": []
+  },
+  "status": 200,
+  "response": {
+    "done": false,
+    "question": {
+      "kind": "basic",
+      "text": "Hãy kể về một trải nghiệm bạn nhớ nhất ở trường, khi làm thêm hoặc trong câu lạc bộ. Lúc đó bạn đã làm gì?",
+      "ko": "학교, 아르바이트, 동아리에서 가장 기억에 남는 경험을 말해 주세요. 그때 무엇을 했나요?",
+      "about": "",
+      "posting": ""
+    }
+  }
+}

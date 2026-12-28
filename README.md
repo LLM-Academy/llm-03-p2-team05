@@ -34,6 +34,7 @@
 | 폴더 | 넣는 것 |
 | --- | --- |
 | `docs/` | 팀 공용 문서 |
+| `backend/` | 서버와 화면 코드. 켜는 방법은 [backend/README.md](backend/README.md) |
 | `research/` | 조사 노트 (`YYYY-MM-DD-주제.md`) |
 | 각자 폴더 | 개인 초안 |
 

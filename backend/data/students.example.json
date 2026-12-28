@@ -1,0 +1,23 @@
+[
+  {
+    "name": "가상 학생 1 (베트남, 마케팅 희망)",
+    "student": { "language": "vi", "major": "경영학", "degree": "4년제 졸업", "visa": "D-10", "topik": 4, "languages": ["베트남어"], "wantedJobs": ["마케팅", "판매·상담"], "skills": "" },
+    "answers": ["Ở lễ hội của trường, tôi đã bán món ăn Việt Nam ở một gian hàng cùng 4 người bạn.", "Nhiều khách thấy món ăn lạ nên tôi so sánh với món Hàn Quốc tương tự để giải thích bằng tiếng Hàn.", "Chúng tôi bán hết 120 phần trong một ngày. Tôi phụ trách giới thiệu món ăn cho khách."],
+    "why": "Tôi thích giới thiệu sản phẩm mới cho người chưa biết.",
+    "plan": "Tôi muốn làm bài giới thiệu mỹ phẩm dễ hiểu cho khách Việt Nam."
+  },
+  {
+    "name": "가상 학생 2 (우즈베키스탄, 짧은 한국어)",
+    "student": { "language": "ko", "major": "관광학", "degree": "4년제 졸업 예정", "visa": "D-2", "topik": 3, "languages": ["러시아어"], "wantedJobs": ["판매·상담"], "skills": "" },
+    "answers": ["카페 알바 했어요. 5개월. 주말만.", "주문 받고 계산 했어요. 처음에 많이 틀렸어요.", "메뉴를 사진 찍어서 외웠어요. 그 다음 실수 적어요."],
+    "why": "사람 만나는 일 좋아요.",
+    "plan": "손님한테 상품 잘 알려 주고 싶어요. 러시아 손님도."
+  },
+  {
+    "name": "가상 학생 3 (중국, 개발 희망, 전문학사, 회사 경력 2년)",
+    "student": { "language": "ko", "major": "컴퓨터정보", "degree": "전문학사 졸업", "visa": "D-10", "topik": 5, "languages": ["중국어", "영어"], "wantedJobs": ["IT", "통역"], "skills": "JavaScript, 정보처리산업기사", "workYears": 2 },
+    "answers": ["유학 오기 전에 중국의 쇼핑몰 회사에서 2년 동안 상품 화면을 만들고 고쳤어요.", "졸업 작품으로 3명이 중고 교과서를 사고파는 웹사이트를 만들었어요. 저는 책을 검색하는 화면을 맡았어요.", "검색이 느려서 한 번에 20권씩만 보여 주게 바꿨어요. 얼마나 빨라졌는지는 재 보지 않았어요.", "학교 국제교류 행사에서 중국 학생 2명의 발표를 한국어로 통역한 적도 있어요."],
+    "why": "사람들이 매일 쓰는 웹사이트를 만드는 일이 좋아요.",
+    "plan": "주문하는 사람이 부품을 빨리 찾을 수 있게 검색 화면을 고쳐 보고 싶어요."
+  }
+]

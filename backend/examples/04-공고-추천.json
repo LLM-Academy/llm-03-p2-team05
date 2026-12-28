@@ -1,0 +1,198 @@
+{
+  "path": "POST /api/jobs/recommend",
+  "request": {
+    "consent": true,
+    "student": {
+      "language": "vi",
+      "major": "경영학",
+      "degree": "4년제 졸업",
+      "visa": "D-10",
+      "topik": 4,
+      "languages": [
+        "베트남어"
+      ],
+      "wantedJobs": [
+        "마케팅",
+        "판매·상담"
+      ],
+      "skills": ""
+    },
+    "facts": [
+      {
+        "id": "F1",
+        "native": "Ở lễ hội của trường, tôi đã bán món ăn Việt Nam ở một gian hàng cùng 4 người bạn.",
+        "ko": "(예시 번역) 답변 1의 내용을 했습니다.",
+        "answer": 1,
+        "quote": "Ở lễ hội của trường, tôi đã bán món ăn Việt Nam ở một gian hàng cùng 4 người bạn.",
+        "posting": ""
+      },
+      {
+        "id": "F2",
+        "native": "Nhiều khách thấy món ăn lạ nên tôi so sánh với món Hàn Quốc tương tự để giải thích bằng tiếng Hàn.",
+        "ko": "(예시 번역) 답변 2의 내용을 했습니다.",
+        "answer": 2,
+        "quote": "Nhiều khách thấy món ăn lạ nên tôi so sánh với món Hàn Quốc tương tự để giải thích bằng tiếng Hàn.",
+        "posting": ""
+      },
+      {
+        "id": "F3",
+        "native": "Chúng tôi bán hết 120 phần trong một ngày.",
+        "ko": "(예시 번역) 답변 3의 내용을 했습니다.",
+        "answer": 3,
+        "quote": "Chúng tôi bán hết 120 phần trong một ngày.",
+        "posting": ""
+      }
+    ]
+  },
+  "status": 200,
+  "response": {
+    "date": "2026-12-28",
+    "total": 11,
+    "fit": 3,
+    "link": "done",
+    "jobs": [
+      {
+        "job": {
+          "id": "ex01",
+          "company": "가상해운대화장품",
+          "title": "해외 마케팅 신입",
+          "category": "마케팅",
+          "duties": "베트남 시장에 제품을 소개하는 콘텐츠를 기획합니다. 베트남 고객의 문의와 의견을 정리해 팀에 전달합니다.",
+          "area": "부산 해운대구",
+          "employment": "정규직",
+          "degree": "학사",
+          "career": "신입",
+          "korean": "일상",
+          "requiredLanguages": [],
+          "preferredLanguages": [
+            "베트남어"
+          ],
+          "salary": "3,000만원",
+          "visas": [
+            "D-10",
+            "E-7"
+          ],
+          "moreVisas": false,
+          "documents": "이력서, 자기소개서",
+          "deadline": "2027-03-31",
+          "url": "https://example.com/ex01",
+          "checkedOn": "2026-12-28"
+        },
+        "good": [
+          "희망 직무: 마케팅",
+          "신입도 지원 가능",
+          "학력 조건: 학사",
+          "공고에 D-10 표시가 있음",
+          "공고에 E-7 표시가 있음",
+          "우대 언어: 베트남어",
+          "한국어 \"일상\" 수준에 맞을 것으로 봄"
+        ],
+        "lacking": [],
+        "ask": [
+          "어떤 E-7 직종으로 채용할 계획인가요?"
+        ],
+        "recheck": false,
+        "link": {
+          "ko": "말한 경험이 이 직무와 이어집니다.",
+          "native": "(mẫu) Trải nghiệm này liên quan đến công việc.",
+          "refs": [
+            "F1"
+          ]
+        }
+      },
+      {
+        "job": {
+          "id": "ex03",
+          "company": "가상센텀면세점",
+          "title": "면세점 판매",
+          "category": "판매·상담",
+          "duties": "외국인 손님에게 상품을 안내하고 계산합니다.",
+          "area": "부산 해운대구",
+          "employment": "계약직",
+          "degree": "무관",
+          "career": "무관",
+          "korean": "기초",
+          "requiredLanguages": [],
+          "preferredLanguages": [
+            "중국어",
+            "베트남어"
+          ],
+          "salary": null,
+          "visas": [
+            "D-2",
+            "D-10",
+            "F-4"
+          ],
+          "moreVisas": true,
+          "documents": "이력서",
+          "deadline": "2027-02-28",
+          "url": "https://example.com/ex03",
+          "checkedOn": "2026-12-28"
+        },
+        "good": [
+          "희망 직무: 판매·상담",
+          "신입도 지원 가능",
+          "공고에 D-10 표시가 있음",
+          "우대 언어: 베트남어",
+          "한국어 \"기초\" 수준에 맞을 것으로 봄"
+        ],
+        "lacking": [],
+        "ask": [
+          "졸업한 뒤 E-7 비자 변경을 지원하나요?",
+          "연봉이 얼마인가요? E-7 비자에는 임금 기준이 있습니다."
+        ],
+        "recheck": false,
+        "link": null
+      },
+      {
+        "job": {
+          "id": "ex07",
+          "company": "가상서면상담센터",
+          "title": "외국인 고객 상담",
+          "category": "판매·상담",
+          "duties": "통신 서비스를 쓰는 베트남 고객의 문의에 답합니다.",
+          "area": "부산 부산진구",
+          "employment": "계약직",
+          "degree": null,
+          "career": null,
+          "korean": "TOPIK 4급",
+          "requiredLanguages": [
+            "베트남어"
+          ],
+          "preferredLanguages": [],
+          "salary": null,
+          "visas": [],
+          "moreVisas": false,
+          "documents": "이력서, 자기소개서",
+          "deadline": null,
+          "url": "https://example.com/ex07",
+          "checkedOn": "2026-12-28"
+        },
+        "good": [
+          "희망 직무: 판매·상담",
+          "필요한 언어: 베트남어",
+          "TOPIK 4급 조건에 맞음"
+        ],
+        "lacking": [],
+        "ask": [
+          "마감일이 언제인가요?",
+          "신입도 지원할 수 있나요?",
+          "필요한 학력이 있나요?",
+          "D-10 비자도 지원할 수 있나요?",
+          "졸업한 뒤 E-7 비자 변경을 지원하나요?",
+          "연봉이 얼마인가요? E-7 비자에는 임금 기준이 있습니다."
+        ],
+        "recheck": false,
+        "link": null
+      }
+    ],
+    "near": [
+      {
+        "id": "ex10",
+        "company": "가상광안카페",
+        "title": "매장 관리 신입",
+        "reason": "공고에 D-10 표시가 없음"
+      }
+    ]
+  }
+}

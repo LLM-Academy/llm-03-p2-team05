@@ -1,0 +1,4 @@
+node_modules/
+.env
+# 실제 공고 표. 저장소가 공개라 올리지 않는다.
+data/jobs.csv

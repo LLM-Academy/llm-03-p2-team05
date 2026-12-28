@@ -1,0 +1,71 @@
+{
+  "path": "POST /api/facts",
+  "request": {
+    "student": {
+      "language": "vi",
+      "major": "경영학",
+      "degree": "4년제 졸업",
+      "visa": "D-10",
+      "topik": 4,
+      "languages": [
+        "베트남어"
+      ],
+      "wantedJobs": [
+        "마케팅",
+        "판매·상담"
+      ],
+      "skills": ""
+    },
+    "qa": [
+      {
+        "kind": "basic",
+        "question": "Hãy kể về một trải nghiệm bạn nhớ nhất ở trường, khi làm thêm hoặc trong câu lạc bộ. Lúc đó bạn đã làm gì?",
+        "answer": "Ở lễ hội của trường, tôi đã bán món ăn Việt Nam ở một gian hàng cùng 4 người bạn.",
+        "posting": ""
+      },
+      {
+        "kind": "basic",
+        "question": "Lúc đó bạn phụ trách việc gì?",
+        "answer": "Nhiều khách thấy món ăn lạ nên tôi so sánh với món Hàn Quốc tương tự để giải thích bằng tiếng Hàn.",
+        "posting": ""
+      },
+      {
+        "kind": "basic",
+        "question": "Lúc đó bạn phụ trách việc gì?",
+        "answer": "Chúng tôi bán hết 120 phần trong một ngày. Tôi phụ trách giới thiệu món ăn cho khách.",
+        "posting": ""
+      },
+      {
+        "kind": "posting",
+        "question": "Bạn đã từng giúp ai giải đáp thắc mắc chưa? Nếu chưa có, bạn cứ nói là chưa có.",
+        "answer": "Nhiều khách thấy món ăn lạ nên tôi so sánh với món Hàn Quốc tương tự để giải thích bằng tiếng Hàn.",
+        "posting": "ex01"
+      },
+      {
+        "kind": "posting",
+        "question": "Bạn đã từng giúp ai giải đáp thắc mắc chưa? Nếu chưa có, bạn cứ nói là chưa có.",
+        "answer": "Nhiều khách thấy món ăn lạ nên tôi so sánh với món Hàn Quốc tương tự để giải thích bằng tiếng Hàn.",
+        "posting": "ex01"
+      },
+      {
+        "kind": "why",
+        "question": "Vì sao bạn muốn ứng tuyển vào công việc này? Hãy kể điều bạn thích ở tin tuyển dụng này.",
+        "answer": "Tôi thích giới thiệu sản phẩm mới cho người chưa biết.",
+        "posting": "ex01"
+      },
+      {
+        "kind": "plan",
+        "question": "Nếu được nhận vào công ty này, bạn muốn thử làm việc gì?",
+        "answer": "Tôi muốn làm bài giới thiệu mỹ phẩm dễ hiểu cho khách Việt Nam.",
+        "posting": "ex01"
+      }
+    ]
+  },
+  "status": 403,
+  "response": {
+    "error": {
+      "code": "no_consent",
+      "message": "AI로 보내는 데 먼저 동의해야 합니다."
+    }
+  }
+}

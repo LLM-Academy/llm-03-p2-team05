@@ -1,0 +1,30 @@
+{
+  "path": "POST /api/postings/check",
+  "request": {
+    "student": {
+      "language": "vi",
+      "major": "경영학",
+      "degree": "4년제 졸업",
+      "visa": "D-10",
+      "topik": 4,
+      "languages": [
+        "베트남어"
+      ],
+      "wantedJobs": [
+        "마케팅",
+        "판매·상담"
+      ],
+      "skills": ""
+    },
+    "text": "가상 회사 고객 상담 직원\n지원 가능 비자: F-2, F-4\nTOPIK 5급 이상\n문의: 051-000-0000"
+  },
+  "status": 200,
+  "response": {
+    "id": "text-87557ccdd4",
+    "text": "가상 회사 고객 상담 직원\n지원 가능 비자: F-2, F-4\nTOPIK 5급 이상\n문의: (연락처 지움)",
+    "warnings": [
+      "공고에 적힌 비자(F-2, F-4)에 내 비자 D-10가 없습니다. 지원할 수 있는지 먼저 확인하세요.",
+      "공고는 TOPIK 5급 이상을 요구합니다. 지금은 4급입니다."
+    ]
+  }
+}
