@@ -2,3 +2,5 @@ node_modules/
 .env
 # 실제 공고 표. 저장소가 공개라 올리지 않는다.
 data/jobs.csv
+# 공공데이터 API로 만든 초안. 사람이 채우기 전의 실제 공고가 들어가므로 올리지 않는다.
+data/jobs.draft.csv
