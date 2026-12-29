@@ -2,7 +2,8 @@
 import { Children, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useStore, useT } from '../store.js';
-import { ERR_VI, RETRY, STATUS } from '../words.js';
+import { RETRY, STATUS } from '../words.js';
+import { TEXT } from '../text/index.js';
 import { retryLast, stop } from '../flow.js';
 
 /* 화면 하나: 왼쪽에 제목, 오른쪽에 내용. wide면 제목 아래에 넓게 */
@@ -40,37 +41,35 @@ export function TwoLang({ native, ko }) {
 }
 export function Tag({ kind, children }) {
   const t = useT();
-  return <span className={'tag ' + kind}>{children ?? t(...STATUS[kind])}</span>;
+  return <span className={'tag ' + kind}>{children ?? t(STATUS[kind])}</span>;
 }
-/* 서버를 부르는 동안(짧은 것)과 오류 */
+/* 기다린 초. 부르는 동안에만 센다 */
+function useSeconds() {
+  const { busy, started } = useStore(), [, tick] = useState(0);
+  useEffect(() => { if (!busy) return; const i = setInterval(() => tick(n => n + 1), 1000); return () => clearInterval(i); }, [!!busy]);
+  return busy ? Math.max(0, Math.round((Date.now() - started) / 1000)) : 0;
+}
+/* 서버를 부르는 동안과 오류. 보던 화면에 그대로 있으면서 누른 버튼 가까이에 보여 준다. 화면 밖이면 보이는 곳까지만 움직인다.
+   서버가 진행 정도를 알려 주지 않으므로 얼마나 됐는지는 표시하지 않고, 지난 시간만 센다 */
 export function Status() {
-  const { busy, long, err, ui } = useStore(), t = useT();
-  return <>
-    {busy && !long && <div className="busy" role="status"><span className="spin" aria-hidden="true" /><span>{t(...busy)}…</span><Btn small onClick={stop} disabled={false}>{t('멈추기', 'Dừng')}</Btn></div>}
-    {err && <div className="err" role="alert">
-      <span>{ui === 'vi' ? err.vi || ERR_VI[err.code] || err.message : err.message}</span>
-      {RETRY.has(err.code) && <div className="row"><Btn small onClick={retryLast}>{t('다시 시도하기', 'Thử lại')}</Btn></div>}
-    </div>}
-  </>;
-}
-/* 서류를 쓰는 동안 화면 전체. 기다린 초를 센다 */
-export function Wait() {
-  const { busy, long, started } = useStore(), t = useT(), [, tick] = useState(0);
-  useEffect(() => { if (!long) return; const i = setInterval(() => tick(n => n + 1), 1000); return () => clearInterval(i); }, [long]);
-  if (!busy || !long) return null;
-  const sec = Math.round((Date.now() - started) / 1000), step = sec < 12 ? 0 : sec < 25 ? 1 : 2;
-  const steps = [t('경험에서 쓸 내용 고르기', 'Chọn nội dung từ kinh nghiệm'), t('한국어로 문장 쓰기', 'Viết câu tiếng Hàn'), t('문장마다 근거 대조', 'Đối chiếu căn cứ từng câu')];
-  return <div className="wait" role="status" aria-live="polite"><div className="waitbox">
-    <span className="spin big" aria-hidden="true" />
-    <p className="waitt">{t(...busy)}</p>
-    <p className="secs">{sec}{t('초', ' giây')}</p>
-    <ol className="waitsteps">{steps.map((s, i) => <li key={i} className={i < step ? 'done' : i === step ? 'on' : ''}>{s}</li>)}</ol>
-    <p className="mute">{t('보통 20~40초 걸립니다. 화면을 닫지 마세요.', 'Thường mất 20–40 giây. Đừng đóng trang.')}</p>
-    <button type="button" onClick={stop}>{t('멈추기', 'Dừng')}</button>
-  </div></div>;
+  const { busy, long, err, ui } = useStore(), t = useT(), sec = useSeconds(), box = useRef(null);
+  useEffect(() => { if (busy || err) box.current?.scrollIntoView({ block: 'nearest' }); }, [busy, err]);
+  const say = !long ? sec >= 10 && t('조금 오래 걸리고 있어요. 그대로 기다려 주세요.')
+    : sec < 45 ? t('보통 20~40초 걸려요. 이 화면을 그대로 켜 두세요.')
+      : sec < 100 ? t('평소보다 오래 걸리고 있어요. 조금만 더 기다려 주세요.')
+        : t('많이 늦어지고 있어요. 취소하고 다시 해 보셔도 돼요. 쓰던 내용은 그대로 있어요.');
+  if (busy) return <div className="busy" ref={box}>
+    <span className="spin" aria-hidden="true" />
+    <div className="busyt"><div role="status"><b>{t(busy)}</b>{say && <small>{say}</small>}</div><small aria-hidden="true">{sec}{t('초 지났어요')}</small></div>
+    <button type="button" className="small" onClick={stop}>{t('취소하고 돌아가기')}</button>
+  </div>;
+  return err && <div className="err" role="alert" ref={box}>
+    <span>{ui !== 'ko' && TEXT[ui]['오류:' + err.code] || t(err.message)}</span>
+    {RETRY.has(err.code) && <><p>{t('쓰던 내용은 그대로 있어요.')}</p><div className="row"><Btn small onClick={retryLast}>{t('다시 시도하기')}</Btn></div></>}
+  </div>;
 }
 /* 위에 뜨는 창 */
-export function Sheet({ title, onClose, children, foot }) {
+export function Sheet({ title, name, onClose, children, foot }) {
   const ref = useRef(null), t = useT();
   useEffect(() => {
     const prev = document.activeElement; ref.current?.focus();
@@ -79,8 +78,8 @@ export function Sheet({ title, onClose, children, foot }) {
     return () => { removeEventListener('keydown', key); document.body.classList.remove('locked'); prev?.focus?.(); };
   }, []);
   return createPortal(<div className="sheetwrap" onClick={e => e.target === e.currentTarget && onClose()}>
-    <div className="sheet" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={ref}>
-      <div className="sheethead"><h3>{title}</h3><button type="button" className="plain x" aria-label={t('닫기', 'Đóng')} onClick={onClose}>✕</button></div>
+    <div className="sheet" role="dialog" aria-modal="true" aria-label={name || title} tabIndex={-1} ref={ref}>
+      <div className="sheethead"><h3>{title}</h3><button type="button" className="plain x" aria-label={t('닫기')} onClick={onClose}>✕</button></div>
       <div className="sheetbody">{children}</div>
       {foot && <div className="sheetfoot">{foot}</div>}
     </div>

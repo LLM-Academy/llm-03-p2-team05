@@ -1,8 +1,10 @@
 /* 화면 전체가 함께 쓰는 상태. 서버는 아무것도 저장하지 않으므로 화면이 들고 있다가 매번 보낸다.
-   새로고침하면 지워진다(팀이 브라우저 저장을 정하면 여기서 sessionStorage에 넣으면 된다). */
+   새로고침해도 남도록 이 탭의 sessionStorage에만 적어 둔다. 탭을 닫거나 1시간 동안 쓰지 않으면 지운다(공용 컴퓨터 대비). */
 import { useSyncExternalStore } from 'react';
+import { LANGS, tr } from './text/index.js';
 
-const firstUi = () => (/^vi/i.test(globalThis.navigator?.language || '') ? 'vi' : 'ko');
+/* 처음에는 브라우저 언어를 따른다. 우리에게 없는 언어면 한국어 */
+const firstUi = () => { const l = (globalThis.navigator?.language || '').slice(0, 2).toLowerCase(); return LANGS.some(([k]) => k === l) ? l : 'ko'; };
 export const fresh = (ui = firstUi()) => ({
   ui, screen: 'start',
   /* 내 조건 */
@@ -14,17 +16,66 @@ export const fresh = (ui = firstUi()) => ({
   /* 맞춰 보기와 서류 */
   fit: null, main: [], questions: [], refit: false, qs: null, sents: [], res: [], sources: {}, tab: 'letter', filter: 'all', trans: true, copied: '',
   /* 서버 부르는 중 */
-  busy: null, long: false, started: 0, err: null
+  busy: null, long: false, started: 0, err: null,
+  /* 맨 위 알림. { kind: 'restored' | 'expired', screen } */
+  note: null
 });
 
-let S = fresh();
+/* ---------- 이 탭에만 적어 두기 ---------- */
+/* 상태의 모양을 바꾸면 KEY의 숫자를 올린다. 옛 모양을 읽어 화면이 깨지지 않게 한다 */
+const KEY = 'busan-job-buddy-1', IDLE = 60 * 60 * 1000;
+/* 잠깐 쓰는 값은 적지 않는다 */
+const SKIP = ['busy', 'long', 'started', 'err', 'note', 'sheet', 'copied'];
+const box = (() => { try { const b = globalThis.sessionStorage; b.setItem(KEY + '-test', '1'); b.removeItem(KEY + '-test'); return b; } catch { return null; } })();
+/* 저장을 막아 둔 브라우저에서는 false. 화면 안내도 달라진다 */
+export const canKeep = !!box;
+/* 학생이 넣은 것이 있는지. 처음부터 들어 있는 가상 조건과 화면 언어는 세지 않는다 */
+const MINE = ['agree', 'visa', 'topik', 'degree', 'major', 'school', 'cert', 'years', 'langs', 'jobs', 'draft', 'qa', 'facts', 'text'];
+const EMPTY = fresh('ko');
+export const hasWork = s => MINE.some(k => JSON.stringify(s[k]) !== JSON.stringify(EMPTY[k]));
+function load() {
+  try {
+    const { at, state } = JSON.parse(box.getItem(KEY));
+    const s = { ...fresh(state.ui), ...state };
+    if (!hasWork(s)) return s;
+    if (Date.now() - at < IDLE) return { ...s, note: { kind: 'restored', screen: s.screen } };
+    box.removeItem(KEY);
+    return { ...fresh(state.ui), note: { kind: 'expired', screen: 'start' } };
+  } catch { return fresh(); }
+}
+
+let S = load(), touched = Date.now(), queued = false;
 const subs = new Set();
+/* 서버를 부르는 동안에는 적지 않는다. 중간에 새로고침하면 누르기 전으로 돌아가 다시 할 수 있다 */
+function save() {
+  queued = false;
+  if (!box || S.busy) return;
+  try { box.setItem(KEY, JSON.stringify({ at: touched, state: Object.fromEntries(Object.entries(S).filter(([k]) => !SKIP.includes(k))) })); }
+  catch { /* 자리가 모자라면 전에 적은 것이 남는다 */ }
+}
+const later = () => { if (!queued) { queued = true; queueMicrotask(save); } };
 export const get = () => S;
 export function set(patch) {
   S = { ...S, ...(typeof patch === 'function' ? patch(S) : patch) };
+  touched = Date.now(); later();
   subs.forEach(f => f());
 }
-export function reset() { S = fresh(S.ui); subs.forEach(f => f()); }
+/* 화면과 이 탭에 적어 둔 것을 모두 지운다. 부르던 서버 요청은 flow.js의 clearAll이 먼저 멈춘다 */
+export function reset(note = null) {
+  S = { ...fresh(S.ui), note }; touched = Date.now();
+  try { box?.removeItem(KEY); } catch { /* 넘어간다 */ }
+  subs.forEach(f => f());
+}
+/* 켜 둔 채 1시간 동안 아무것도 안 하면 지운다 */
+if (globalThis.document) {
+  const idle = () => { if (!S.busy && Date.now() - touched >= IDLE && hasWork(S)) reset({ kind: 'expired', screen: 'start' }); };
+  const touch = () => { idle(); touched = Date.now(); };
+  setInterval(idle, 30000);
+  addEventListener('visibilitychange', () => !document.hidden && idle(), true);
+  for (const e of ['pointerdown', 'keydown']) addEventListener(e, touch, true);
+  /* 읽기만 한 시간도 쓴 시간으로 친다 */
+  addEventListener('pagehide', save);
+}
 export const useStore = () => useSyncExternalStore(f => (subs.add(f), () => subs.delete(f)), get);
-/* 화면 언어로 글 고르기: t('한국어', 'Tiếng Việt') */
-export const useT = () => { const { ui } = useStore(); return (ko, vi) => (ui === 'vi' ? vi : ko); };
+/* 화면 언어로 글 고르기: t(한국어 문구). 번역은 text 폴더에 있다 */
+export const useT = () => { const { ui } = useStore(); return ko => tr(ui, ko); };

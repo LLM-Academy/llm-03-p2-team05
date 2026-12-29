@@ -1,6 +1,5 @@
 /* 공고 화면의 부품: 마감일, 상세, 붙여넣기 */
 import { set, useStore, useT } from '../store.js';
-import { word } from '../words.js';
 import { Btn, Sheet, Status, Tag, TwoLang } from './ui.jsx';
 import { checkPost, choose, chosen } from '../flow.js';
 
@@ -13,43 +12,43 @@ export function useJobs() {
 }
 export function useEnds() {
   const t = useT();
-  return d => (!d ? t('마감일 확인 필요', 'Cần hỏi hạn nộp') : d === '상시' ? t('상시 채용', 'Tuyển liên tục') : t(Number(d.slice(5, 7)) + '월 ' + Number(d.slice(8)) + '일 마감', 'Hạn ' + Number(d.slice(8)) + '/' + Number(d.slice(5, 7))));
+  return d => (!d ? t('마감일 확인 필요') : d === '상시' ? t('상시 채용') : t(Number(d.slice(5, 7)) + '월 ' + Number(d.slice(8)) + '일 마감'));
 }
 function List({ kind, title, items }) {
   return items?.length > 0 && <div className={'list ' + kind}><Tag kind={kind}>{title} {items.length}</Tag><ul>{items.map((x, i) => <li key={i} lang="ko">{x}</li>)}</ul></div>;
 }
 /* inline이면 목록 옆의 칸, 아니면 창으로 뜬다 */
-function Panel({ title, onClose, foot, inline, children }) {
-  if (!inline) return <Sheet title={title} onClose={onClose} foot={foot}>{children}</Sheet>;
-  return <section className="inspector" aria-label={title}><div className="sheethead"><h3>{title}</h3></div><div className="sheetbody">{children}</div>{foot && <div className="sheetfoot">{foot}</div>}</section>;
+function Panel({ title, name, onClose, foot, inline, children }) {
+  if (!inline) return <Sheet title={title} name={name} onClose={onClose} foot={foot}>{children}</Sheet>;
+  return <section className="inspector" aria-label={name || title}><div className="sheethead"><h3>{title}</h3></div><div className="sheetbody">{children}</div>{foot && <div className="sheetfoot">{foot}</div>}</section>;
 }
 export function JobSheet({ m, inline }) {
   const S = useStore(), t = useT(), ends = useEnds(), p = m.job, picked = S.pick === p.id, l = m.link;
   const close = () => set({ sheet: null });
-  return <Panel inline={inline} title={p.title} onClose={close} foot={picked ? (inline ? <Tag kind="ok">{t('고른 공고 ✓', 'Đã chọn ✓')}</Tag> : <Btn main onClick={close}>{t('고른 공고 ✓', 'Đã chọn ✓')}</Btn>) : <Btn main onClick={() => choose(p.id)}>{t('이 공고 고르기', 'Chọn việc này')}</Btn>}>
+  return <Panel inline={inline} title={<span lang="ko">{p.title}</span>} name={p.title} onClose={close} foot={picked ? (inline ? <Tag kind="ok">{t('고른 공고 ✓')}</Tag> : <Btn main onClick={close}>{t('고른 공고 ✓')}</Btn>) : <Btn main onClick={() => choose(p.id)}>{t('이 공고 고르기')}</Btn>}>
     <p className="mute" lang="ko">{[p.company, p.area, p.employment, p.salary && '연봉 ' + p.salary].filter(Boolean).join(' · ')}</p>
-    <p><Tag kind="mine">{ends(p.deadline)}</Tag> {word(S.ui, p.category)}</p>
+    <p><Tag kind="mine">{ends(p.deadline)}</Tag> {t(p.category)}</p>
     {p.duties && <p lang="ko">{p.duties}</p>}
-    {m.recheck && <p className="note"><b>{t('다시 확인 필요. ', 'Cần kiểm tra lại. ')}</b>{t('팀이 확인한 지 오래된 공고입니다. 아직 모집 중인지 원래 공고에서 먼저 보세요.', 'Tin này đã được kiểm tra khá lâu. Hãy xem tin gốc để biết còn tuyển không.')}</p>}
-    <List kind="ok" title={t('맞는 점', 'Điểm phù hợp')} items={m.good} />
-    <List kind="bad" title={t('부족한 점', 'Điểm còn thiếu')} items={m.lacking} />
-    <List kind="ask" title={t('회사에 물어볼 것', 'Nên hỏi công ty')} items={m.ask} />
-    {l && <div className="list"><Tag kind="mine">{t('내 경험과 이어지는 점', 'Liên quan đến kinh nghiệm của bạn')}</Tag><p><TwoLang native={l.native} ko={l.ko} /></p>
-      <ul className="refs">{l.refs.map(k => { const f = S.facts.find(x => x.id === k); return f && <li key={k}><b>{t('내 답변 ', 'Câu trả lời ')}{f.answer}</b>“{f.quote}”</li>; })}</ul></div>}
-    {p.documents && <p className="src">{t('제출 서류: ', 'Hồ sơ cần nộp: ')}<span lang="ko">{p.documents}</span></p>}
-    <p className="src"><a href={p.url} target="_blank" rel="noopener noreferrer">{t('원래 공고 보기', 'Xem tin gốc')} ↗</a> · {t(p.checkedOn + '에 확인한 내용입니다. 지원하기 전에 원래 공고를 다시 보세요.', 'Kiểm tra ngày ' + p.checkedOn + '. Hãy xem lại tin gốc trước khi nộp.')}</p>
+    {m.recheck && <p className="note"><b>{t('다시 확인 필요. ')}</b>{t('팀이 확인한 지 오래된 공고입니다. 아직 모집 중인지 원래 공고에서 먼저 보세요.')}</p>}
+    <List kind="ok" title={t('맞는 점')} items={m.good} />
+    <List kind="bad" title={t('부족한 점')} items={m.lacking} />
+    <List kind="ask" title={t('회사에 물어볼 것')} items={m.ask} />
+    {l && <div className="list"><Tag kind="mine">{t('내 경험과 이어지는 점')}</Tag><p><TwoLang native={l.native} ko={l.ko} /></p>
+      <ul className="refs">{l.refs.map(k => { const f = S.facts.find(x => x.id === k); return f && <li key={k}><b>{t('내 답변 ')}{f.answer}</b><span lang={S.lang}>“{f.quote}”</span></li>; })}</ul></div>}
+    {p.documents && <p className="src">{t('제출 서류: ')}<span lang="ko">{p.documents}</span></p>}
+    <p className="src"><a href={p.url} target="_blank" rel="noopener noreferrer">{t('원래 공고 보기')} ↗</a> · {t(p.checkedOn + '에 확인한 내용입니다. 지원하기 전에 원래 공고를 다시 보세요.')}</p>
   </Panel>;
 }
 export function PasteSheet({ inline }) {
   const S = useStore(), t = useT(), ok = chosen(S) && !S.job;
-  return <Panel inline={inline} title={t('찾은 공고 붙여넣기', 'Dán tin bạn tìm được')} onClose={() => set({ sheet: null })}
-    foot={ok ? <Btn main onClick={() => set({ sheet: null })}>{t('이 공고로 하기', 'Dùng tin này')}</Btn> : <Btn main onClick={checkPost}>{t('이 공고 확인하기', 'Kiểm tra tin này')}</Btn>}>
-    <p className="mute">{t('공고 내용을 그대로 붙여 넣으세요. 비자와 TOPIK 조건을 먼저 확인합니다. 전화번호와 이메일은 AI로 보내기 전에 지웁니다.', 'Dán nguyên nội dung tin. Sẽ kiểm tra điều kiện visa và TOPIK trước. Số điện thoại và email sẽ bị xóa trước khi gửi cho AI.')}</p>
+  return <Panel inline={inline} title={t('찾은 공고 붙여넣기')} onClose={() => set({ sheet: null })}
+    foot={ok ? <Btn main onClick={() => set({ sheet: null })}>{t('이 공고로 하기')}</Btn> : <Btn main onClick={checkPost}>{t('이 공고 확인하기')}</Btn>}>
+    <p className="mute">{t('공고 내용을 그대로 붙여 넣으세요. 비자와 TOPIK 조건을 먼저 확인합니다. 전화번호와 이메일은 AI로 보내기 전에 지웁니다.')}</p>
     <textarea id="post" rows={9} lang="ko" value={S.text} maxLength={8000} onChange={e => set(s => ({ text: e.target.value, ...(s.pick !== 'own' ? { pick: 'own', warn: [] } : {}) }))} />
-    {!S.text && <Btn small onClick={() => set({ text: POST })}>{t('가상 공고 넣어 보기', 'Dùng tin mẫu')}</Btn>}
-    {ok && <p><Tag kind="ok">{t('확인한 공고', 'Đã kiểm tra')}</Tag></p>}
+    {!S.text && <Btn small onClick={() => set({ text: POST })}>{t('가상 공고 넣어 보기')}</Btn>}
+    {ok && <p><Tag kind="ok">{t('확인한 공고')}</Tag></p>}
     {S.warn.map((x, i) => <p key={i} className="err" lang="ko">{x}</p>)}
-    <Status />
+    {(S.sheet === 'paste' || !ok) && <Status />}
   </Panel>;
 }
 /* 목록 아래: 직접 찾은 공고, 조건 하나가 달라 빠진 공고 */
@@ -57,9 +56,9 @@ export function More() {
   const S = useStore(), t = useT(), { near } = S.rec;
   return <div className="more">
     <button type="button" className="pastebtn" onClick={() => choose('own', S.pick && !S.job && S.pick !== 'own' ? S.text : '')}>
-      <b>{t('직접 찾은 공고가 있나요?', 'Bạn có tin tự tìm được?')}</b><span>{t('붙여 넣으면 그 공고로 씁니다', 'Dán vào để viết hồ sơ cho tin đó')}</span>
+      <b>{t('직접 찾은 공고가 있나요?')}</b><span>{t('붙여 넣으면 그 공고로 씁니다')}</span>
     </button>
-    {chosen(S) && !S.job && <p className="card" lang="ko"><Tag kind="ok">{t('고른 공고', 'Đã chọn')}</Tag> {S.text.split('\n')[0]}</p>}
-    {near.length > 0 && <details className="card"><summary>{t('조건 하나가 달라 빠진 공고 ' + near.length + '개', near.length + ' tin bị loại vì khác một điều kiện')}</summary><ul lang="ko">{near.map(m => <li key={m.id}>{m.company} {m.title}: {m.reason}</li>)}</ul></details>}
+    {chosen(S) && !S.job && <p className="card" lang="ko"><Tag kind="ok">{t('고른 공고')}</Tag> {S.text.split('\n')[0]}</p>}
+    {near.length > 0 && <details className="card"><summary>{t('조건 하나가 달라 빠진 공고 ' + near.length + '개')}</summary><ul lang="ko">{near.map(m => <li key={m.id}>{m.company} {m.title}: {m.reason}</li>)}</ul></details>}
   </div>;
 }

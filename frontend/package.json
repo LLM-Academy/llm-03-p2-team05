@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "check:text": "node src/text/check.js",
     "preview": "vite preview",
     "mock": "vite --mode mock"
   },

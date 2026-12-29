@@ -13,6 +13,8 @@ npm run dev      # backend를 먼저 켠다 (backend에서 npm start → 8787). 
 npm run build    # dist/에 올릴 파일
 ```
 
+가짜 AI는 바로 답한다. 실제 AI처럼 느리거나 실패하는 상황은 주소로 만들어 본다(개발할 때만): `http://localhost:5173/?wait=25`, `http://localhost:5173/?wait=25&fail=ai_busy`. 설명은 `src/mock/slow.js`. 서류를 쓰는 동안의 모습만 바로 보려면 `http://localhost:5173/?show=wait`.
+
 휴대폰에서 보려면 `npm run dev -- --host` 후 같은 와이파이의 휴대폰에서 `http://컴퓨터IP:5173`.
 
 ## 따로 배포할 때
@@ -38,6 +40,6 @@ npm run build    # dist/에 올릴 파일
 
 ## 파일
 
-- `src/store.js` 상태(새로고침하면 지워짐), `src/flow.js` 버튼이 하는 일과 서버 규칙, `src/api.js` 서버 부르기, `src/words.js` 베트남어 뜻과 오류 문구, `src/mock/` 가짜 서버.
+- `src/store.js` 상태(이 탭의 sessionStorage에만 적음. 탭을 닫거나, 1시간 동안 쓰지 않거나, "모두 지우기"를 누르면 지워짐), `src/flow.js` 버튼이 하는 일과 서버 규칙, `src/api.js` 서버 부르기, `src/text/` 언어별 문구(베트남어 `vi.js`, 중국어 간체 `zh.js`, 영어 `en.js`. 한국어 문구로 찾고, 빠진 것은 `npm run check:text`로 확인), `src/mock/` 가짜 서버.
 - 서버 응답 형식이 바뀌면 `node scripts/make-mock.js`로 가짜 서버 답을 다시 만든다.
 - 베트남어 문구는 원어민 확인 필요.

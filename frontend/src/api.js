@@ -1,10 +1,12 @@
 /* 서버 부르기. 개발할 때는 vite가 /api를 backend로 넘긴다.
    따로 배포하면 VITE_API_BASE에 서버 주소를 넣고, 서버 .env의 ALLOW_ORIGIN에 이 화면의 주소를 넣는다. */
 import { mockFetch } from './mock/mock.js';
+import { slowly } from './mock/slow.js';
 
 const BASE = import.meta.env.VITE_API_BASE || '';
 const MOCK = !!import.meta.env.VITE_MOCK;
-const go = (url, init) => (MOCK ? mockFetch(url, init) : fetch(BASE + url, init));
+const plain = (url, init) => (MOCK ? mockFetch(url, init) : fetch(BASE + url, init));
+const go = import.meta.env.DEV ? slowly(plain) : plain;
 
 export class ApiError extends Error {
   constructor(code, message) { super(message); this.code = code; }

@@ -1,11 +1,12 @@
 /* 화면 틀: 위(이름, 언어, 단계), 가운데(지금 화면), 아래 고정 버튼, 기다림 화면.
    주소의 #뒤가 화면 이름이다(#profile, #chat …). 휴대폰의 뒤로 가기도 된다. */
 import { useEffect, useState } from 'react';
-import { get, set, useStore, useT } from './store.js';
+import { canKeep, get, hasWork, set, useStore, useT } from './store.js';
 import { STEPS, STEP_OF } from './words.js';
+import { LANGS } from './text/index.js';
 import { api, isMock } from './api.js';
-import { canGo, go, showJobs } from './flow.js';
-import { Wait } from './components/ui.jsx';
+import { canGo, clearAll, go, showJobs, stop } from './flow.js';
+import { Sheet, Status } from './components/ui.jsx';
 import Start from './screens/Start.jsx';
 import Profile from './screens/Profile.jsx';
 import Chat from './screens/Chat.jsx';
@@ -19,9 +20,14 @@ const SCREENS = { start: Start, profile: Profile, chat: Chat, experience: Experi
 const STEP_SCREEN = ['profile', 'chat', 'experience', 'jobs', 'documents'];
 
 export default function App() {
-  const S = useStore(), t = useT(), [boot, setBoot] = useState({ opt: null, mode: '', fail: false }), [menu, setMenu] = useState(false), [hint, setHint] = useState('');
+  const S = useStore(), t = useT(), [boot, setBoot] = useState({ opt: null, mode: '', fail: false }), [menu, setMenu] = useState(false), [hint, setHint] = useState(''), [wipe, setWipe] = useState(false);
   useEffect(() => {
-    Promise.all([api('options'), api('health')]).then(([opt, h]) => setBoot({ opt, mode: h.ai, fail: false })).catch(() => setBoot(b => ({ ...b, fail: true })));
+    Promise.all([api('options'), api('health')]).then(([opt, h]) => {
+      /* 브라우저 언어로 시작했고 서버가 그 언어로 대화할 수 있으면 대화 언어도 맞춘다 */
+      const { screen, ui, lang } = get();
+      if (screen === 'start' && !hasWork(get()) && ui !== 'ko' && ui !== lang) set({ lang: opt.languages[ui] ? ui : 'ko' });
+      setBoot({ opt, mode: h.ai, fail: false });
+    }).catch(() => setBoot(b => ({ ...b, fail: true })));
   }, []);
   /* 화면이 바뀌면 주소와 맨 위로 */
   useEffect(() => {
@@ -29,44 +35,58 @@ export default function App() {
     scrollTo(0, 0);
     document.querySelector('main h1')?.focus({ preventScroll: true });
     document.documentElement.dataset.screen = S.screen; setMenu(false); setHint('');
+    if (get().note && get().note.screen !== S.screen) set({ note: null });
   }, [S.screen]);
   useEffect(() => {
-    const on = () => { const want = location.hash.slice(1) || 'start'; if (want === get().screen) return; if (SCREENS[want] && canGo(want)) go(want); else try { history.replaceState(null, '', '#' + get().screen); } catch { /* 넘어간다 */ } };
+    const on = () => {
+      /* 기다리는 동안의 뒤로 가기는 취소로 본다 */
+      if (get().busy) { stop(); try { history.pushState(null, '', '#' + get().screen); } catch { /* 넘어간다 */ } return; }
+      const want = location.hash.slice(1) || 'start'; if (want === get().screen) return; if (SCREENS[want] && canGo(want)) go(want); else try { history.replaceState(null, '', '#' + get().screen); } catch { /* 넘어간다 */ } };
     addEventListener('popstate', on); return () => removeEventListener('popstate', on);
   }, []);
-  useEffect(() => { document.documentElement.lang = S.ui; document.title = t('부산취업짝꿍', 'Bạn đồng hành việc làm Busan'); }, [S.ui]);
+  useEffect(() => { if (S.busy && document.activeElement?.matches('input,textarea')) document.activeElement.blur(); }, [S.busy]);
+  useEffect(() => { document.documentElement.lang = S.ui === 'zh' ? 'zh-CN' : S.ui; document.title = t('부산취업짝꿍'); }, [S.ui]);
 
   const Screen = SCREENS[S.screen] || Start, step = STEP_OF[S.screen];
   /* 위쪽 메뉴. 아직 볼 것이 없으면 이유를 알려 준다 */
   const nav = [
-    ['how', t('이용 방법', 'Cách dùng'), () => { go('start'); setMenu(false); setTimeout(() => document.getElementById('how')?.scrollIntoView({ behavior: 'smooth' }), 60); }],
-    ['jobs', t('공고', 'Việc làm'), () => (S.rec && canGo('jobs') ? go('jobs') : canGo('jobs') ? showJobs() : say(t('경험을 먼저 말하면 맞는 공고를 보여 드려요.', 'Hãy kể kinh nghiệm trước, rồi bạn sẽ xem được việc phù hợp.')))],
-    ['documents', t('내 서류', 'Hồ sơ của tôi'), () => (canGo('documents') ? go('documents') : say(t('공고를 고르고 자기소개서를 쓰면 여기에 나와요.', 'Chọn việc và viết bản giới thiệu xong, hồ sơ sẽ hiện ở đây.')))]
+    ['how', t('이용 방법'), () => { go('start'); setMenu(false); setTimeout(() => document.getElementById('how')?.scrollIntoView({ behavior: 'smooth' }), 60); }],
+    ['jobs', t('공고|메뉴'), () => (S.rec && canGo('jobs') ? go('jobs') : canGo('jobs') ? showJobs() : say(t('경험을 먼저 말하면 맞는 공고를 보여 드려요.')))],
+    ['documents', t('내 서류'), () => (canGo('documents') ? go('documents') : say(t('공고를 고르고 자기소개서를 쓰면 여기에 나와요.')))]
   ];
+  /* 기다리는 동안에는 내용을 바꾸지 못하게 한다. 읽고 펼쳐 보는 것과 취소는 된다 */
+  const hold = e => {
+    if (!S.busy || !e.target.closest('button,input,textarea,select,label') || e.target.closest('.busy,summary,.x') || e.key === 'Tab') return;
+    e.preventDefault(); e.stopPropagation();
+  };
   const say = x => { setHint(x); setMenu(false); };
   return <>
     <header>
       <div className="in nav">
-        <button type="button" className="brand" onClick={() => go('start')}>{t('부산취업짝꿍', 'Busan Job Buddy')}</button>
-        <nav id="menu" className={menu ? 'open' : ''} aria-label={t('메뉴', 'Menu')}>{nav.map(([k, n, f]) => <button key={k} type="button" disabled={!!S.busy} aria-current={S.screen === k ? 'page' : undefined} onClick={f}>{n}</button>)}</nav>
-        <div className="seg" role="group" aria-label={t('화면 언어', 'Ngôn ngữ giao diện')}>
-          {[['ko', '한국어'], ['vi', 'Tiếng Việt']].map(([k, n]) => <button key={k} type="button" lang={k} aria-pressed={S.ui === k} onClick={() => set({ ui: k })}>{n}</button>)}
-        </div>
-        <button type="button" className="mn" aria-expanded={menu} aria-controls="menu" aria-label={t('메뉴', 'Menu')} onClick={() => setMenu(!menu)}><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d={menu ? 'M6 6l14 14M20 6L6 20' : 'M4 8h18M4 18h18'} /></svg></button>
+        <button type="button" className="brand" disabled={!!S.busy} onClick={() => go('start')}>{t('부산취업짝꿍')}</button>
+        <nav id="menu" className={menu ? 'open' : ''} aria-label={t('메뉴')}>{nav.map(([k, n, f]) => <button key={k} type="button" disabled={!!S.busy} aria-current={S.screen === k ? 'page' : undefined} onClick={f}>{n}</button>)}</nav>
+        <select className="langs" aria-label={t('화면 언어')} value={S.ui} onChange={e => set({ ui: e.target.value })}>{LANGS.map(([k, n]) => <option key={k} value={k} lang={k}>{n}</option>)}</select>
+        <button type="button" className="mn" aria-expanded={menu} aria-controls="menu" aria-label={t('메뉴')} onClick={() => setMenu(!menu)}><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d={menu ? 'M6 6l14 14M20 6L6 20' : 'M4 8h18M4 18h18'} /></svg></button>
       </div>
       {step >= 0 && <ol className="in steps">{STEPS.map((s, i) => {
         const to = STEP_SCREEN[i], can = i !== step && canGo(to);
         return <li key={i} className={i === step ? 'on' : i < step ? 'done' : ''} aria-current={i === step ? 'step' : undefined}>
-          <button type="button" disabled={!can || !!S.busy} onClick={() => go(to)}>{t(...s)}</button></li>;
+          <button type="button" disabled={!can || !!S.busy} onClick={() => go(to)}>{t(s)}</button></li>;
       })}</ol>}
     </header>
-    {(boot.mode === 'fake' || isMock) && <p className="in demo">{isMock ? t('미리보기: 서버 없이 예시 답으로 움직여요.', 'Bản xem trước: chạy bằng câu trả lời mẫu.') : t('가짜 AI라서 질문과 글은 정해진 예시예요.', 'Đang dùng AI giả: câu hỏi và bài viết là ví dụ cố định.')}</p>}
+    {(boot.mode === 'fake' || isMock) && <p className="in demo">{isMock ? t('미리보기: 서버 없이 예시 답으로 움직여요.') : t('가짜 AI라서 질문과 글은 정해진 예시예요.')}</p>}
+    {S.note && <div className="in"><p className="note" role="status">{S.note.kind === 'expired' ? t('1시간 동안 쓰지 않아 쓰던 내용을 지웠어요.') : t('쓰던 내용을 불러왔어요. 여럿이 쓰는 컴퓨터라면 다 쓴 뒤 맨 아래의 "모두 지우기"를 눌러 주세요.')}</p></div>}
     {hint && <div className="in"><p className="note" role="status">{hint}</p></div>}
-    <main className={S.screen === 'start' ? '' : 'in'} key={S.screen}>
-      {boot.fail ? <div className="in"><p className="err">{t('서버에 연결하지 못했어요. 서버를 켠 뒤 새로고침해 주세요.', 'Không kết nối được máy chủ. Hãy bật máy chủ rồi tải lại trang.')}</p></div>
+    {S.screen === 'start' && (S.busy || S.err) && <div className="in"><Status /></div>}
+    <main className={S.screen === 'start' ? '' : 'in'} key={S.screen} aria-busy={!!S.busy} onClickCapture={hold} onMouseDownCapture={hold} onKeyDownCapture={hold}>
+      {boot.fail ? <div className="in"><p className="err">{t('서버에 연결하지 못했어요. 서버를 켠 뒤 새로고침해 주세요.')}</p></div>
         : !boot.opt ? <p className="mute in">…</p> : <Screen opt={boot.opt} />}
     </main>
-    <footer><div className="in"><span>{t('완성한 글은 직접 읽고 직접 내세요. 대신 지원하지 않아요.', 'Hãy tự đọc và tự nộp hồ sơ. Chúng tôi không nộp thay.')}</span><span>{t('추천은 합격이나 비자 허가를 뜻하지 않아요.', 'Gợi ý không có nghĩa là chắc chắn đậu hay được cấp visa.')}</span><span>{t('대화와 서류는 저장하지 않아요. 새로고침하면 지워져요.', 'Không lưu cuộc trò chuyện và hồ sơ. Tải lại trang sẽ mất hết.')}</span></div></footer>
-    <Wait />
+    <footer><div className="in"><span>{t('완성한 글은 직접 읽고 직접 내세요. 대신 지원하지 않아요.')}</span><span>{t('추천은 합격이나 비자 허가를 뜻하지 않아요.')}</span>
+      <span>{canKeep ? t('쓰던 내용은 우리 서버가 아니라 이 브라우저 탭에만 잠시 남아요. 탭을 닫거나 1시간 동안 쓰지 않으면 지워져요.') : t('이 브라우저에서는 쓰던 내용을 남길 수 없어요. 새로고침하면 지워져요.')}</span>
+      {hasWork(S) && <button type="button" className="small" onClick={() => setWipe(true)}>{t('모두 지우기')}</button>}</div></footer>
+    {wipe && <Sheet title={t('모두 지울까요?')} onClose={() => setWipe(false)} foot={<><button type="button" onClick={() => setWipe(false)}>{t('그대로 두기')}</button><button type="button" className="danger" onClick={() => { setWipe(false); clearAll(); }}>{t('모두 지우기')}</button></>}>
+      <p>{t('내 조건, 대화, 고른 공고, 서류가 이 브라우저에서 지워져요. 되돌릴 수 없으니 필요한 글은 먼저 복사해 두세요.')}</p>
+    </Sheet>}
   </>;
 }
