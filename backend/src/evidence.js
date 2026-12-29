@@ -50,3 +50,24 @@ export function checkSentence(s, src) {
   if (!mine) return { status: 'ask', reason: '말한 적 없는 생각입니다. 내 생각과 같은지 확인하세요.' };
   return { status: 'ok', reason: '' };
 }
+
+/* 근거 번호 없이 온 문장(학생이 고친 문장, 지어낸 문장 시험)의 근거를 고른다.
+   숫자는 경험 하나 안에서 모두 찾아야 한다. 다른 경험이나 조건의 숫자를 빌려 통과하지 못하게 한다.
+   학생 조건(S)의 숫자는 문장이 그 조건을 말할 때만 쓴다. 예: "회사 경력: 2년"은 문장에 경력·회사가 있을 때만 */
+const ABOUT = { 전공: /전공/, 학위: /학위|졸업|학사|석사/, 한국어: /topik|토픽|한국어/i, '할 수 있는 언어': /언어|어를|어로|어가|어와/, '회사 경력': /경력|회사|직장|근무/ };
+function about(source, ko) {
+  const [label, value = ''] = source.text.split(/:\s*(.*)/s);
+  if (ABOUT[label]) return ABOUT[label].test(ko);
+  /* 자격과 도구: 그 값의 낱말(2글자 이상)이 문장에 있을 때 */
+  return value.split(/[,\s]+/).some(w => w.length > 1 && ko.includes(w));
+}
+export function refsForClaim(ko, src) {
+  const keys = Object.keys(src).filter(k => k[0] !== 'P'), F = keys.filter(k => k[0] === 'F'), qs = quantities(ko);
+  if (!qs.length) return keys;
+  const has = (k, q) => quantities(src[k].all || src[k].text).some(h => h.n === q.n && (!q.unit || h.unit === q.unit));
+  const S = keys.filter(k => k[0] === 'S' && about(src[k], ko)), rest = qs.filter(q => !S.some(k => has(k, q)));
+  if (!rest.length) return [...S, ...F];
+  /* 남은 숫자를 가장 많이 가진 경험 하나만 근거로 삼는다. 모자란 숫자는 다음 검사에서 근거 없음이 된다 */
+  const best = F.map(k => [k, rest.filter(q => has(k, q)).length]).sort((a, b) => b[1] - a[1])[0];
+  return [...S, ...(best ? [best[0]] : F)];
+}

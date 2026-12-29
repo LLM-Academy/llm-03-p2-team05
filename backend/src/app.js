@@ -93,7 +93,7 @@ function readPosting(v, jobs, required) {
 const readSentences = v => {
   const out = array(v, 'sentences', 30).map((x, i) => {
     x = obj(x);
-    return { section: str(x.section, `sentences[${i}].section`, 80), ko: noPrivate(str(x.ko, `sentences[${i}].ko`, 1000, true)), native: str(x.native, `sentences[${i}].native`, 1000), ...(x.period === undefined ? {} : { period: noPrivate(str(x.period, `sentences[${i}].period`, 100)) }), kind: x.kind === 'wish' ? 'wish' : 'fact', refs: array(x.refs ?? [], `sentences[${i}].refs`, 40).map(String) };
+    return { section: str(x.section, `sentences[${i}].section`, 200), ko: noPrivate(str(x.ko, `sentences[${i}].ko`, 1000, true)), native: str(x.native, `sentences[${i}].native`, 1000), ...(x.period === undefined ? {} : { period: noPrivate(str(x.period, `sentences[${i}].period`, 100)) }), kind: x.kind === 'wish' ? 'wish' : 'fact', refs: array(x.refs ?? [], `sentences[${i}].refs`, 40).map(String) };
   });
   if (!out.length) throw bad('확인할 문장이 없습니다.');
   return out;

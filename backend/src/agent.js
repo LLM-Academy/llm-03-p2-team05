@@ -1,5 +1,5 @@
 import { guessLang, langName, validLang } from './lang.js';
-import { quoteFound, buildSources, publicSources, checkSentence } from './evidence.js';
+import { quoteFound, buildSources, publicSources, checkSentence, refsForClaim } from './evidence.js';
 import { recommend, jobText, today } from './jobs.js';
 
 /* ---------- AI가 답할 형식 ---------- */
@@ -8,7 +8,7 @@ const obj = p => ({ type: 'object', properties: p, required: Object.keys(p), add
 const arr = p => ({ type: 'array', items: obj(p) });
 const SCHEMA = {
   question: obj({ done: bool, lang: str, question: str, question_ko: str }),
-  posting: obj({ done: bool, about: str, question: str, question_ko: str }),
+  posting: obj({ done: bool, lang: str, about: str, question: str, question_ko: str }),
   translate: obj({ text: str }),
   facts: obj({ lang: str, facts: arr({ native: str, ko: str, answer: { type: 'integer' }, quote: str }) }),
   link: obj({ results: arr({ id: str, ko: str, native: str, refs }) }),
@@ -63,9 +63,10 @@ export function makeAgent(ai) {
       if (has('why')) return fixed('plan', PLAN);
       if (asked.length >= POSTASK) return fixed('why', WHY);
       const r = await ai('posting', {
-        system: RULE + '너는 유학생의 경험을 꺼내 주는 면담자다. 학생이 지원할 공고를 보고, 관련된 경험이 있는지 묻는다.\n- 공고의 주요 업무나 우대 사항 중 학생이 아직 말하지 않은 것 하나를 고른다. 일상에서 겪었을 법한 쉬운 예로 바꿔 묻는다.\n- 한 번에 하나만, 짧고 쉬운 말로 묻는다. 학생이 답변에 쓴 언어(' + L + ')로 묻는다. 없으면 없다고 해도 된다고 알린다.\n- 답을 유도하지 않는다. 비자, 국적, 나이, 개인정보는 묻지 않는다.\n- 더 물을 것이 없으면 done을 true로 하고 나머지는 빈 글로 둔다.\n- about은 공고에서 고른 내용을 짧은 한국어로 쓴다. question은 학생의 언어로 쓴 질문, question_ko는 그 질문을 한국어로 옮긴 문장이다.',
+        system: RULE + '너는 유학생의 경험을 꺼내 주는 면담자다. 학생이 지원할 공고를 보고, 관련된 경험이 있는지 묻는다.\n- 공고의 주요 업무나 우대 사항 중 학생이 아직 말하지 않은 것 하나를 고른다. 일상에서 겪었을 법한 쉬운 예로 바꿔 묻는다.\n- 한 번에 하나만, 짧고 쉬운 말로 묻는다. 학생이 답변에 쓴 언어(' + L + ')로 묻는다. 없으면 없다고 해도 된다고 알린다.\n- 답을 유도하지 않는다. 비자, 국적, 나이, 개인정보는 묻지 않는다.\n- 더 물을 것이 없으면 done을 true로 하고 나머지는 빈 글로 둔다.\n- 학생이 가장 최근 답변에 쓴 언어를 lang에 ISO 639-1 코드로 쓰고, 그 언어로 묻는다. 학생이 언어를 바꿨으면 바꾼 언어를 따른다.\n- about은 공고에서 고른 내용을 짧은 한국어로 쓴다. question은 lang 언어로 쓴 질문, question_ko는 그 질문을 한국어로 옮긴 문장이다.',
         user: data('공고:\n' + posting.text + '\n\n대화:\n' + talk(qa)), schema: SCHEMA.posting, input: { student, qa, posting }
       }, signal);
+      lang = validLang(r.lang) || lang;
       if (r.done || !text(r.question)) return fixed('why', WHY);
       return { done: false, question: { kind: 'posting', text: text(r.question), ko: text(r.question_ko), about: text(r.about), posting: posting.key, lang } };
     }
@@ -110,7 +111,8 @@ export function makeAgent(ai) {
         }, signal);
         for (const x of arrayOf(a.results)) {
           const ids = arrayOf(x.refs).map(String).filter(k => k[0] === 'F' && Object.hasOwn(src, k));
-          if (ids.length && text(x.ko)) links[String(x.id)] = { ko: text(x.ko), native: text(x.native), refs: ids };
+          /* 설명 문장도 숫자와 직함을 근거와 대조한다. 걸리면 보이지 않는다 */
+          if (ids.length && text(x.ko) && checkSentence({ ko: text(x.ko), kind: 'fact', refs: ids }, src).status === 'ok') links[String(x.id)] = { ko: text(x.ko), native: text(x.native), refs: ids };
         }
         link = 'done';
       } catch (e) { if (signal?.aborted) throw e; link = 'failed'; }
@@ -205,7 +207,7 @@ export function makeAgent(ai) {
       list = arrayOf(r.cases).slice(0, 3).flatMap((c, n) => {
         const rows = arrayOf(c.sentences).filter(x => text(x.ko)).map(x => ({ ...sentence('', x, x.kind === 'wish' ? 'wish' : 'fact'), part: ['상황', '한 일', '결과', '이어지는 점'].includes(x.part) ? x.part : '한 일' }));
         /* 제목도 근거와 대조한다. 숫자나 직함이 근거에 없으면 "경험 1"처럼 바꾼다 */
-        const refsOf = [...new Set(rows.flatMap(x => x.refs))], title = text(c.title), ok = title && checkSentence({ ko: title, kind: 'fact', refs: refsOf.filter(k => k[0] !== 'P') }, src).status === 'ok';
+        const refsOf = [...new Set(rows.flatMap(x => x.refs))], title = text(c.title), ok = title && [...title].length <= 60 && checkSentence({ ko: title, kind: 'fact', refs: refsOf.filter(k => k[0] !== 'P') }, src).status === 'ok';
         return rows.map(x => ({ ...x, section: ok ? title : '경험 ' + (n + 1) }));
       });
     } else if (questions.length) {
@@ -223,8 +225,8 @@ export function makeAgent(ai) {
 
   /* 학생이 고친 문장을 다시 확인한다. 근거 번호가 없으면 확인한 경험 전체와 대조한다 */
   async function verifySentences({ student, facts, posting, sentences }, signal) {
-    const src = buildSources(student, factsFor(facts, posting), posting?.text), all = Object.keys(src).filter(k => k[0] !== 'P');
-    return { sentences: await verify(sentences.map(s => ({ ...s, refs: s.refs.length ? s.refs : all })), src, signal), sources: publicSources(src) };
+    const src = buildSources(student, factsFor(facts, posting), posting?.text);
+    return { sentences: await verify(sentences.map(s => ({ ...s, refs: s.refs.length ? s.refs : refsForClaim(withPeriod(s), src) })), src, signal), sources: publicSources(src) };
   }
 
   return { nextQuestion, organize, recommendJobs, fit, write, verifySentences };

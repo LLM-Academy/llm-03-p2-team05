@@ -31,7 +31,7 @@ export async function fakeAI(task, { input }) {
   const ko = s => ({ ko: s, native: other ? '(' + lang + ' 예시 번역) ' + s : s }), pick = t => t[lang] || t.en;
   const first = s => s.split(/(?<=[.!?])\s/)[0];
   if (task === 'question') return input.qa.length > 2 ? { done: true, lang, question: '', question_ko: '' } : { done: false, lang, question: pick(FAKE_Q), question_ko: FAKE_Q.ko };
-  if (task === 'posting') return { done: false, about: '고객 문의 정리', question: pick(FAKE_P), question_ko: FAKE_P.ko };
+  if (task === 'posting') return { done: false, lang, about: '고객 문의 정리', question: pick(FAKE_P), question_ko: FAKE_P.ko };
   if (task === 'translate') return { text: '(' + input.lang + ' 예시 번역) ' + input.text };
   /* 한국어가 아닌 답변은 실제 번역 대신 원문 앞에 표시만 붙인다. 숫자와 단위는 그대로 남는다 */
   if (task === 'facts') return { lang, facts: input.qa.map((x, i) => ({ native: first(x.answer), ko: guessLang(x.answer) === 'ko' ? first(x.answer) : '(예시 번역) ' + first(x.answer), answer: i + 1, quote: first(x.answer) })) };

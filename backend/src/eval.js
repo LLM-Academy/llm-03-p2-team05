@@ -29,7 +29,10 @@ const finalText = (type, list) => list.filter(s => s.status === 'ok').map(s => (
 const avg = xs => (xs.length ? Math.round((xs.reduce((a, b) => a + b, 0) / xs.length) * 10) / 10 : null);
 const clamp5 = n => (Number.isInteger(n) ? Math.min(5, Math.max(1, n)) : null);
 
-export async function evalPersona(ai, jobs, p, common = [], log = () => {}) {
+export const EXAMPLE_STALE = { recheck: 7, hide: Infinity };
+const seoulDay = d => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(d);
+
+export async function evalPersona(ai, jobs, p, common = [], log = () => {}, day = seoulDay(new Date())) {
   const agent = makeAgent(ai), out = { id: p.id, name: p.name, lang: { expected: p.lang, detected: '' }, errors: [] };
   const step = async (name, f) => { try { log(p.id + ' ' + name); return await f(); } catch (e) { out.errors.push(name + ': ' + (e.code || e.message)); return null; } };
   const job = jobs.find(j => j.id === p.target);
@@ -57,7 +60,8 @@ export async function evalPersona(ai, jobs, p, common = [], log = () => {}) {
   out.fidelity.ai = org.facts.map((f, i) => { const r = results.find(x => Number(x.i) === i); return { id: f.id, ko: f.ko, back: r ? String(r.back || '') : '', same: r ? r.same === true : null, problem: r ? String(r.problem || '') : '대조하지 못함' }; });
 
   /* 3. 공고 매칭: 규칙 추천에서 목표 공고의 순위, 맞춰 보기의 있음·비슷함·없음 */
-  const rec = await step('공고 추천', () => agent.recommendJobs({ student, facts }, jobs));
+  /* 예시 공고는 가상이라 확인 날짜가 오래돼도 빼지 않는다(서버와 같은 설정). 날짜는 평가를 돌린 날(서울) */
+  const rec = await step('공고 추천', () => agent.recommendJobs({ student, facts }, jobs, undefined, day, EXAMPLE_STALE));
   if (rec) { const rank = rec.jobs.findIndex(m => m.job.id === job.id) + 1; out.match = { target: job.id + ' ' + job.title, rank: rank || null, near: rec.near.find(m => m.id === job.id)?.reason || '' }; }
   const posting = { key: job.id, text: jobText(job) };
   const fit = await step('맞춰 보기', () => agent.fit({ student, facts, posting }));
@@ -97,7 +101,7 @@ export async function runEval({ ai, jobs, personas, common = [], only, mode = 'f
   const list = only ? personas.filter(p => p.id === only) : personas;
   if (!list.length) throw new Error('평가할 학생이 없습니다: ' + only);
   const rows = [];
-  for (const p of list) rows.push(await evalPersona(ai, jobs, p, common, log));
+  for (const p of list) rows.push(await evalPersona(ai, jobs, p, common, log, seoulDay(now)));
   const all = k => rows.flatMap(r => Object.values(r.docs || {})).reduce((a, d) => a + d[k], 0);
   const planted = rows.reduce((a, r) => ({ total: a.total + (r.planted?.total || 0), caught: a.caught + (r.planted?.caught || 0) }), { total: 0, caught: 0 });
   const fidAll = rows.flatMap(r => r.fidelity?.ai || []), quality = rows.flatMap(r => r.quality || []);
