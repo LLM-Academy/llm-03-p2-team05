@@ -101,3 +101,43 @@ test('사회통합프로그램 단계는 학생 조건 근거 끝에 붙어, 이
   assert.equal(checkSentence({ ko: '사회통합프로그램 4단계를 마쳤습니다.', kind: 'fact', refs: ['S7'] }, src).status, 'ok');
   assert.equal(checkSentence({ ko: '사회통합프로그램 5단계를 마쳤습니다.', kind: 'fact', refs: ['S7'] }, src).status, 'bad');
 });
+
+/* 붙여 넣은 공고: 표와 같은 규칙을 글에서 찾는다. 공고는 모두 가상 문장이다 */
+test('붙여 넣은 공고: TOPIK 또는 사회통합프로그램은 둘 중 하나만 맞아도 경고하지 않는다', async () => {
+  const { postingWarnings } = await import('../src/jobs.js');
+  const t = '자격 요건\nTOPIK 4급 또는 사회통합프로그램 4단계 이상';
+  assert.deepEqual(postingWarnings(t, { ...vi, topik: 3, kiip: 4 }), []);
+  assert.deepEqual(postingWarnings(t, { ...vi, topik: 4, kiip: 0 }), []);
+  assert.deepEqual(postingWarnings(t, { ...vi, topik: 3, kiip: 3 }), ['공고는 TOPIK 4급 또는 사회통합프로그램 4단계 이상을 요구합니다. 지금은 TOPIK 3급, 사회통합프로그램 3단계입니다.']);
+  assert.deepEqual(postingWarnings('TOPIK 또는 KIIP 4급 이상', { ...vi, topik: 0, kiip: 4 }), [], '숫자를 함께 쓴 표기');
+  assert.deepEqual(postingWarnings('사회통합프로그램 3단계 이상 수료자', { ...vi, topik: 6, kiip: 2 }).length, 1, 'TOPIK이 높아도 사회통합프로그램만 적힌 줄은 그 단계를 본다');
+  assert.deepEqual(postingWarnings('사회통합프로그램 5단계 우대', { ...vi, kiip: 0 }), [], '우대는 조건이 아니다');
+});
+test('붙여 넣은 공고: 한국어를 말로 적은 줄은 같은 낱말로 짐작하고, 낮을 때만 알린다', async () => {
+  const { postingWarnings } = await import('../src/jobs.js');
+  const t = '업무 설명\n원활한 한국어 의사소통 필요';
+  const w = postingWarnings(t, { ...vi, topik: 3 });
+  assert.equal(w.length, 1); assert.match(w[0], /원활한 한국어 의사소통 필요/); assert.match(w[0], /TOPIK 5급 정도로 짐작/);
+  assert.deepEqual(postingWarnings(t, { ...vi, topik: 5 }), []);
+  assert.deepEqual(postingWarnings('한국어 가능자 우대', { ...vi, topik: 0 }), [], '우대 줄은 보지 않는다');
+  assert.deepEqual(postingWarnings('한국어 소통 가능\nTOPIK 2급 이상', { ...vi, topik: 2 }), [], 'TOPIK이 적혀 있으면 그것만 본다');
+  assert.deepEqual(postingWarnings('한국어 교육을 제공합니다', { ...vi, topik: 0 }), [], '수준을 뜻하는 말이 없으면 만들지 않는다');
+});
+test('붙여 넣은 공고: 국적 조건은 글에 나라 이름과 "만·한정·필수"가 함께 있을 때만 본다', async () => {
+  const { postingWarnings } = await import('../src/jobs.js');
+  const t = '베트남 국적자만 지원 가능합니다';
+  assert.deepEqual(postingWarnings(t, { ...vi, nationality: '베트남' }), []);
+  assert.deepEqual(postingWarnings(t, { ...vi, nationality: '몽골' }), ['공고는 베트남 국적만 받는다고 적었습니다. 내 국적(몽골)으로 지원할 수 있는지 먼저 확인하세요.']);
+  assert.deepEqual(postingWarnings(t, { ...vi, nationality: '' }), ['공고에 국적 조건(베트남)이 있습니다. 내 국적이 해당되는지 확인하세요.']);
+  assert.deepEqual(postingWarnings('인도네시아 국적만', { ...vi, nationality: '인도' }).length, 1, '인도네시아를 인도로 읽지 않는다');
+  for (const free of ['국적 무관', '네팔, 스리랑카 국적 우대', '베트남 고객 응대', '베트남어 가능자']) assert.deepEqual(postingWarnings(free, { ...vi, nationality: '몽골' }), [], free);
+  assert.equal(postingWarnings('대한민국 국적을 가진 자', vi).length, 1);
+  assert.deepEqual(postingWarnings('대한민국 국적이 아닌 외국인 대상', vi), []);
+});
+test('붙여 넣은 공고 확인 주소는 국적과 사회통합프로그램 단계를 받아 비교한다', async () => {
+  const app = await startApp();
+  try {
+    const r = await app.call('/api/postings/check', { student: { ...students[0].student, nationality: '몽골', kiip: 4, topik: 3 }, text: '가상 무역회사 사무원\n베트남 국적자만 지원 가능\nTOPIK 4급 또는 사회통합프로그램 4단계 이상' });
+    assert.equal(r.status, 200); assert.deepEqual(r.body.warnings, ['공고는 베트남 국적만 받는다고 적었습니다. 내 국적(몽골)으로 지원할 수 있는지 먼저 확인하세요.']);
+  } finally { await app.close(); }
+});

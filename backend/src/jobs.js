@@ -199,11 +199,43 @@ export const jobText = j => [
   j.korean && '한국어: ' + j.korean
 ].filter(Boolean).join('\n');
 
-/* 붙여 넣은 공고에서 비자와 TOPIK 조건만 찾아 비교한다 */
+/* 붙여 넣은 공고에서 비자, 한국어(TOPIK, 사회통합프로그램, 말로 적은 수준), 국적 조건을 찾아 학생 조건과 비교한다.
+   공고 표와 같은 규칙을 쓰되, 글에 적힌 것만 본다. 적히지 않은 조건은 짐작해 만들지 않는다. 결과는 경고뿐이고 막지는 않는다 */
+const REQUIRED = /이상|필수|수료|이수|한정|only/i, PREFERRED = /우대|선호|preferred/i;
+const NATION_RE = new RegExp('(' + NATIONALITIES.join('|') + ')', 'g');
+const kiipText = n => (n ? '사회통합프로그램 ' + n + '단계' : '사회통합프로그램 없음');
 export function postingWarnings(text, s) {
-  const out = [], visas = new Set([...text.matchAll(/(?<![A-Za-z0-9])([DEFH])\s?-?\s?(10|[1-9])(?![0-9A-Za-z])/g)].map(m => m[1] + '-' + m[2]).filter(x => /^(D-(2|4|10)|E-[1-9]|F-[2-6]|H-[12])$/.test(x)));
+  const out = [], lines = text.split('\n'), kiip = s.kiip || 0;
+  const visas = new Set([...text.matchAll(/(?<![A-Za-z0-9])([DEFH])\s?-?\s?(10|[1-9])(?![0-9A-Za-z])/g)].map(m => m[1] + '-' + m[2]).filter(x => /^(D-(2|4|10)|E-[1-9]|F-[2-6]|H-[12])$/.test(x)));
   if (visas.size && !visas.has(s.visa)) out.push('공고에 적힌 비자(' + [...visas].join(', ') + ')에 내 비자 ' + s.visa + '가 없습니다. 지원할 수 있는지 먼저 확인하세요.');
-  const k = [...text.matchAll(/TOPIK[^\d\n]{0,25}([1-6])\s*급\s*(?:이상|필수)/gi)].map(m => Number(m[1]));
-  if (k.length && s.topik < Math.min(...k)) out.push('공고는 TOPIK ' + Math.min(...k) + '급 이상을 요구합니다. 지금은 ' + (s.topik ? s.topik + '급' : '급수가 없음') + '입니다.');
+
+  /* 한국어: 한 줄에 TOPIK과 사회통합프로그램이 같이 있으면 둘 중 하나만 맞아도 된다. "우대"만 있는 줄은 조건으로 보지 않는다 */
+  const topikOnly = [], both = [];
+  for (const line of lines) {
+    const t = Number(/TOPIK[^\d\n]{0,25}([1-6])\s*급/i.exec(line)?.[1] || 0), km = /(?:사회통합프로그램|KIIP)[^\d\n]{0,25}([0-5])\s*(?:단계|급)/i.exec(line), k = km ? Number(km[1]) : null;
+    if ((!t && k === null) || !REQUIRED.test(line) || (PREFERRED.test(line) && !/필수/.test(line))) continue;
+    if (k === null) topikOnly.push(t); else both.push({ t, k });
+  }
+  if (topikOnly.length && s.topik < Math.min(...topikOnly)) out.push('공고는 TOPIK ' + Math.min(...topikOnly) + '급 이상을 요구합니다. 지금은 ' + (s.topik ? s.topik + '급' : '급수가 없음') + '입니다.');
+  for (const { t, k } of both) if (!((t && s.topik >= t) || kiip >= k)) out.push('공고는 ' + [t && 'TOPIK ' + t + '급', '사회통합프로그램 ' + k + '단계'].filter(Boolean).join(' 또는 ') + ' 이상을 요구합니다. 지금은 ' + (s.topik ? 'TOPIK ' + s.topik + '급' : 'TOPIK 없음') + ', ' + kiipText(kiip) + '입니다.');
+
+  /* 한국어를 말로만 적은 줄: 공고 표와 같은 낱말로 수준을 짐작하고, 학생이 낮을 때만 알린다 [가정] */
+  if (!topikOnly.length && !both.length) {
+    for (const line of lines) {
+      if (!/한국어/.test(line) || /TOPIK|사회통합|KIIP/i.test(line) || PREFERRED.test(line)) continue;
+      const w = KOREAN_WORDS.find(([re]) => re.test(line.replace(/한국어/g, '')));
+      if (w && s.topik < KOREAN[w[1]]) { out.push('공고는 한국어 조건을 "' + line.trim().slice(0, 40) + '"(이)라고 적었습니다. 임시 기준으로 TOPIK ' + KOREAN[w[1]] + '급 정도로 짐작하는데, 지금은 ' + (s.topik ? s.topik + '급' : '급수가 없음') + '입니다. 지원할 수 있는지 확인하세요.'); break; }
+    }
+  }
+
+  /* 국적: "국적"이 들어간 줄에 나라 이름과 "만/한정/필수" 같은 말이 함께 있을 때만 조건으로 본다 */
+  for (const line of lines) {
+    if (!/국적/.test(line) || PREFERRED.test(line)) continue;
+    if (/(대한민국|한국)\s*국적/.test(line) && !/아닌|외국|무관/.test(line)) { out.push('공고는 대한민국 국적자만 받는다고 적었습니다. 외국인 유학생은 지원하기 어려울 수 있으니 먼저 확인하세요.'); continue; }
+    const names = [...new Set([...line.matchAll(NATION_RE)].map(m => m[1]))];
+    if (!names.length || !/만|한정|필수|only|국적자/i.test(line) || /무관/.test(line)) continue;
+    if (!s.nationality) out.push('공고에 국적 조건(' + names.join(', ') + ')이 있습니다. 내 국적이 해당되는지 확인하세요.');
+    else if (!names.includes(s.nationality)) out.push('공고는 ' + names.join(', ') + ' 국적만 받는다고 적었습니다. 내 국적(' + s.nationality + ')으로 지원할 수 있는지 먼저 확인하세요.');
+  }
   return out;
 }
