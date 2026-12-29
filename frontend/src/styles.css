@@ -28,7 +28,7 @@ mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 2px}
 .nav button:focus-visible{outline:3px solid var(--pt);outline-offset:3px}
 .nav .brand{white-space:nowrap;font-size:21px;font-weight:800;letter-spacing:-.03em}
 .nav nav{display:flex;gap:28px;flex:1}.nav nav button[aria-current]{box-shadow:inset 0 -3px 0 currentColor}
-.langs{width:auto;min-height:44px;padding:0 34px 0 12px;font-size:15px;font-weight:700;border-color:transparent;background-color:transparent}
+.langs{width:auto;min-height:44px;padding:0 34px 0 12px;font-size:16px;font-weight:700;border-color:transparent;background-color:transparent}
 .nav .mn{display:none;width:44px;justify-content:center}
 .steps{display:flex;gap:8px;padding-bottom:8px}
 .steps li{flex:1;border-top:4px solid var(--line)}.steps .done,.steps .on{border-color:var(--ink)}
@@ -70,13 +70,15 @@ button:disabled{opacity:.45;cursor:default}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
 .grid{display:grid;gap:18px 20px;align-items:start}@media(min-width:540px){.grid{grid-template-columns:1fr 1fr}}
 .tick{display:flex;gap:12px;align-items:flex-start;font-weight:400;font-size:17px;margin:0;cursor:pointer;min-height:44px;padding-block:8px}
-.tick input,.chips input{width:22px;height:22px;flex:none;margin:2px 0 0;accent-color:var(--chk)}
+.tick input{width:22px;height:22px;flex:none;margin:2px 0 0;accent-color:var(--chk)}
 .tick.small{font-size:15px;align-items:center}.tick.small input{margin:0}
 fieldset{border:0;padding:0;margin:0 0 22px}fieldset:last-child{margin:0}legend{font-weight:600;font-size:15px;padding:0;margin-bottom:10px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips label{display:flex;align-items:center;gap:8px;min-height:46px;padding:6px 16px;border-radius:999px;border:var(--bw) solid var(--fline);cursor:pointer;margin:0;font-size:16px;background:var(--field);color:var(--fink)}
-.chips label:has(:checked){background:var(--sel);color:var(--onsel);border-color:var(--sel);font-weight:700}.chips label:has(:focus-visible){outline:3px solid var(--pt);outline-offset:2px}
-.chips input{width:18px;height:18px;margin:0;accent-color:var(--chk)}.chips label:has(:checked) input{accent-color:var(--chkon)}
+.chips label:has(:checked){background:var(--sel);color:var(--onsel);border-color:var(--sel)}.chips label:has(:focus-visible){outline:3px solid var(--pt);outline-offset:2px}
+/* 상자 안은 늘 비워 두고, 고른 것은 흰 테두리 안에 체크만 그린다 */
+.chips input{appearance:none;flex:none;width:18px;height:18px;margin:0;border:1.5px solid var(--fmute);border-radius:4px;background:none;cursor:pointer}.chips input:focus-visible{outline:none}
+.chips input:checked{border-color:var(--onsel);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.4l3 3 6-6.6'/%3E%3C/svg%3E") center/100% no-repeat}
 .bar{margin-top:26px}.barin{display:flex;flex-wrap:wrap;gap:10px}.barin>button{min-height:56px;padding-inline:26px}.barin>.main{font-size:18px}
 .consent{font-size:15px;margin-bottom:16px;padding:0}
 .bar.stick{position:sticky;bottom:0;z-index:4;background:var(--bg);border-top:1px solid var(--line);padding-block:14px calc(14px + env(safe-area-inset-bottom))}
@@ -95,7 +97,6 @@ fieldset{border:0;padding:0;margin:0 0 22px}fieldset:last-child{margin:0}legend{
 .tags{display:flex;gap:6px;flex-wrap:wrap}.ko{display:block;color:var(--mute);font-size:15px;margin-top:2px}
 
 /* ---------- 시작 ---------- */
-.pick{display:flex;gap:8px;margin-top:24px}
 .how{padding-top:72px}.how h2{font-size:34px;margin-bottom:28px}.how ol{display:grid;grid-template-columns:repeat(3,1fr);gap:32px}
 .how li{color:var(--mute);border-top:3px solid var(--ink);padding-top:18px}.how li b{display:block;font-size:20px;line-height:1.4;letter-spacing:-.02em;margin-bottom:6px;color:var(--ink)}
 @media(max-width:860px){.how{padding-top:52px}.how h2{font-size:26px;margin-bottom:18px}.how ol{grid-template-columns:1fr;gap:24px}}
@@ -132,6 +133,8 @@ details>summary{cursor:pointer;min-height:44px;padding-block:9px;font-weight:700
 .why{font-size:15px;margin:10px 0 0;padding:9px 13px;border-radius:var(--rt)}.why.ask{background:var(--ask-bg);color:var(--ask)}.why.bad{background:var(--bad-bg);color:var(--bad)}
 .acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}.period{margin-top:12px}
 .qhead{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+/* 복사가 막혔을 때: 어디를 눌러도 글 전체가 선택된다 */
+.final.whole{-webkit-user-select:all;user-select:all}.final.whole::selection{background:#b9d2ff}
 .final{white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;line-height:1.85;user-select:text;margin:10px 0}
 .refs li{background:var(--soft);border-radius:var(--rt);padding:11px 14px;margin:8px 0;font-size:15px}.refs li b{display:block;font-size:14px}.refs.big li{font-size:16px}
 .quoteBig{font-size:21px;font-weight:700;letter-spacing:-.02em;line-height:1.5}
@@ -145,25 +148,27 @@ details>summary{cursor:pointer;min-height:44px;padding-block:9px;font-weight:700
 
 /* ---------- 창 ---------- */
 .sheetwrap{position:fixed;inset:0;z-index:20;background:#0009;display:grid;place-items:center;padding:20px;animation:fade .15s}
-.sheet{width:100%;max-width:640px;max-height:calc(100dvh - 40px);display:flex;flex-direction:column;overflow:hidden}.sheet:focus{outline:none}
+.sheet{width:100%;max-width:640px;max-height:calc(100vh - 40px);max-height:calc(100dvh - 40px);display:flex;flex-direction:column;overflow:hidden}.sheet:focus{outline:none}
 .sheethead{display:flex;align-items:flex-start;gap:8px;padding:24px 26px 8px}.sheethead h3{flex:1;margin:0;font-size:25px;letter-spacing:-.04em;line-height:1.3}
 .x{font-size:20px;min-height:44px;width:44px;padding:0!important;text-decoration:none!important;margin:-6px -10px 0 0}
 .sheetbody{overflow-y:auto;padding:4px 26px 20px}.sheetfoot{padding:14px 26px 22px;display:flex}.sheetfoot button{flex:1;min-height:56px}
 @keyframes fade{from{opacity:0}}
-@media(max-width:560px){.sheetwrap{padding:12px}.sheet{max-height:calc(100dvh - 24px)}.sheethead{padding:20px 20px 6px}.sheethead h3{font-size:22px}.sheetbody{padding-inline:20px}.sheetfoot{padding:12px 20px 18px}}
+@media(max-width:560px){.sheetwrap{padding:12px}.sheet{max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px)}.sheethead{padding:20px 20px 6px}.sheethead h3{font-size:22px}.sheetbody{padding-inline:20px}.sheetfoot{padding:12px 20px 18px}}
 
 /* ---------- 기다림과 오류 ---------- */
 .err p{font-weight:400;margin:4px 0 0;color:#5a1a15}
 .busyt{flex:1 1 200px;min-width:0}.busyt b{display:block;line-height:1.45}.busyt small{display:block;font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}.busy button{white-space:nowrap}
 .bartop .busy,.bartop .err{margin:0}.bartop .err .row{margin:8px 0 0}@media(max-width:860px){.bartop .busy,.bartop .err{margin-bottom:10px}}
 [data-screen=chat] .busy{margin-top:0}[aria-busy=true] :is(input,textarea,select,.chips label){opacity:.6}
-@media(max-width:560px){.tabs{gap:16px}.tabs button{font-size:15px}.steps{gap:4px}.steps li{flex:1 1 auto}.steps button{font-size:13px;letter-spacing:-.02em;white-space:nowrap}.nav .brand:lang(vi){font-size:16px}.meter{flex-wrap:wrap}.meter span{padding:9px 8px;font-size:14px}.toolbar button{padding-inline:4px;font-size:14px}.txt,.fact .main{font-size:17px}.quote{margin-left:0}.langs{font-size:14px;padding:0 32px 0 4px}}
+@media(max-width:560px){.tabs{gap:16px}.tabs button{font-size:15px}.steps{gap:4px}.steps li{flex:1 1 auto}.steps button{font-size:13px;letter-spacing:-.02em;white-space:nowrap}.nav .brand:lang(vi){font-size:16px}.meter{flex-wrap:wrap}.meter span{padding:9px 8px;font-size:14px}.toolbar button{padding-inline:4px;font-size:14px}.txt,.fact .main{font-size:17px}.quote{margin-left:0}.langs{font-size:16px;letter-spacing:-.02em;padding:0 30px 0 2px}}
+/* 폭 350px 아래의 좁은 폰: 베트남어 단계 이름이 서로 겹치지 않게 */
+@media(max-width:350px){.steps{gap:3px}.steps button:lang(vi){font-size:12px;letter-spacing:-.045em}.nav .brand:lang(vi),.nav .brand:lang(en),.nav .brand:lang(zh){font-size:15px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 .demo{margin-block:0;padding-block:10px;font-size:14px;color:var(--mute)}
 
 /* ========== 부산 바다: 색과 모양 ========== */
 :root{--bg:#fff;--ink:#10182b;--mute:#525d77;--line:#dfe4ee;--pt:#1457e6;--pth:#0f47bf;--onpt:#fff;--soft:#f1f4fa;--tint:#dfeaff;--tink:#0f47bf;--mark:#ffe28a;
-  --field:#fff;--fink:#10182b;--fmute:#6a7590;--fline:#b9c2d4;--bw:1px;--ring:#1457e640;--btn:#fff;--btnh:#eef4ff;--bink:#0f47bf;--bline:#b9c9ee;--chk:#1457e6;--chkon:#0b3796;--sel:#1457e6;--onsel:#fff;--r:18px;--rb:12px}
+  --field:#fff;--fink:#10182b;--fmute:#6a7590;--fline:#b9c2d4;--bw:1px;--ring:#1457e640;--btn:#fff;--btnh:#eef4ff;--bink:#0f47bf;--bline:#b9c9ee;--chk:#1457e6;--sel:#1457e6;--onsel:#fff;--r:18px;--rb:12px}
 header{border-bottom:1px solid var(--line)}
 .steps .done,.steps .on{border-color:var(--pt)}.tabs button[aria-pressed=true]{border-color:var(--pt);color:var(--pt)}
 .lead h1{font-size:40px}.pwide h1{font-size:34px}
@@ -171,8 +176,6 @@ header{border-bottom:1px solid var(--line)}
 .hero svg{position:absolute;inset:auto 0 0;width:100%;height:420px}.hero .in{position:relative;padding-top:48px}
 .hero h1{font-size:60px;color:#0c2a6b;white-space:pre-line}.hero h1:lang(vi),.hero h1:lang(en){font-size:50px}.hero p{font-size:20px;color:#24407c;margin:14px 0 0}
 .hero .go{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}.hero .go .main{padding-inline:32px;font-size:18px}
-.pick{margin:0;gap:0;border:1px solid #0c2a6b;border-radius:12px;overflow:hidden}.pick button{border:0;border-radius:0;color:#0c2a6b;background:#ffffffb8}.pick button+button{border-left:1px solid #0c2a6b}.pick button[aria-pressed=true]{background:#0c2a6b;color:#fff}.hero .note{max-width:560px;font-size:16px}
-@media(max-width:560px){.pick{display:grid;grid-template-columns:1fr 1fr;width:100%}.pick button:nth-child(3){border-left:0}.pick button:nth-child(n+3){border-top:1px solid #0c2a6b}}
 .turn{padding-top:56px}.turn .in{display:grid;grid-template-columns:1fr 60px 1fr;align-items:center;gap:20px}.turn p{font-size:24px;font-weight:600;letter-spacing:-.02em;line-height:1.5;margin:0}.turn small{display:block;font-size:15px;color:var(--mute);margin-bottom:6px;letter-spacing:0}.turn svg{color:var(--pt)}
 /* 묶음: 상자 대신 선으로 나눈다 */
 .card{border-top:1px solid var(--line);padding-block:24px;margin:0}.body>.card:first-child{border-top:0;padding-top:4px}.cardh{margin:0 0 16px;font-size:21px}
@@ -198,3 +201,16 @@ button.ro:hover:not(:disabled){background:#f7f9fd}button.ro.on,button.ro.on:hove
 @media(max-width:860px){.lead h1,.pwide h1{font-size:28px}
   .hero{height:auto;padding-bottom:270px}.hero svg{height:290px}.hero .in{padding-top:28px}.hero h1{font-size:clamp(28px,8.6vw,44px)}.hero h1:lang(vi),.hero h1:lang(en){font-size:clamp(25px,7.2vw,40px)}.hero p{font-size:17px}
   .turn{padding-top:40px}.turn .in{grid-template-columns:1fr}.turn svg{transform:rotate(90deg);margin:6px 0}.turn p{font-size:20px}}
+
+/* ---------- 대화와 공고 다듬기 ---------- */
+.end.last{scroll-margin-bottom:10px}
+.grow-box{resize:none;max-height:158px;overflow-y:auto}@media(max-height:600px){.grow-box{max-height:130px}}
+.qno{display:block;font-size:13px;font-weight:700;color:var(--pt);margin-bottom:2px}
+.finish{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+.tight{padding-top:14px}.tight .lead{margin-bottom:10px}.tight .lead h1{font-size:24px;margin-bottom:4px}.tight .lead .mute{font-size:14px;line-height:1.5;margin:0}
+.tight .aj{gap:4px}.tight .linkrow button{font-size:15px;text-align:left}.tight .ro{padding-block:14px}
+/* 써 둔 서류 알림, 작은 고치기 버튼, 이력서 연락처, 마지막 질문 */
+.kept{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;justify-content:space-between;background:var(--soft);border-radius:var(--rt);padding:12px 16px;margin:0 0 16px}.kept p{margin:0}
+.fact{position:relative}.fixbtn{display:block;margin:2px 0 0 auto;font-size:14px;min-height:32px;padding:4px 6px}
+.askcopy{align-items:center;margin-top:8px}
+.contact{margin-bottom:20px}.survey input{margin-top:6px}

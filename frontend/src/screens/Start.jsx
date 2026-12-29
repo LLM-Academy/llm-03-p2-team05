@@ -2,23 +2,15 @@
 import { set, useStore, useT } from '../store.js';
 import { Btn } from '../components/ui.jsx';
 import { Bridge } from '../components/Bridge.jsx';
-import { LANGS } from '../text/index.js';
 import { NoTalk } from '../components/NoTalk.jsx';
 
 /* 학생이 하는 말의 예. 아직 대화할 수 없는 언어면 베트남어 예를 보여 준다 */
-const SAID = { vi: 'Tôi làm thêm ở quán cà phê 6 tháng.', zh: '我在咖啡店打工了 6 个月。', en: 'I worked part-time at a cafe for 6 months.' };
+const SAID = { ko: '저 카페에서 6개월 알바했어요.', vi: 'Tôi làm thêm ở quán cà phê 6 tháng.', zh: '我在咖啡店打工了 6 个月。', en: 'I worked part-time at a cafe for 6 months.' };
 
 /* 시작하기는 조건과 동의 화면으로 간다. 동의하기 전에는 아무 답도 보내지 않는다 */
 function StartBtn() {
   const { qa } = useStore(), t = useT();
   return <Btn main onClick={() => set({ screen: 'profile' })}>{qa.length ? t('이어 하기') : t('시작하기')}</Btn>;
-}
-/* 화면과 대화 언어를 함께 고른다. 대화를 시작한 뒤에는 화면 언어만 바꾼다(대화 언어는 조건 화면에서) */
-function LangPick({ opt }) {
-  const { ui, qa } = useStore(), t = useT();
-  return <div className="pick" role="group" aria-label={t('화면 언어')}>
-    {LANGS.map(([k, n]) => <button key={k} type="button" lang={k} aria-pressed={ui === k} onClick={() => set(qa.length ? { ui: k } : { ui: k, lang: opt.languages[k] ? k : 'ko' })}>{n}</button>)}
-  </div>;
 }
 function How() {
   const t = useT();
@@ -37,7 +29,7 @@ export default function Start({ opt }) {
     <section className="hero"><Bridge /><div className="in">
       <h1 tabIndex={-1}>{t('내 경험을 말하면\n한국어 지원 서류가 됩니다')}</h1>
       <p>{t('모국어로 편하게 말해 주세요. 맞는 부산 공고도 찾아 드려요.')}</p>
-      <div className="go"><LangPick opt={opt} /><StartBtn /></div>
+      <div className="go"><StartBtn /></div>
       <NoTalk opt={opt} />
     </div></section>
     <section className="turn"><div className="in">

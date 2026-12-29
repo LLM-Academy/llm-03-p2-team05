@@ -6,6 +6,8 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   plugins: [react()],
   base: './',
+  /* 조금 오래된 휴대폰과 앱 안 브라우저에서도 읽을 수 있는 문법으로 만든다 */
+  build: { target: ['chrome92', 'safari15.4'] },
   server: {
     port: 5173,
     proxy: {

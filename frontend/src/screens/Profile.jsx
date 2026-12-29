@@ -2,7 +2,7 @@
 import { set, useStore, useT } from '../store.js';
 import { NoTalk } from '../components/NoTalk.jsx';
 import { Bar, Btn, Status, Page } from '../components/ui.jsx';
-import { startChat } from '../flow.js';
+import { away, startChat } from '../flow.js';
 
 function Field({ id, label, hint, children }) {
   return <div><label htmlFor={id}>{label}</label>{children}{hint && <p className="src">{hint}</p>}</div>;
@@ -16,13 +16,13 @@ export default function Profile({ opt }) {
   </Field>;
   const chips = (key, label, opts) => <fieldset><legend>{label}</legend><div className="chips">{opts.map(o => <label key={o}>
     <input type="checkbox" checked={S[key].includes(o)} onChange={e => put(key, opts.filter(x => (x === o ? e.target.checked : S[key].includes(x))))} />{w(o)}</label>)}</div></fieldset>;
-  const changeLang = v => { if (v !== S.lang) set({ lang: v, ui: S.ui === S.lang ? v : S.ui, qa: [], facts: [], draft: '', pick: null, job: null, rec: null, fit: null, sents: [], res: [], qs: null }); };
+  const changeLang = v => { if (v !== S.lang) set(s => ({ ...away(s), lang: v, qa: [], facts: [], draft: '', pick: null, job: null, rec: null })); };
   return <Page title={t('내 조건을 알려 주세요')} sub={<>{t('바로 시험할 수 있게 가상의 학생 조건을 넣어 두었습니다.')}</>}>
     <section className="card">
       <h3 className="cardh">{t('기본 조건')}</h3>
       <NoTalk opt={opt} />
       <div className="grid">
-        {sel('lang', t('대화할 언어'), Object.keys(opt.languages).map(k => [k, w(opt.languages[k])]), changeLang)}
+        {sel('lang', t('대화할 언어'), [...new Set([...Object.keys(opt.languages), S.lang])].map(k => [k, w(opt.languages[k] || k)]), changeLang)}
         {sel('visa', t('지금 비자'), opt.visas.map(x => [x, x]))}
         {sel('topik', t('한국어 수준'), [[0, t('없음')], ...[1, 2, 3, 4, 5, 6].map(n => [n, 'TOPIK ' + n + t('급')])], v => put('topik', Number(v)))}
         {sel('degree', t('학위'), opt.degrees.map(x => [x]))}

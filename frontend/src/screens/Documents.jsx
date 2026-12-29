@@ -1,20 +1,12 @@
 /* S6 서류: 문장마다 근거를 보고 넣기/빼기/고치기. 완성본은 한국어로 복사한다 */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { set, useStore, useT } from '../store.js';
+import { written } from '../text/index.js';
 import { Bar, Btn, Marked, Page, Sheet, Status, Tag, useWide } from '../components/ui.jsx';
 import { NeedCard, postName } from './Fit.jsx';
-import { answerOf, go, letter, patchSentence, resume, saveEdit, showJobs, tellMore, testSentence, used, waiting, write } from '../flow.js';
+import { copyText, selectAll } from '../copy.js';
+import { answerOf, backToDocs, go, letter, patchSentence, resume, saveEdit, showJobs, stale, tellMore, used, waiting, write } from '../flow.js';
 
-/* https나 localhost가 아니면(같은 와이파이의 http 주소 등) navigator.clipboard가 없다. 그때는 옛 방식으로 복사한다 */
-async function copyText(text) {
-  if (navigator.clipboard) try { await navigator.clipboard.writeText(text); return true; } catch { /* 아래 방식으로 */ }
-  const box = document.createElement('textarea'), back = document.activeElement;
-  box.value = text; box.readOnly = true; box.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
-  document.body.append(box); box.focus({ preventScroll: true }); box.setSelectionRange(0, text.length);
-  let ok = false; try { ok = document.execCommand('copy'); } catch { /* 막힌 브라우저 */ }
-  box.remove(); back?.focus?.({ preventScroll: true });
-  return ok;
-}
 function Sentence({ s, cv, onOpen, onEdit }) {
   const S = useStore(), t = useT(), on = used(s), mine = s.keep === true && s.status !== 'ok', refs = s.refs.filter(r => S.sources[r]);
   const keep = v => patchSentence(s.key, { keep: v });
@@ -47,7 +39,7 @@ function EvidenceSheet({ s, onClose }) {
   return <Sheet title={t('이 문장의 근거')} onClose={onClose}>
     <p className="quoteBig" lang="ko">{s.ko}</p>
     {S.lang !== 'ko' && s.native && <p className="src" lang={S.lang}>{s.native}</p>}
-    <ul className="refs big">{refs.map(k => <li key={k} className={'ref' + k[0]}><b>{kind(k)} · {t(S.sources[k].label)}</b><span lang={k[0] === 'F' ? S.lang : 'ko'}>“<Marked text={S.sources[k].text} against={s.ko + ' ' + (s.native || '')} />”</span></li>)}</ul>
+    <ul className="refs big">{refs.map(k => <li key={k} className={'ref' + k[0]}><b>{kind(k)} · {t(S.sources[k].label)}</b><span lang={k[0] === 'F' ? written(S.lang, S.sources[k].text) : 'ko'}>“<Marked text={S.sources[k].text} against={s.ko + ' ' + (s.native || '')} />”</span></li>)}</ul>
     <p className="src">{t('문장과 겹치는 말은 노란색으로 표시했어요. ')}{t('근거와 다르면 "고치기"로 문장을 바꾸거나 빼 주세요.')}</p>
   </Sheet>;
 }
@@ -61,30 +53,60 @@ function EditSheet({ s, onClose }) {
   </Sheet>;
 }
 
+/* 연락처와 이메일. 서버와 AI로 보내지 않고 이력서 글에만 넣는다 */
+function Contact() {
+  const S = useStore(), t = useT();
+  return <section className="card contact">
+    <div className="grid">
+      <div><label htmlFor="phone">{t('연락처')}</label><input id="phone" type="tel" autoComplete="off" value={S.phone} maxLength={30} placeholder="010-0000-0000" onChange={e => set({ phone: e.target.value, copied: '' })} /></div>
+      <div><label htmlFor="email">{t('이메일')}</label><input id="email" type="email" autoComplete="off" value={S.email} maxLength={100} placeholder="name@example.com" onChange={e => set({ email: e.target.value, copied: '' })} /></div>
+    </div>
+    <p className="src">{t('서버와 AI로 보내지 않습니다. 이력서에만 넣습니다.')}</p>
+  </section>;
+}
+/* 마지막 질문. 답을 모을 곳이 정해지지 않아 아직 어디에도 보내지 않는다 */
+const USE = [['yes', '네, 그대로 쓸게요'], ['edit', '고쳐서 쓸게요'], ['no', '아니요']];
+function Survey() {
+  const S = useStore(), t = useT(), { use, why } = S.survey, put = x => set(s => ({ survey: { ...s.survey, ...x } }));
+  return <section className="card survey" aria-labelledby="surveyq">
+    <h3 id="surveyq">{t('이 서류를 실제 지원에 쓸 건가요?')}</h3>
+    <div className="filters" role="group">{USE.map(([k, l]) => <button key={k} type="button" aria-pressed={use === k} onClick={() => put({ use: use === k ? '' : k })}>{t(l)}</button>)}</div>
+    {use && <><label htmlFor="why">{t('왜 그런지 한 줄로 적어 주세요 (선택)')}</label>
+      <input id="why" value={why} maxLength={200} onChange={e => put({ why: e.target.value })} />
+      <p className="src" role="status">{t('답해 주셔서 고마워요. 이 답은 아직 팀에 전해지지 않고 이 브라우저에만 남아요.')}</p></>}
+  </section>;
+}
+
 export default function Documents() {
-  const S = useStore(), t = useT(), wide = useWide(), [ev, setEv] = useState(null), [ed, setEd] = useState(null), [test, setTest] = useState('무역회사에서 6개월 동안 인턴으로 일하며 매출을 30% 높였습니다.'), [tested, setTested] = useState(null);
+  const S = useStore(), t = useT(), wide = useWide(), [ev, setEv] = useState(null), [ed, setEd] = useState(null), [tries, setTries] = useState(0);
   const cv = S.tab === 'resume', items = cv ? S.res : S.sents, n = k => items.filter(s => s.status === k).length, left = items.filter(waiting).length;
   const decided = items.length - left, out = cv ? resume(S) : letter(S);
   const SHOW = { all: () => true, ask: waiting, bad: s => s.status === 'bad' }, shown = items.filter(SHOW[S.filter]);
   const copy = async () => {
-    set({ copied: await copyText(out) ? t('복사했습니다. 내기 전에 한 번 더 읽어 보세요.')
-      : t('자동 복사가 막혔습니다. 완성된 글을 길게 눌러 복사해 주세요.') });
+    const ok = await copyText(out);
+    set({ copied: ok ? 'ok' : 'manual' }); if (!ok) setTries(n => n + 1);
   };
+  useEffect(() => { if (tries && S.copied === 'manual') selectAll(document.getElementById('final')); }, [tries]);
   const card = s => <Sentence key={s.key} s={s} cv={cv} onOpen={setEv} onEdit={setEd} />;
   let sec = '';
   const preview = items.length > 0 && <div className="previewbody">
       <h3>{cv ? t('완성된 이력서 (한국어)') : t('완성된 자기소개서 (한국어)')}</h3>
       {left > 0 && <p className="note">{t('확인하지 않은 문장 ' + left + '개는 아직 빠져 있어요.')}</p>}
-      <div className="final" id="final" lang="ko" tabIndex={0}>{out || t('(넣은 문장이 없어요)')}</div>
+      <div className={'final' + (S.copied === 'manual' ? ' whole' : '')} id="final" lang="ko" tabIndex={0}>{out || t('(넣은 문장이 없어요)')}</div>
       {cv && <p className="src">{t('이름은 복사한 뒤 직접 적으세요.')}</p>}
       {!wide && <div className="row"><Btn main off={!out} onClick={copy}>{t('글 복사하기')}</Btn></div>}
-      {S.copied && <p className="src" role="status">{S.copied}</p>}
+      {S.copied && <p className={S.copied === 'ok' ? 'src' : 'note'} role="status">{S.copied === 'ok' ? t('복사했습니다. 내기 전에 한 번 더 읽어 보세요.')
+        : matchMedia('(pointer: coarse)').matches ? t('자동 복사가 막혀서 글 전체를 선택해 두었어요. 선택된 글을 길게 누르고 "복사"를 눌러 주세요.')
+          : t('자동 복사가 막혀서 글 전체를 선택해 두었어요. Ctrl+C(맥은 ⌘C)를 눌러 주세요.')}</p>}
   </div>;
   return <Page wide title={t('문장마다 근거를 확인하세요')} sub={<span lang="ko">{postName(S)}</span>}>
     <div className="tabs" role="group">{[['letter', t('자기소개서')], ['resume', t('이력서')]].map(([k, l]) =>
       <button key={k} type="button" aria-pressed={S.tab === k} onClick={() => set({ tab: k, filter: 'all', copied: '', err: null })}>{l}</button>)}</div>
 
     {cv && !items.length && <div className="card"><p>{t('확인한 경험을 짧은 이력서 항목으로 바꿉니다. 학교는 AI로 보내지 않고 화면에서 넣습니다.')}</p><Btn main onClick={() => write('resume')}>{t('이력서 만들기')}</Btn><Status /></div>}
+
+    {items.length > 0 && stale(S) && <p className="note">{t('서류를 쓴 뒤에 경험이 바뀌었어요. 바뀐 내용을 넣으려면 "다시 쓰기"를 눌러 주세요.')}</p>}
+    {cv && items.length > 0 && <Contact />}
 
     <div className="split docs"><div className="col">
     {items.length > 0 && <>
@@ -114,16 +136,13 @@ export default function Documents() {
     <div className="row">
       {S.fit && <Btn small onClick={() => set({ refit: true, screen: 'fit' })}>{t('중심 경험·문항 바꾸기')}</Btn>}
       {items.length > 0 && <Btn small onClick={() => write(S.tab)}>{t('다시 쓰기')}</Btn>}
+      {S.doc && <Btn small onClick={backToDocs}>{t('전에 쓴 서류 보기')}</Btn>}
       <Btn small onClick={() => (S.rec ? go('jobs') : showJobs())}>{t('다른 공고 고르기')}</Btn>
     </div>
     {!(cv && !items.length) && <Status />}
     {S.fit && <details className="card"><summary>{t('공고와 맞춰 본 결과')}</summary><ul className="needs">{S.fit.needs.map((x, i) => <NeedCard key={i} n={x} />)}</ul></details>}
-    <details className="card"><summary>{t('시연: 지어낸 문장을 걸러 내는지 보기')}</summary>
-      <p className="src">{t('말하지 않은 경력을 넣어 보세요. 확인한 경험과 대조합니다.')}</p>
-      <textarea id="test" rows={2} lang="ko" value={test} onChange={e => setTest(e.target.value)} />
-      <div className="row"><Btn small onClick={async () => test.trim() && setTested(await testSentence(test))}>{t('검사하기')}</Btn></div>
-      {tested && <div role="status"><Tag kind={tested.status} /><p className="txt" lang="ko">{tested.ko}</p>{tested.reason && <p className={'why ' + tested.status} lang="ko">{tested.reason}</p>}</div>}
-    </details>
+    {items.length > 0 && <Survey />}
+    <p className="note">{t('비자가 궁금하면 외국인종합안내센터(국번 없이 1345)에 물어보세요. 이 서비스는 비자 허가를 보장하지 않아요.')}</p>
     {ev && <EvidenceSheet s={ev} onClose={() => setEv(null)} />}
     {ed && <EditSheet s={ed} onClose={() => setEd(null)} />}
     <Bar>{items.length > 0 ? null : <Btn onClick={() => go('fit')}>{t('맞춰 보기로')}</Btn>}</Bar>

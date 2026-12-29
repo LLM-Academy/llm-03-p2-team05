@@ -7,8 +7,8 @@ import { TEXT } from '../text/index.js';
 import { retryLast, stop } from '../flow.js';
 
 /* 화면 하나: 왼쪽에 제목, 오른쪽에 내용. wide면 제목 아래에 넓게 */
-export function Page({ title, sub, extra, wide, children }) {
-  return <div className={'page' + (wide ? ' pwide' : '')}><div className="lead"><div><h1 tabIndex={-1}>{title}</h1>{sub && <p className="mute">{sub}</p>}</div>{extra}</div><div className="body">{children}</div></div>;
+export function Page({ title, sub, extra, wide, tight, children }) {
+  return <div className={'page' + (wide ? ' pwide' : '') + (tight ? ' tight' : '')}><div className="lead"><div><h1 tabIndex={-1}>{title}</h1>{sub && <p className="mute">{sub}</p>}</div>{extra}</div><div className="body">{children}</div></div>;
 }
 /* 다음으로 가는 버튼. top: 버튼 위에 붙는 줄(예: 동의 체크), stick: 화면 아래에 붙여 둔다 */
 export function Bar({ children, top, stick }) {

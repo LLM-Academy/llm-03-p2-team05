@@ -1,7 +1,7 @@
 /* 화면에서 누르는 버튼이 하는 일. 서버와 주고받는 형식은 backend/docs/데이터-형식.md를 따른다. */
 import { get, reset, set } from './store.js';
 import { api, ApiError } from './api.js';
-import { tr } from './text/index.js';
+import { TEXT, tr } from './text/index.js';
 
 let ctl = null, again = null, back = null, failed = null;
 export const fail = ko => set({ err: { code: 'local', message: ko } });
@@ -24,7 +24,25 @@ export const confirmed = (S = get()) => S.facts.filter(f => f.on).map(({ id, nat
 /* pick: 고른 공고 번호. 'own'은 붙여 넣었지만 아직 확인하지 않은 상태. job: 우리 표의 공고 */
 export const chosen = (S = get()) => !!S.pick && S.pick !== 'own';
 export const posting = (S = get()) => (!chosen(S) ? undefined : S.job ? { id: S.pick } : { id: S.pick, text: S.text });
-const noDocs = { fit: null, main: [], refit: false, qs: null, sents: [], res: [], copied: '', filter: 'all' };
+const noDocs = { fit: null, main: [], refit: false, qs: null, sents: [], res: [], made: {}, copied: '', filter: 'all' };
+
+/* ---------- 써 둔 서류 지키기 ---------- */
+/* 경험이나 공고를 바꾸면 맞춰 보기부터 다시 하지만, 써 둔 서류는 지우지 않고 doc에 치워 둔다. 공고까지 함께 두어야 그대로 되돌릴 수 있다 */
+const DOC = ['pick', 'job', 'text', 'questions', 'fit', 'qs', 'sents', 'res', 'sources', 'tab', 'made'];
+const hasDocs = S => S.sents.length > 0 || !!S.qs || S.res.length > 0;
+export const keptDocs = S => hasDocs(S) || !!S.doc;
+const pack = S => ({ ...Object.fromEntries(DOC.map(k => [k, S[k]])), facts: S.facts, mains: S.facts.filter(f => S.main.includes(f.id)).map(f => f.quote) });
+export const away = S => ({ ...noDocs, doc: hasDocs(S) ? pack(S) : S.doc });
+/* 치워 둔 서류로 돌아간다. 지금 서류가 있으면 서로 자리를 바꾼다 */
+export function backToDocs() {
+  const S = get();
+  if (!S.doc) return set({ screen: 'documents', err: null, sheet: null });
+  const { facts: old, mains, ...d } = S.doc, facts = S.facts.length ? S.facts : old;
+  set({ ...noDocs, ...d, facts, main: facts.filter(f => f.on && !f.posting && mains.includes(f.quote)).map(f => f.id), doc: hasDocs(S) ? pack(S) : null, qa: S.qa.filter(x => x.answer), asking: false, warn: [], err: null, sheet: null, screen: 'documents' });
+}
+const sig = S => JSON.stringify(confirmed(S).map(f => [f.quote, f.ko]));
+/* 서류를 쓴 뒤에 경험이 바뀌었는지 */
+export const stale = S => !!S.made[S.tab] && S.made[S.tab] !== sig(S);
 
 /* label: 하고 있는 일(한국어 문구). slow면 오래 걸리는 일(서류 쓰기 20~40초)이라 안내가 다르다 */
 async function call(path, body, label, retry, slow = false) {
@@ -43,13 +61,16 @@ async function call(path, body, label, retry, slow = false) {
 export function stop() { ctl?.abort(); ctl = null; set({ busy: null, long: false, ...back }); }
 /* 모두 지우기 */
 export function clearAll() { stop(); again = null; reset(); }
-export const go = screen => set({ screen, err: null, sheet: null });
+export const go = screen => (screen === 'documents' && !hasDocs(get()) ? backToDocs() : set({ screen, err: null, sheet: null }));
 
 /* ---------- 대화 ---------- */
+/* 답을 보고 언어를 알아내는 서버는 lang을 돌려준다. 그 언어로 이어 간다 */
+const heard = lang => { if (lang && lang !== get().lang) set({ lang }); };
 export const next = step(async () => {
   const S = get(), last = S.qa.at(-1), after = !!last?.posting || S.asking;
   const r = await call('interview/next', { qa: answered(), posting: after ? posting() : undefined }, '다음 질문을 만들고 있습니다', next);
   if (!r) return;
+  heard(r.question?.lang || r.lang);
   if (r.done) { set({ asking: false }); return organize(); }
   const q = r.question;
   set(s => ({ qa: [...s.qa, { kind: q.kind, question: q.text, ko: q.ko, about: q.about, posting: q.posting, answer: '' }], screen: 'chat' }));
@@ -69,15 +90,29 @@ export const organize = step(async () => {
   if (!r) return;
   if (!r.facts.length) return fail('정리할 경험을 찾지 못했습니다. 조금 더 자세히 말해 주세요.');
   /* found가 false면 처음부터 끈다. 학생이 전에 끈 것도 그대로 끈다 */
+  heard(r.lang);
   const off = new Set(get().facts.filter(f => !f.on).map(f => f.quote));
-  set({ ...noDocs, facts: r.facts.map(f => ({ ...f, on: f.found && !off.has(f.quote) })), asking: false, screen: 'experience' });
+  /* 학생이 고친 문장은 다시 정리해도 지킨다 */
+  const fixed = new Map(get().facts.filter(f => f.edited).map(f => [f.quote, f.ko]));
+  set(s => ({ ...away(s), facts: r.facts.map(f => ({ ...f, on: f.found && !off.has(f.quote), ...(fixed.has(f.quote) ? { ko: fixed.get(f.quote), native: '', edited: true } : {}) })), asking: false, screen: 'experience' }));
+});
+/* 경험을 바꾼다(체크, 문장 고치기). 공고 추천과 맞춰 보기는 다시 해야 한다 */
+export const changeFacts = f => set(s => ({ ...away(s), rec: null, facts: s.facts.map(f) }));
+/* 정리된 문장 고치기. 뜻이 달라질 수 있어 번역은 비운다 */
+export const fixFact = (i, ko) => { const v = ko.trim(); if (v && v !== get().facts[i].ko) changeFacts((f, j) => (j === i ? { ...f, ko: v, native: '', edited: true } : f)); };
+/* 그만 답하고 정리하기. 입력칸에 쓰던 글이 있으면 그것도 답으로 넣는다 */
+export const finish = step(async () => {
+  const v = get().draft.trim(), n = get().qa.length;
+  if (v) set(s => ({ qa: s.qa.map((x, i) => (i === n - 1 ? { ...x, answer: v } : x)), draft: '' }));
+  await organize();
+  if (v && get().err?.code === 'private_info' && get().qa.length === n) set(s => ({ qa: s.qa.map((x, i) => (i === n - 1 ? { ...x, answer: '' } : x)), draft: v }));
 });
 /* 더 말하기. need가 있으면 공고가 원하는 것, q가 있으면 회사 문항에 대해 묻는다 */
 export function tellMore(need, q) {
-  const S = get(), ask = lang => tr(lang, need ? '공고에서 원하는 것: {need}. 이것과 비슷한 경험이 있나요? 언제, 무엇을 했는지 말해 주세요. 없으면 없다고 해도 됩니다.' : '더 말하거나 고치고 싶은 내용이 있나요?')
+  const S = get(), ask = lang => tr(lang === 'ko' || TEXT[lang] ? lang : 'en', need ? '공고에서 원하는 것: {need}. 이것과 비슷한 경험이 있나요? 언제, 무엇을 했는지 말해 주세요. 없으면 없다고 해도 됩니다.' : '더 말하거나 고치고 싶은 내용이 있나요?')
     .replace('{need}', () => (lang !== 'ko' && need.needNative) || need.need);
   const qa = S.qa.at(-1) && !S.qa.at(-1).answer ? S.qa.slice(0, -1) : S.qa;
-  set({ asking: false, qa: [...qa, { kind: 'basic', question: q ? (S.lang !== 'ko' && q.askNative) || q.ask : ask(S.lang), ko: q ? q.ask : ask('ko'), about: '', posting: '', answer: '' }], screen: 'chat', err: null, sheet: null });
+  set({ asking: false, qa: [...qa, { kind: 'basic', question: q ? (S.lang !== 'ko' && q.askNative) || q.ask : ask(S.lang), ko: q ? q.ask : ask('ko'), about: '', posting: '', answer: '', extra: true }], screen: 'chat', err: null, sheet: null });
 }
 export const startChat = step(async () => {
   const S = get();
@@ -92,7 +127,7 @@ export const showJobs = step(async () => {
   const r = await call('jobs/recommend', { facts: [] }, '맞는 공고를 찾고 있습니다', showJobs);
   if (!r) return;
   const S = get(), gone = S.job && !r.jobs.some(j => j.job.id === S.pick);
-  set({ rec: r, screen: 'jobs', ...(gone ? { pick: null, job: null, ...noDocs } : {}) });
+  set({ rec: r, screen: 'jobs', ...(gone ? { ...away(S), pick: null, job: null } : {}) });
 });
 export const linkUp = step(async () => {
   const r = await call('jobs/recommend', { facts: confirmed() }, '내 경험과 이어지는 점을 찾고 있습니다', linkUp);
@@ -102,7 +137,7 @@ export const linkUp = step(async () => {
 });
 export function choose(id, text = '') {
   const S = get();
-  set({ qa: S.qa.filter(x => x.answer), pick: id, job: S.rec?.jobs.find(j => j.job.id === id)?.job || null, text, warn: [], questions: [], asking: false, ...noDocs, err: null, sheet: id === 'own' ? 'paste' : null });
+  set({ qa: S.qa.filter(x => x.answer), pick: id, job: S.rec?.jobs.find(j => j.job.id === id)?.job || null, text, warn: [], questions: [], asking: false, ...away(S), err: null, sheet: id === 'own' ? 'paste' : null });
 }
 export const checkPost = step(async () => {
   if (!get().text.trim()) return fail('채용공고를 넣어 주세요.');
@@ -128,8 +163,8 @@ export const write = step(async type => {
   if (!r) return;
   if (!r.sentences.length && !r.questions) return fail('글을 만들지 못했습니다. 다시 해 주세요.');
   const sents = r.sentences.map((s, i) => ({ ...s, key: type[0] + Date.now() + i }));
-  set(s => ({ sources: { ...s.sources, ...r.sources }, copied: '', refit: false, filter: 'all', screen: 'documents', tab: type,
-    ...(type === 'letter' ? { sents, qs: r.questions || null, res: [] } : { res: sents }) }));
+  set(s => ({ sources: { ...s.sources, ...r.sources }, copied: '', refit: false, filter: 'all', screen: 'documents', tab: type, made: { ...s.made, [type]: sig(s) },
+    ...(type === 'letter' ? { sents, qs: r.questions || null } : { res: sents }) }));
 });
 /* 문장 하나 바꾸기 (key로 찾는다) */
 export function patchSentence(key, patch) {
@@ -157,8 +192,8 @@ export const letter = S => (S.qs
   ? S.qs.map((q, i) => { const x = answerOf(S, q); return x && (i + 1) + '. ' + q.text + '\n' + x; })
   : [...new Set(S.sents.map(s => s.section))].map(sec => { const x = S.sents.filter(s => s.section === sec && used(s)).map(s => s.ko).join(' '); return x && sec + '\n' + x; })
 ).filter(Boolean).join('\n\n');
-/* 이력서는 한국어. 학교는 서버로 보내지 않고 여기서 넣는다. 이름은 학생이 직접 */
-export const resume = S => [['이름', '(직접 적으세요)'], ['학력', [S.school, S.major, S.degree].map(x => x.trim()).filter(Boolean).join(' · ')], ['비자', S.visa], ['한국어', S.topik ? 'TOPIK ' + S.topik + '급' : 'TOPIK 없음'], ['언어', S.langs.join(', ')], ['자격과 도구', S.cert.trim()], ['회사 경력', S.years ? S.years + '년' : '']]
+/* 이력서는 한국어. 학교, 연락처, 이메일은 서버로 보내지 않고 여기서 넣는다. 이름은 학생이 직접 */
+export const resume = S => [['이름', '(직접 적으세요)'], ['연락처', S.phone.trim() || '(직접 적으세요)'], ['이메일', S.email.trim() || '(직접 적으세요)'], ['학력', [S.school, S.major, S.degree].map(x => x.trim()).filter(Boolean).join(' · ')], ['비자', S.visa], ['한국어', S.topik ? 'TOPIK ' + S.topik + '급' : 'TOPIK 없음'], ['언어', S.langs.join(', ')], ['자격과 도구', S.cert.trim()], ['회사 경력', S.years ? S.years + '년' : '']]
   .filter(x => x[1]).map(x => x[0] + ': ' + x[1]).join('\n') + '\n\n경험\n' + S.res.filter(used).map(s => '- ' + s.ko + (s.period ? ' (' + s.period + ')' : '')).join('\n');
 
 /* 화면 이동이 되는지: 필요한 값이 없으면 갈 수 없다 */
@@ -169,12 +204,7 @@ export function canGo(screen, S = get()) {
     case 'experience': return S.facts.length > 0;
     case 'jobs': return confirmed(S).length > 0;
     case 'fit': return !!S.fit;
-    case 'documents': return hasLetter(S) || S.res.length > 0;
+    case 'documents': return keptDocs(S);
     default: return false;
   }
 }
-/* 시연용: 말하지 않은 문장을 넣으면 걸러 내는지 본다 */
-export const testSentence = step(async ko => {
-  const r = await call('documents/verify', { facts: confirmed(), posting: posting(), sentences: [{ ko: ko.trim(), kind: 'fact', refs: [] }] }, '문장과 근거를 대조하고 있습니다', () => testSentence(ko));
-  return r?.sentences[0] || null;
-});

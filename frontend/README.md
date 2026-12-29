@@ -13,7 +13,7 @@ npm run dev      # backend를 먼저 켠다 (backend에서 npm start → 8787). 
 npm run build    # dist/에 올릴 파일
 ```
 
-가짜 AI는 바로 답한다. 실제 AI처럼 느리거나 실패하는 상황은 주소로 만들어 본다(개발할 때만): `http://localhost:5173/?wait=25`, `http://localhost:5173/?wait=25&fail=ai_busy`. 설명은 `src/mock/slow.js`. 서류를 쓰는 동안의 모습만 바로 보려면 `http://localhost:5173/?show=wait`.
+가짜 AI는 바로 답한다. 실제 AI처럼 느리거나 실패하는 상황은 주소로 만들어 본다(개발할 때만): `http://localhost:5173/?wait=25`, `http://localhost:5173/?wait=25&fail=ai_busy`. 설명은 `src/mock/slow.js`. 서류를 쓰는 동안의 모습만 바로 보려면 `http://localhost:5173/?show=wait`. 완성된 글과 복사 버튼은 `?show=copy`, 복사가 막힌 브라우저 흉내는 `?show=copy&block=1`.
 
 휴대폰에서 보려면 `npm run dev -- --host` 후 같은 와이파이의 휴대폰에서 `http://컴퓨터IP:5173`.
 

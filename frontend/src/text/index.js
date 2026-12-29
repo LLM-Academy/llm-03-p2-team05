@@ -18,3 +18,5 @@ export function tr(lang, ko) {
   if (import.meta.env?.DEV) console.warn('번역 없음', lang, ko);
   return plain;
 }
+/* 학생이 쓴 글의 언어. 대화 언어와 다르게 중국어로 쓰면 중국어 줄바꿈과 글꼴을 쓴다 */
+export const written = (lang, text) => (/\p{Script=Han}/u.test(text) && !/\p{Script=Hangul}/u.test(text) ? 'zh-CN' : lang);

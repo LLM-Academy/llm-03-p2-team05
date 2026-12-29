@@ -1,20 +1,21 @@
 /* 화면 전체가 함께 쓰는 상태. 서버는 아무것도 저장하지 않으므로 화면이 들고 있다가 매번 보낸다.
    새로고침해도 남도록 이 탭의 sessionStorage에만 적어 둔다. 탭을 닫거나 1시간 동안 쓰지 않으면 지운다(공용 컴퓨터 대비). */
 import { useSyncExternalStore } from 'react';
-import { LANGS, tr } from './text/index.js';
+import { tr } from './text/index.js';
 
-/* 처음에는 브라우저 언어를 따른다. 우리에게 없는 언어면 한국어 */
-const firstUi = () => { const l = (globalThis.navigator?.language || '').slice(0, 2).toLowerCase(); return LANGS.some(([k]) => k === l) ? l : 'ko'; };
-export const fresh = (ui = firstUi()) => ({
+/* 처음에는 화면도 대화도 한국어다. 다른 언어는 위쪽 메뉴에서 고른다 */
+export const fresh = (ui = 'ko', lang = 'ko') => ({
   ui, screen: 'start',
   /* 내 조건 */
-  agree: false, lang: 'vi', visa: 'D-10', topik: 4, degree: '4년제 졸업', major: '경영학', school: '', cert: '', years: 0, langs: ['베트남어'], jobs: ['마케팅', '판매·상담'],
+  agree: false, lang, visa: 'D-10', topik: 4, degree: '4년제 졸업', major: '경영학', school: '', cert: '', years: 0, langs: ['베트남어'], jobs: ['마케팅', '판매·상담'],
   /* 대화와 경험 */
   qa: [], draft: '', gloss: true, asking: false, facts: [],
   /* 공고 */
   rec: null, pick: null, job: null, text: '', warn: [], sheet: null,
   /* 맞춰 보기와 서류 */
   fit: null, main: [], questions: [], refit: false, qs: null, sents: [], res: [], sources: {}, tab: 'letter', filter: 'all', trans: true, copied: '',
+  /* made: 서류를 쓸 때의 경험(바뀌었는지 비교). doc: 경험이나 공고를 바꿔서 잠시 치워 둔 서류 한 벌 */
+  made: {}, doc: null, phone: '', email: '', survey: { use: '', why: '' },
   /* 서버 부르는 중 */
   busy: null, long: false, started: 0, err: null,
   /* 맨 위 알림. { kind: 'restored' | 'expired', screen } */
@@ -23,15 +24,15 @@ export const fresh = (ui = firstUi()) => ({
 
 /* ---------- 이 탭에만 적어 두기 ---------- */
 /* 상태의 모양을 바꾸면 KEY의 숫자를 올린다. 옛 모양을 읽어 화면이 깨지지 않게 한다 */
-const KEY = 'busan-job-buddy-1', IDLE = 60 * 60 * 1000;
+const KEY = 'busan-job-buddy-2', IDLE = 60 * 60 * 1000;
 /* 잠깐 쓰는 값은 적지 않는다 */
 const SKIP = ['busy', 'long', 'started', 'err', 'note', 'sheet', 'copied'];
 const box = (() => { try { const b = globalThis.sessionStorage; b.setItem(KEY + '-test', '1'); b.removeItem(KEY + '-test'); return b; } catch { return null; } })();
 /* 저장을 막아 둔 브라우저에서는 false. 화면 안내도 달라진다 */
 export const canKeep = !!box;
 /* 학생이 넣은 것이 있는지. 처음부터 들어 있는 가상 조건과 화면 언어는 세지 않는다 */
-const MINE = ['agree', 'visa', 'topik', 'degree', 'major', 'school', 'cert', 'years', 'langs', 'jobs', 'draft', 'qa', 'facts', 'text'];
-const EMPTY = fresh('ko');
+const MINE = ['agree', 'visa', 'topik', 'degree', 'major', 'school', 'cert', 'years', 'langs', 'jobs', 'draft', 'qa', 'facts', 'text', 'phone', 'email'];
+const EMPTY = fresh();
 export const hasWork = s => MINE.some(k => JSON.stringify(s[k]) !== JSON.stringify(EMPTY[k]));
 function load() {
   try {
@@ -40,7 +41,7 @@ function load() {
     if (!hasWork(s)) return s;
     if (Date.now() - at < IDLE) return { ...s, note: { kind: 'restored', screen: s.screen } };
     box.removeItem(KEY);
-    return { ...fresh(state.ui), note: { kind: 'expired', screen: 'start' } };
+    return { ...fresh(state.ui, state.lang), note: { kind: 'expired', screen: 'start' } };
   } catch { return fresh(); }
 }
 
@@ -62,7 +63,7 @@ export function set(patch) {
 }
 /* 화면과 이 탭에 적어 둔 것을 모두 지운다. 부르던 서버 요청은 flow.js의 clearAll이 먼저 멈춘다 */
 export function reset(note = null) {
-  S = { ...fresh(S.ui), note }; touched = Date.now();
+  S = { ...fresh(S.ui, S.lang), note }; touched = Date.now();
   try { box?.removeItem(KEY); } catch { /* 넘어간다 */ }
   subs.forEach(f => f());
 }
