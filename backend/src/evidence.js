@@ -4,9 +4,10 @@ export const norm = s => String(s).normalize('NFC').toLowerCase().replace(/[\s"'
 const UNITS = ['개월', '인분', '시간', '퍼센트', '만원', '천원', '학년', '%', '년', '월', '달', '주', '일', '분', '명', '개', '회', '번', '원', '달러', '급', '위', '건', '곳', '배', '살', '세', '권', '점', '장', '쪽', '시'];
 const SAME = { 달: '개월', 퍼센트: '%', 번: '회', 세: '살' };
 export function quantities(s) {
-  return [...String(s).matchAll(/(\d+(?:[.,]\d+)*)\s*([^\s\d.,!?)"'“”]*)/g)].map(m => {
-    const unit = UNITS.find(u => m[2].startsWith(u)) || '';
-    return { n: m[1].replace(/,/g, ''), unit: SAME[unit] || unit, text: m[1] + unit };
+  /* "1만 명", "3,000만원"처럼 만·천·억이 붙으면 숫자의 일부로 본다 */
+  return [...String(s).matchAll(/(\d+(?:[.,]\d+)*)(\s*[만천억](?!큼))?\s*([^\s\d.,!?)"'“”]*)/g)].map(m => {
+    const big = (m[2] || '').trim(), rest = m[3], unit = UNITS.find(u => rest.startsWith(u)) || '';
+    return { n: m[1].replace(/,/g, '') + big, unit: SAME[unit] || unit, text: m[1] + big + unit };
   });
 }
 /* 근거에 없으면 바로 지어낸 것으로 보는 직함과 역할 */

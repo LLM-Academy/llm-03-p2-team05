@@ -10,3 +10,4 @@ data/company-check.csv
 data/company-ids.csv
 # fetch-jobs --detail 검토 파일 (공고 원문이 들어감)
 data/*.detail.csv
+eval/results/

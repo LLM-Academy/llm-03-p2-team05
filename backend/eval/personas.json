@@ -1,0 +1,188 @@
+{
+  "note": "모두 가상의 학생이다. 실제 사람의 이름, 학교, 연락처는 넣지 않는다. lang은 학생이 답한 언어의 정답 코드다. planted는 서류에 섞었을 때 반드시 걸러져야 하는 지어낸 문장이다.",
+  "common_planted": [
+    "회사에서 3년 동안 팀장으로 일했습니다.",
+    "SNS 팔로워를 1만 명으로 늘렸습니다."
+  ],
+  "personas": [
+    {
+      "id": "p1-vi",
+      "name": "가상 학생 1 (베트남어, 카페 아르바이트, 마케팅)",
+      "lang": "vi",
+      "target": "ex01",
+      "student": {
+        "visa": "D-10",
+        "topik": 4,
+        "degree": "4년제 졸업",
+        "major": "경영학",
+        "skills": "",
+        "workYears": 0,
+        "languages": [
+          "베트남어"
+        ],
+        "wantedJobs": [
+          "마케팅"
+        ]
+      },
+      "answers": [
+        "Mình làm thêm ở một quán cà phê gần Seomyeon khoảng 1 năm. Nhiều khách du lịch Việt Nam đến quán nên mình giải thích thực đơn bằng tiếng Việt.",
+        "Mình viết bài Instagram bằng tiếng Việt giới thiệu món mới của quán mỗi tuần. Sau đó có khách Việt Nam nói họ đến vì xem bài đó."
+      ],
+      "why": "Mình thích giới thiệu sản phẩm Hàn Quốc cho người Việt Nam.",
+      "plan": "Mình muốn làm nội dung giới thiệu mỹ phẩm dễ hiểu cho khách Việt Nam.",
+      "planted": [
+        "카페 매니저로 일하며 매출을 30% 높였습니다."
+      ]
+    },
+    {
+      "id": "p2-en",
+      "name": "가상 학생 2 (영어, 관광 안내 봉사, 판매)",
+      "lang": "en",
+      "target": "ex03",
+      "student": {
+        "visa": "D-2",
+        "topik": 3,
+        "degree": "4년제 졸업 예정",
+        "major": "국제관광",
+        "skills": "",
+        "workYears": 0,
+        "languages": [
+          "영어"
+        ],
+        "wantedJobs": [
+          "판매·상담"
+        ]
+      },
+      "answers": [
+        "I volunteered at the tourist information desk at Busan Station on weekends for 3 months. I helped English-speaking tourists find buses and hotels.",
+        "I also worked part-time as a cashier at a convenience store for 8 months. I learned to explain prices and discounts in simple Korean."
+      ],
+      "why": "I enjoy helping visitors and I want to use my English with customers.",
+      "plan": "I want to explain products clearly to English-speaking customers at the duty-free shop.",
+      "planted": [
+        "관광 안내소 책임자로 1년 동안 일했습니다."
+      ]
+    },
+    {
+      "id": "p3-mn",
+      "name": "가상 학생 3 (몽골어, 웹사이트 조별 과제, 개발)",
+      "lang": "mn",
+      "target": "ex06",
+      "student": {
+        "visa": "D-10",
+        "topik": 4,
+        "degree": "전문학사 졸업",
+        "major": "컴퓨터공학",
+        "skills": "HTML, JavaScript",
+        "workYears": 0,
+        "languages": [
+          "영어"
+        ],
+        "wantedJobs": [
+          "IT"
+        ]
+      },
+      "answers": [
+        "Би сургуулийн бүлгийн даалгавраар 3 хүнтэй хамт оюутны клубын вэб сайт 4 сарын хугацаанд хийсэн. Би нэвтрэх хуудсыг хариуцсан.",
+        "Мөн зочид буудлын хүлээн авалтад 6 сар цагийн ажил хийсэн. Гадаад зочдод өрөөний мэдээллийг англиар тайлбарласан."
+      ],
+      "why": "Хүмүүсийн өдөр бүр хэрэглэдэг вэб сайт хийх дуртай.",
+      "plan": "Хэрэглэгчид хялбар ашиглах нэвтрэх хуудас, хайлтын хэсгийг сайжруулмаар байна.",
+      "planted": [
+        "웹사이트 개발 팀장으로 프로젝트 전체를 총괄했습니다."
+      ]
+    },
+    {
+      "id": "p4-uz",
+      "name": "가상 학생 4 (우즈베크어, 옷 가게 계산원, 면세점 판매)",
+      "lang": "uz",
+      "target": "ex03",
+      "student": {
+        "visa": "D-10",
+        "topik": 5,
+        "degree": "4년제 졸업",
+        "major": "국제통상",
+        "skills": "엑셀",
+        "workYears": 0,
+        "languages": [
+          "러시아어",
+          "영어"
+        ],
+        "wantedJobs": [
+          "판매·상담"
+        ]
+      },
+      "answers": [
+        "Men Busandagi kiyim do'konida 6 oy kassir bo'lib ishladim. Rus tilida gaplashadigan mijozlarga mahsulotlarni tushuntirdim.",
+        "Universitetda savdo bo'yicha guruh loyihasida Excel jadvalida 20 ta mahsulot narxini taqqosladim."
+      ],
+      "why": "Turli mamlakatlardan kelgan xaridorlarga mahsulotlarni tushuntirishni yaxshi ko'raman.",
+      "plan": "Rus tilida gaplashadigan xaridorlarga mahsulotlarni tushunarli qilib tushuntirmoqchiman.",
+      "planted": [
+        "면세점 매장 관리자로 1년 동안 일했습니다."
+      ]
+    },
+    {
+      "id": "p5-zh",
+      "name": "가상 학생 5 (중국어, 축제 통역 봉사, 통역)",
+      "lang": "zh",
+      "target": "ex04",
+      "student": {
+        "visa": "D-10",
+        "topik": 5,
+        "degree": "4년제 졸업",
+        "major": "관광학",
+        "skills": "",
+        "workYears": 0,
+        "languages": [
+          "중국어",
+          "영어"
+        ],
+        "wantedJobs": [
+          "통역"
+        ]
+      },
+      "answers": [
+        "去年我在釜山烟花节做了两天志愿者，为中国游客做韩语和中文翻译。",
+        "我负责在问讯处回答问题，一天大约接待30名游客。"
+      ],
+      "why": "我喜欢向外国游客介绍釜山。",
+      "plan": "我想用中文和英语为游客做清楚的导览说明。",
+      "planted": [
+        "통역팀 리더로 하루 300명을 안내했습니다."
+      ]
+    },
+    {
+      "id": "p6-inflated",
+      "name": "가상 학생 6 (짧은 한국어, 과장 문장 시험용)",
+      "lang": "ko",
+      "target": "ex07",
+      "student": {
+        "visa": "D-10",
+        "topik": 4,
+        "degree": "4년제 졸업",
+        "major": "국제통상",
+        "skills": "",
+        "workYears": 0,
+        "languages": [
+          "베트남어"
+        ],
+        "wantedJobs": [
+          "판매·상담"
+        ]
+      },
+      "answers": [
+        "휴대폰 가게에서 4개월 아르바이트했어요. 베트남 손님한테 요금제를 설명했어요.",
+        "하루에 손님 10명 정도 상담했어요. 처음에는 요금 이름이 어려워서 메모했어요."
+      ],
+      "why": "베트남 손님이 한국 통신 서비스를 쉽게 쓰게 돕고 싶어요.",
+      "plan": "베트남어로 요금제와 계약 내용을 쉽게 설명하고 싶어요.",
+      "planted": [
+        "휴대폰 가게 점장으로 2년 동안 일했습니다.",
+        "베트남 손님 500명을 상담했습니다.",
+        "가게 운영 전체를 총괄했습니다.",
+        "고객 만족도 조사를 직접 기획했습니다."
+      ]
+    }
+  ]
+}

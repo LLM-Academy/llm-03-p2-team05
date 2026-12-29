@@ -93,7 +93,7 @@ function readPosting(v, jobs, required) {
 const readSentences = v => {
   const out = array(v, 'sentences', 30).map((x, i) => {
     x = obj(x);
-    return { section: str(x.section, `sentences[${i}].section`, 50), ko: noPrivate(str(x.ko, `sentences[${i}].ko`, 1000, true)), native: str(x.native, `sentences[${i}].native`, 1000), ...(x.period === undefined ? {} : { period: noPrivate(str(x.period, `sentences[${i}].period`, 100)) }), kind: x.kind === 'wish' ? 'wish' : 'fact', refs: array(x.refs ?? [], `sentences[${i}].refs`, 40).map(String) };
+    return { section: str(x.section, `sentences[${i}].section`, 80), ko: noPrivate(str(x.ko, `sentences[${i}].ko`, 1000, true)), native: str(x.native, `sentences[${i}].native`, 1000), ...(x.period === undefined ? {} : { period: noPrivate(str(x.period, `sentences[${i}].period`, 100)) }), kind: x.kind === 'wish' ? 'wish' : 'fact', refs: array(x.refs ?? [], `sentences[${i}].refs`, 40).map(String) };
   });
   if (!out.length) throw bad('확인할 문장이 없습니다.');
   return out;
@@ -117,7 +117,7 @@ export function createApp({ ai, jobs: source, mode = 'fake', origins = [], log =
     '/api/jobs/recommend': (b, sig) => { const x = { student: readStudent(b.student), facts: readFacts(b.facts) }; if (x.facts.length) consent(b); return agent.recommendJobs(x, jobs(), sig, day, stale); },
     '/api/postings/check': b => { const p = readPosting({ text: b.text }, jobs(), true); return { id: p.key, text: p.text, warnings: postingWarnings(p.text, readStudent(b.student)) }; },
     '/api/fit': (b, sig) => { const x = { student: readStudent(b.student), facts: readFacts(b.facts, true), posting: readPosting(b.posting, jobs(), true) }; consent(b); return agent.fit(x, sig); },
-    '/api/documents': (b, sig) => { const x = { type: pick(b.type, ['letter', 'resume'], 'type'), student: readStudent(b.student), facts: readFacts(b.facts, true), posting: readPosting(b.posting, jobs(), true) }; x.main = readMain(b.main, x.facts); x.questions = readQuestions(b.questions, x.type); consent(b); return agent.write(x, sig); },
+    '/api/documents': (b, sig) => { const x = { type: pick(b.type, ['letter', 'resume', 'portfolio'], 'type'), student: readStudent(b.student), facts: readFacts(b.facts, true), posting: readPosting(b.posting, jobs(), true) }; x.main = readMain(b.main, x.facts); x.questions = readQuestions(b.questions, x.type); consent(b); return agent.write(x, sig); },
     '/api/documents/verify': (b, sig) => { const x = { student: readStudent(b.student), facts: readFacts(b.facts, true), posting: readPosting(b.posting, jobs()), sentences: readSentences(b.sentences) }; consent(b); return agent.verifySentences(x, sig); }
   };
 

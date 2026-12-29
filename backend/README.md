@@ -62,3 +62,4 @@ node --env-file=.env scripts/fetch-jobs.mjs
 
 - 원문을 열어 확인한 값과 못 한 값은 `data/jobs.draft.review.csv`에 공고별로 나눠 적었다. 고른 순서와 요약은 [research 노트](../research/2026-12-29-공고-원문-확인.md)에 있다.
 - 한국어기초사전으로 공고 용어를 풀이하는 도우미(`src/krdict.js`)와 국민연금·국세청으로 회사를 교차 확인하는 스크립트(`scripts/verify-companies.mjs`)는 [용어 풀이와 회사 검증](docs/용어-풀이와-회사-검증.md)에 쓰는 법이 있다.
+- AI를 붙인 뒤 번역과 서류 품질을 같은 기준으로 재는 법은 [품질 평가](docs/품질-평가.md)에 있다. `npm run eval`로 돌린다.

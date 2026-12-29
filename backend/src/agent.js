@@ -16,6 +16,7 @@ const SCHEMA = {
   letter: obj({ sections: arr({ title: str, sentences: arr({ ko: str, native: str, kind: { type: 'string', enum: ['fact', 'wish'] }, refs }) }) }),
   answers: obj({ answers: arr({ n: { type: 'integer' }, sentences: arr({ ko: str, native: str, kind: { type: 'string', enum: ['fact', 'wish'] }, refs }), ask: str, ask_native: str }) }),
   resume: obj({ items: arr({ ko: str, native: str, period: str, refs }) }),
+  portfolio: obj({ cases: arr({ title: str, sentences: arr({ part: { type: 'string', enum: ['상황', '한 일', '결과', '이어지는 점'] }, ko: str, native: str, kind: { type: 'string', enum: ['fact', 'wish'] }, refs }) }) }),
   verify: obj({ results: arr({ i: { type: 'integer' }, ok: bool, opinion: bool, problem: str }) })
 };
 
@@ -196,6 +197,17 @@ export function makeAgent(ai) {
         user: data(listOf(src)), schema: SCHEMA.resume, input
       }, signal);
       list = arrayOf(r.items).slice(0, 5).map(x => ({ ...sentence('경험', x, 'fact'), period: text(x.period) }));
+    } else if (type === 'portfolio') {
+      const r = await ai('portfolio', {
+        system: RULE + '한국 회사에 낼 포트폴리오(경험 사례 정리) 초안을 쓴다. 이력서보다 자세하고 자기소개서보다 짧게, 경험 하나를 사례 하나로 정리한다.\n- 사례는 최대 3개. ' + (main.length ? '중심 경험 ' + main.join(', ') + '부터 쓰고, ' : '') + '나머지는 공고의 업무와 가까운 경험만 쓴다. 해 본 일(F)이 아닌 지원 이유나 바람으로는 사례를 만들지 않는다.\n- title은 그 경험을 짧은 한국어 명사구로 쓴다. 근거에 있는 말만 쓰고 직함이나 성과를 붙이지 않는다.\n- 사례마다 part 순서대로 쓴다: "상황" 1문장(언제, 어디서, 무슨 일), "한 일" 1~3문장(학생이 직접 한 행동), "결과" 0~1문장(학생이 말한 결과가 있을 때만), "이어지는 점" 1문장(이 경험을 공고의 어느 업무에 살릴 수 있는지, kind는 wish).' + LETTER + L + '로 쓴다.',
+        user: data(listOf(src)), schema: SCHEMA.portfolio, input
+      }, signal);
+      list = arrayOf(r.cases).slice(0, 3).flatMap((c, n) => {
+        const rows = arrayOf(c.sentences).filter(x => text(x.ko)).map(x => ({ ...sentence('', x, x.kind === 'wish' ? 'wish' : 'fact'), part: ['상황', '한 일', '결과', '이어지는 점'].includes(x.part) ? x.part : '한 일' }));
+        /* 제목도 근거와 대조한다. 숫자나 직함이 근거에 없으면 "경험 1"처럼 바꾼다 */
+        const refsOf = [...new Set(rows.flatMap(x => x.refs))], title = text(c.title), ok = title && checkSentence({ ko: title, kind: 'fact', refs: refsOf.filter(k => k[0] !== 'P') }, src).status === 'ok';
+        return rows.map(x => ({ ...x, section: ok ? title : '경험 ' + (n + 1) }));
+      });
     } else if (questions.length) {
       answers = await answerQuestions({ student, facts, src, main, questions }, signal);
       list = answers.flatMap(a => a.sentences.map(x => sentence(a.section, x, x.kind === 'wish' ? 'wish' : 'fact')));
