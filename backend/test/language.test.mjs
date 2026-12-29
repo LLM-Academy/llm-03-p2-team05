@@ -13,7 +13,7 @@ test('언어를 고르지 않아도 된다: 첫 질문은 영어와 한국어, �
   const first = await ask(app, { student: noLang, qa: [] });
   assert.match(first.question.text, /any language/); assert.match(first.question.ko, /어떤 언어로 답해도/); assert.equal(first.question.lang, '');
   const en = await ask(app, { student: noLang, qa: [{ kind: 'basic', question: first.question.text, answer: 'I worked at a cafe near Seomyeon for 1 year and wrote Instagram posts in English.' }] });
-  assert.equal(en.question.lang, 'en'); assert.match(en.question.text, /^What/);
+  assert.equal(en.question.lang, 'en'); assert.match(en.question.text, /how exactly did you do it/);
   const vi = await ask(app, { student: noLang, qa: [{ kind: 'basic', question: 'q', answer: 'Mình làm thêm ở quán cà phê khoảng 1 năm.' }] });
   assert.equal(vi.question.lang, 'vi');
 }));

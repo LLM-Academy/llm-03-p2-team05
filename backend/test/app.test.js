@@ -75,12 +75,21 @@ test('지원 이유는 그 공고의 서류에만 쓴다', async () => {
     assert.deepEqual(f.map(x => x.posting), ['', 'ex01']); sent.length = 0;
     for (const id of ['ex01', 'ex03']) await app.call('/api/documents', { consent: true, type: 'letter', student, facts: [...facts, mine], posting: { id } });
     await app.call('/api/jobs/recommend', { consent: true, student, facts: [...facts, mine] });
-    assert.deepEqual(sent.filter(x => x[0] !== 'verify').map(x => x[1].includes('화장품이좋아서')), [true, false, false]);
+    /* 근거 대조(verify)와 빠진 문장 뒤 고치기(repair)는 쓴 서류마다 따로 부른다. 그 공고의 서류(ex01)에만 지원 이유가 들어가야 한다 */
+    assert.deepEqual(sent.filter(x => !['verify', 'repair'].includes(x[0])).map(x => x[1].includes('화장품이좋아서')), [true, false, false]);
+    assert.ok(sent.filter(x => x[0] === 'repair').every((x, i) => i === 0 ? x[1].includes('화장품이좋아서') : !x[1].includes('화장품이좋아서')));
   })();
 });
-test('이력서 기간도 근거와 맞아야 한다', async () => {
-  const f = [{ ...facts[0], ko: '카페에서 5개월 일했습니다.', quote: '카페 5개월' }], ai = (t, ...a) => t === 'resume' ? { items: ['5개월', '2025년 3월', ''].map(period => ({ ko: '카페 주문 담당', native: '', period, refs: ['F1'] })) } : fakeAI(t, ...a);
-  await using({ ai }, async app => assert.deepEqual((await app.call('/api/documents', { consent: true, type: 'resume', student, facts: f, posting })).body.sentences.map(s => [s.period, s.status]), [['5개월', 'ok'], ['2025년 3월', 'bad'], ['', 'ok']]))();
+test('이력서: 같은 곳의 일은 묶고, 묶음의 제목과 기간도 근거와 맞아야 한다', async () => {
+  const f = [{ ...facts[0], ko: '카페에서 5개월 일했습니다.', quote: '카페 5개월' }];
+  const g = (title, period) => ({ title, period, refs: ['F1'], items: [{ ko: '카페 주문 담당', native: '', refs: ['F1'] }, { ko: '카페 손님 응대', native: '', refs: ['F1'] }] });
+  const ai = (t, ...a) => t === 'resume' ? { groups: [g('카페 일', '5개월'), g('카페 일', '2025년 3월'), g('카페 점장 근무', '')] } : fakeAI(t, ...a);
+  await using({ ai }, async app => {
+    const r = (await app.call('/api/documents', { consent: true, type: 'resume', student, facts: f, posting })).body;
+    assert.deepEqual(r.sentences.map(s => [s.section, s.period, s.status]), [['카페 일', '5개월', 'ok'], ['카페 일', '', 'ok'], ['카페 일', '', 'ok'], ['카페 일', '', 'ok'], ['경험 3', '', 'ok'], ['경험 3', '', 'ok']]);
+    assert.ok(!JSON.stringify(r).includes('2025'), '근거에 없는 기간은 어디에도 남지 않는다');
+    assert.deepEqual(r.profile.map(x => x.label), ['학력', '한국어', '언어'], '학력·한국어·언어 칸은 AI 없이 조건으로 만든다');
+  })();
 });
 test('화면을 보여 주고, 다른 파일은 주지 않는다', using({}, async app => {
   const get = p => fetch(app.base + p); const r = await get('/');

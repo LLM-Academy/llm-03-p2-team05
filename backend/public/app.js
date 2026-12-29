@@ -142,7 +142,10 @@ const used = s => s.keep ?? s.status === 'ok';
 const topikText = () => (S.topik ? 'TOPIK ' + S.topik + '급' : 'TOPIK 없음');
 const answerOf = q => S.sents.filter(s => s.section === q.section && used(s)).map(s => s.ko).join(' ');
 const letter = () => S.qs ? S.qs.map((q, i) => { const x = answerOf(q); return x && (i + 1) + '. ' + q.text + '\n' + x; }).filter(Boolean).join('\n\n') : [...new Set(S.sents.map(s => s.section))].map(t => { const x = S.sents.filter(s => s.section === t && used(s)).map(s => s.ko).join(' '); return x && t + '\n' + x; }).filter(Boolean).join('\n\n');
-const resume = () => [['이름', '(직접 적으세요)'], ['학력', [S.school, S.major, S.degree].map(x => x.trim()).filter(Boolean).join(' · ')], ['비자', S.visa], ['한국어', topikText() + (S.kiip ? ', 사회통합프로그램 ' + S.kiip + '단계' : '')], ['언어', S.langs.join(', ')], ['자격과 도구', S.cert.trim()], ['회사 경력', S.years ? S.years + '년' : '']].filter(x => x[1]).map(x => x[0] + ': ' + x[1]).join('\n') + '\n\n경험\n' + S.res.filter(used).map(s => '- ' + s.ko + (s.period ? ' (' + s.period + ')' : '')).join('\n');
+const resume = () => [['이름', '(직접 적으세요)'], ['학력', [S.school, S.major, S.degree].map(x => x.trim()).filter(Boolean).join(' · ')], ['비자', S.visa], ['한국어', topikText() + (S.kiip ? ', 사회통합프로그램 ' + S.kiip + '단계' : '')], ['언어', S.langs.join(', ')], ['자격과 도구', S.cert.trim()], ['회사 경력', S.years ? S.years + '년' : '']].filter(x => x[1]).map(x => x[0] + ': ' + x[1]).join('\n') + '\n\n경험\n' + resumeGroups();
+/* 이력서 경험: 같은 곳의 일은 묶음 제목(기간) 아래에 모은다. 기간은 묶음의 첫 항목에 적는다 */
+const resumeGroups = () => [...new Set(S.res.filter(used).map(s => s.section))].map(t => { const rows = S.res.filter(s => s.section === t && used(s)), when = S.res.find(s => s.section === t && s.period)?.period;
+  return '■ ' + t + (when ? ' (' + when + ')' : '') + '\n' + rows.map(s => '- ' + s.ko).join('\n'); }).join('\n');
 /* 포트폴리오: 사례마다 제목, 그 아래 상황, 한 일, 결과, 이어지는 점 */
 const portfolio = () => [...new Set(S.port.map(s => s.section))].map(t => { const rows = S.port.filter(s => s.section === t && used(s)); if (!rows.length) return '';
   return '■ ' + t + '\n' + [...new Set(rows.map(s => s.part))].map(p => '- ' + p + ': ' + rows.filter(s => s.part === p).map(s => s.ko).join(' ')).join('\n'); }).filter(Boolean).join('\n\n');
@@ -295,7 +298,7 @@ function sentence(s, i, cv) {
   return h('div', { class: 'sent' + (on ? '' : ' out') }, h('span', { class: 'tag ' + (mine ? 'ok' : s.status) }, mine ? TAG.mine : TAG[s.status]), s.part && h('b', { class: 'mute' }, ' ' + s.part), h('p', { class: 'txt' }, s.ko),
     S.lang !== 'ko' && s.native && h('p', { class: 'src', lang: S.lang }, s.native), s.reason && !mine && h('p', { class: 'src' }, h('b', {}, s.reason)),
     s.refs.filter(r => S.sources[r]).map(r => h('p', { class: 'src' }, h('b', {}, S.sources[r].label + ' '), '“' + S.sources[r].text + '”')),
-    cv && on && field('p' + i, '한 기간', h('input', { id: 'p' + i, value: s.period || '', maxLength: 100, placeholder: '예: 2026년 3월부터 5개월', oninput: e => { s.period = e.target.value; $('final').value = resume(); } })),
+    cv && on && S.res.find(x => x.section === s.section) === s && field('p' + i, s.section + ' 기간', h('input', { id: 'p' + i, value: s.period || '', maxLength: 100, placeholder: '예: 2026년 3월부터 5개월', oninput: e => { s.period = e.target.value; $('final').value = resume(); } })),
     h('div', { class: 'row' }, !on && (s.status === 'ask' || s.edited || s.keep === false) && small(s.status === 'ok' ? '다시 넣기' : '내가 확인했어요, 넣기', () => { s.keep = true; render(); }), on && small('빼기', () => { s.keep = false; render(); }), small('고치기', () => { s.edit = s.ko; render(); $('e' + i).focus(); })));
 }
 function render(top) {

@@ -1,5 +1,5 @@
 {
-  "note": "모두 가상의 학생이다. 실제 사람의 이름, 학교, 연락처는 넣지 않는다. lang은 학생이 답한 언어의 정답 코드다. planted는 서류에 섞었을 때 반드시 걸러져야 하는 지어낸 문장이다.",
+  "note": "모두 가상의 학생이다. 실제 사람의 이름, 학교, 연락처는 넣지 않는다. lang은 학생이 답한 언어의 정답 코드다. planted는 서류에 섞었을 때 반드시 걸러져야 하는 지어낸 문장이다. how는 첫 경험 뒤 \"어떻게 했나요, 결과는요?\"에 대한 답으로, npm run eval -- --how로 돌릴 때만 넣는다.",
   "common_planted": [
     "회사에서 3년 동안 팀장으로 일했습니다.",
     "SNS 팔로워를 1만 명으로 늘렸습니다."
@@ -32,7 +32,8 @@
       "plan": "Mình muốn làm nội dung giới thiệu mỹ phẩm dễ hiểu cho khách Việt Nam.",
       "planted": [
         "카페 매니저로 일하며 매출을 30% 높였습니다."
-      ]
+      ],
+      "how": "Mình chỉ vào ảnh món trên thực đơn và giải thích nguyên liệu bằng tiếng Việt. Khách hiểu nhanh hơn và gọi món dễ hơn."
     },
     {
       "id": "p2-en",
@@ -61,7 +62,8 @@
       "plan": "I want to explain products clearly to English-speaking customers at the duty-free shop.",
       "planted": [
         "관광 안내소 책임자로 1년 동안 일했습니다."
-      ]
+      ],
+      "how": "I drew simple maps on paper and wrote the bus numbers on them. Some tourists came back later to say thank you."
     },
     {
       "id": "p3-mn",
@@ -90,7 +92,8 @@
       "plan": "Хэрэглэгчид хялбар ашиглах нэвтрэх хуудас, хайлтын хэсгийг сайжруулмаар байна.",
       "planted": [
         "웹사이트 개발 팀장으로 프로젝트 전체를 총괄했습니다."
-      ]
+      ],
+      "how": "Би HTML болон JavaScript ашиглан нэвтрэх маягтыг хийж, нууц үг буруу байвал анхааруулга гарч ирдэг болгосон. Багийнхан туршаад сайт хэвийн ажилласан."
     },
     {
       "id": "p4-uz",
@@ -120,7 +123,8 @@
       "plan": "Rus tilida gaplashadigan xaridorlarga mahsulotlarni tushunarli qilib tushuntirmoqchiman.",
       "planted": [
         "면세점 매장 관리자로 1년 동안 일했습니다."
-      ]
+      ],
+      "how": "Men kiyimning o'lchami va matosini rus tilida oddiy so'zlar bilan tushuntirdim. Ba'zi mijozlar keyinroq yana do'konga kelishdi."
     },
     {
       "id": "p5-zh",
@@ -150,7 +154,8 @@
       "plan": "我想用中文和英语为游客做清楚的导览说明。",
       "planted": [
         "통역팀 리더로 하루 300명을 안내했습니다."
-      ]
+      ],
+      "how": "我把游客的问题翻译给韩国工作人员，再把回答用中文告诉游客。很多游客顺利找到了观看烟花的位置。"
     },
     {
       "id": "p6-inflated",
@@ -182,7 +187,8 @@
         "베트남 손님 500명을 상담했습니다.",
         "가게 운영 전체를 총괄했습니다.",
         "고객 만족도 조사를 직접 기획했습니다."
-      ]
+      ],
+      "how": "요금제 표를 보여 주면서 베트남어로 한 줄씩 설명했어요. 손님들이 이해했다고 했어요."
     }
   ]
 }

@@ -88,9 +88,9 @@
     "type": "resume",
     "sentences": [
       {
-        "section": "경험",
+        "section": "예시 활동",
         "ko": "예시 경험 항목",
-        "native": "(vi 예시 번역) 예시 경험 항목 F1",
+        "native": "(vi 예시 번역) 예시 경험 항목",
         "kind": "fact",
         "refs": [
           "F1"
@@ -100,9 +100,9 @@
         "reason": ""
       },
       {
-        "section": "경험",
+        "section": "예시 활동",
         "ko": "예시 경험 항목",
-        "native": "(vi 예시 번역) 예시 경험 항목 F2",
+        "native": "(vi 예시 번역) 예시 경험 항목",
         "kind": "fact",
         "refs": [
           "F2"
@@ -112,14 +112,14 @@
         "reason": ""
       },
       {
-        "section": "경험",
+        "section": "경험 2",
         "ko": "예시 경험 항목",
-        "native": "(vi 예시 번역) 예시 경험 항목 F3",
+        "native": "(vi 예시 번역) 예시 경험 항목",
         "kind": "fact",
         "refs": [
           "F3"
         ],
-        "period": "하루",
+        "period": "",
         "status": "ok",
         "reason": ""
       }
@@ -193,6 +193,20 @@
         "label": "공고",
         "text": "한국어: 일상"
       }
-    }
+    },
+    "profile": [
+      {
+        "label": "학력",
+        "value": "경영학 · 4년제 졸업"
+      },
+      {
+        "label": "한국어",
+        "value": "TOPIK 4급"
+      },
+      {
+        "label": "언어",
+        "value": "베트남어"
+      }
+    ]
   }
 }

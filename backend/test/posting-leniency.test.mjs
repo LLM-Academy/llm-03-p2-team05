@@ -86,7 +86,7 @@ test('학생의 국적과 사회통합프로그램 단계를 받고, 국적은 A
   try {
     const st = { ...students[0].student, nationality: '우즈베키스탄', kiip: 4 };
     assert.equal((await app.call('/api/jobs/recommend', { student: st })).status, 200);
-    const qa = [{ kind: 'basic', question: 'q', answer: 'Tôi làm thêm ở quán cà phê.' }];
+    const qa = [{ kind: 'basic', question: 'q', answer: 'Tôi làm thêm ở quán cà phê.' }, { kind: 'basic', question: 'q', answer: 'Tôi giải thích thực đơn.' }];
     assert.equal((await app.call('/api/interview/next', { consent: true, student: st, qa })).status, 200);
     assert.ok(sent.length >= 1); assert.ok(!sent.join().includes('우즈베키스탄'));
     for (const bad of [{ nationality: '없는나라' }, { kiip: 6 }, { kiip: '4' }]) assert.equal((await app.call('/api/jobs/recommend', { student: { ...st, ...bad } })).status, 400, JSON.stringify(bad));

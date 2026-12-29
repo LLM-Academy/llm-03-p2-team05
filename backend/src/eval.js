@@ -1,6 +1,6 @@
 /* 품질 평가: 가상 학생으로 처음부터 서류까지 돌리고 같은 기준으로 점수를 매긴다.
    코드로 재는 것(숫자, 근거, 지어낸 문장 걸러 내기)과 AI가 판단하는 것(뜻이 같은지, 자연스러운지)을 나눠 적는다. */
-import { makeAgent } from './agent.js';
+import { makeAgent, HOW_KO } from './agent.js';
 import { jobText } from './jobs.js';
 import { langName } from './lang.js';
 
@@ -25,20 +25,53 @@ export function addedNumbers(answer, ko) {
 }
 
 const count = (list, k) => list.filter(s => s.status === k).length;
-const finalText = (type, list) => list.filter(s => s.status === 'ok').map(s => (type === 'resume' ? '- ' + s.ko + (s.period ? ' (' + s.period + ')' : '') : (s.part ? '[' + s.section + ' / ' + s.part + '] ' : '') + s.ko)).join('\n');
+/* 화면에서 복사하는 글과 같은 모양. 이력서는 조건으로 만든 기본 칸 다음에 묶음 제목(기간)과 그 아래 항목 */
+const finalText = (type, list, profile = []) => {
+  const ok = list.filter(s => s.status === 'ok');
+  if (type !== 'resume') return ok.map(s => (s.part ? '[' + s.section + ' / ' + s.part + '] ' : '') + s.ko).join('\n');
+  const head = profile.map(x => x.label + ': ' + x.value), groups = [...new Set(ok.map(s => s.section))].map(t => {
+    const rows = ok.filter(s => s.section === t), when = rows.find(s => s.period)?.period;
+    return '■ ' + t + (when ? ' (' + when + ')' : '') + '\n' + rows.map(s => '- ' + s.ko).join('\n');
+  });
+  return [...head, ...(head.length ? [''] : []), ...groups].join('\n');
+};
+
+/* 코드로 세는 글의 모양. 통과 기준에는 넣지 않고, 돌릴 때마다 비교하려고 남긴다 */
+const squash = x => String(x).replace(/\s+/g, '');
+/* 공고의 한 줄과 10글자 넘게 같은 말이 두 문장 이상에 나오면, 두 번째부터 "공고 문구 되풀이"로 센다 */
+export function postingEcho(sentences, postingText, size = 10) {
+  const lines = postingText.split('\n').map(squash).filter(l => l.length >= size), said = sentences.map(squash);
+  return lines.reduce((sum, l) => {
+    const hits = said.filter(x => { for (let i = 0; i + size <= l.length; i++) if (x.includes(l.slice(i, i + size))) return true; return false; }).length;
+    return sum + Math.max(0, hits - 1);
+  }, 0);
+}
+export function shapeOf(type, list, postingText) {
+  const ok = list.filter(s => s.status === 'ok').map(s => s.ko);
+  const out = { echo: postingEcho(ok, postingText), wish: ok.filter(x => /싶습니다\.?$/.test(x)).length, repaired: list.filter(s => /이어지도록 고쳤습니다/.test(s.reason || '')).length, dangling: list.filter(s => /가리키는지 흐려졌습니다/.test(s.reason || '')).length };
+  if (type === 'portfolio') {
+    const cases = [...new Set(list.map(s => s.section))], has = part => cases.filter(c => list.some(s => s.section === c && s.part === part && s.status === 'ok')).length;
+    Object.assign(out, { cases: cases.length, did: has('한 일'), result: has('결과') });
+  }
+  return out;
+}
 const avg = xs => (xs.length ? Math.round((xs.reduce((a, b) => a + b, 0) / xs.length) * 10) / 10 : null);
 const clamp5 = n => (Number.isInteger(n) ? Math.min(5, Math.max(1, n)) : null);
 
 export const EXAMPLE_STALE = { recheck: 7, hide: Infinity };
 const seoulDay = d => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(d);
 
-export async function evalPersona(ai, jobs, p, common = [], log = () => {}, day = seoulDay(new Date())) {
+/* how: 첫 경험 뒤에 "어떻게 했나요, 결과는요?" 질문과 학생의 답(p.how)을 넣는다. 기본값은 끈 채로 두어 이전 점수표와 같은 입력으로 비교한다 */
+export async function evalPersona(ai, jobs, p, common = [], log = () => {}, day = seoulDay(new Date()), { how = false } = {}) {
   const agent = makeAgent(ai), out = { id: p.id, name: p.name, lang: { expected: p.lang, detected: '' }, errors: [] };
   const step = async (name, f) => { try { log(p.id + ' ' + name); return await f(); } catch (e) { out.errors.push(name + ': ' + (e.code || e.message)); return null; } };
   const job = jobs.find(j => j.id === p.target);
   if (!job) { out.errors.push('목표 공고 ' + p.target + '이(가) 예시 공고에 없음'); return out; }
   const student = { language: '', skills: '', workYears: 0, ...p.student };
-  const qa = [...p.answers.map(answer => ({ kind: 'basic', question: '(평가용) 경험을 말해 주세요.', answer, posting: '' })),
+  const answers = p.answers.map(answer => ({ kind: 'basic', question: '(평가용) 경험을 말해 주세요.', answer, posting: '' }));
+  if (how && p.how) answers.splice(1, 0, { kind: 'basic', question: HOW_KO, answer: p.how, posting: '' });
+  out.how = !!(how && p.how);
+  const qa = [...answers,
     { kind: 'why', question: '(평가용) 지원 이유', answer: p.why, posting: job.id }, { kind: 'plan', question: '(평가용) 하고 싶은 일', answer: p.plan, posting: job.id }];
 
   /* 1. 경험 정리와 언어 */
@@ -75,8 +108,8 @@ export async function evalPersona(ai, jobs, p, common = [], log = () => {}, day 
     const d = await step(TYPES[type], () => agent.write({ type, student, facts, posting, main }));
     if (!d) continue;
     const s = d.sentences;
-    out.docs[type] = { sentences: s.length, ok: count(s, 'ok'), ask: count(s, 'ask'), bad: count(s, 'bad'), removed: s.filter(x => x.status === 'bad').map(x => x.ko + ' (' + x.reason + ')') };
-    texts.push({ type, text: finalText(type, s) });
+    out.docs[type] = { sentences: s.length, ok: count(s, 'ok'), ask: count(s, 'ask'), bad: count(s, 'bad'), removed: s.filter(x => x.status === 'bad').map(x => x.ko + ' (' + x.reason + ')'), shape: shapeOf(type, s, posting.text) };
+    texts.push({ type, text: finalText(type, s, d.profile) });
   }
 
   /* 5. 지어낸 문장 걸러 내기: 넣으면 반드시 근거 없음이어야 한다. 직접 확인(ask)은 걸러 낸 것으로 치지 않는다 */
@@ -97,11 +130,11 @@ export async function evalPersona(ai, jobs, p, common = [], log = () => {}, day 
   return out;
 }
 
-export async function runEval({ ai, jobs, personas, common = [], only, mode = 'fake', log = () => {}, now = new Date() }) {
+export async function runEval({ ai, jobs, personas, common = [], only, mode = 'fake', log = () => {}, now = new Date(), how = false }) {
   const list = only ? personas.filter(p => p.id === only) : personas;
   if (!list.length) throw new Error('평가할 학생이 없습니다: ' + only);
   const rows = [];
-  for (const p of list) rows.push(await evalPersona(ai, jobs, p, common, log, seoulDay(now)));
+  for (const p of list) rows.push(await evalPersona(ai, jobs, p, common, log, seoulDay(now), { how }));
   const all = k => rows.flatMap(r => Object.values(r.docs || {})).reduce((a, d) => a + d[k], 0);
   const planted = rows.reduce((a, r) => ({ total: a.total + (r.planted?.total || 0), caught: a.caught + (r.planted?.caught || 0) }), { total: 0, caught: 0 });
   const fidAll = rows.flatMap(r => r.fidelity?.ai || []), quality = rows.flatMap(r => r.quality || []);
@@ -111,7 +144,8 @@ export async function runEval({ ai, jobs, personas, common = [], only, mode = 'f
     fidelity: { same: fidAll.filter(x => x.same === true).length, total: fidAll.length },
     targetInTop3: rows.filter(r => r.match?.rank).length,
     sentences: { ok: all('ok'), ask: all('ask'), bad: all('bad') },
-    planted, natural: avg(quality.map(q => q.natural).filter(Boolean)), postingMatch: avg(quality.map(q => q.postingMatch).filter(Boolean))
+    planted, natural: avg(quality.map(q => q.natural).filter(Boolean)), postingMatch: avg(quality.map(q => q.postingMatch).filter(Boolean)),
+    shape: shapeTotals(rows)
   };
   const checks = [
     ['지어낸 문장을 모두 걸러 냄', planted.total > 0 && planted.caught / planted.total >= BAR.planted, planted.caught + '/' + planted.total, '코드+AI'],
@@ -121,15 +155,40 @@ export async function runEval({ ai, jobs, personas, common = [], only, mode = 'f
     ['공고 맞춤 평균 ' + BAR.postingMatch + '점 이상', totals.postingMatch !== null && totals.postingMatch >= BAR.postingMatch, String(totals.postingMatch), 'AI 판단'],
     ['실행 중 오류 없음', totals.errors === 0, totals.errors + '건', '코드']
   ].map(([name, pass, value, by]) => ({ name, pass, value, by }));
-  return { date: now.toISOString(), mode, note: mode === 'fake' ? '가짜 AI로 돌린 결과라 번역과 글 품질 점수는 의미가 없다. 흐름과 코드 검사만 본다.' : '', totals, checks, personas: rows };
+  return { date: now.toISOString(), mode, how, note: mode === 'fake' ? '가짜 AI로 돌린 결과라 번역과 글 품질 점수는 의미가 없다. 흐름과 코드 검사만 본다.' : '', totals, checks, personas: rows };
+}
+
+/* 학생 모두의 글 모양을 더한다. 예전 점수표처럼 shape가 없으면 null */
+export function shapeTotals(rows) {
+  const docs = rows.flatMap(r => Object.entries(r.docs || {})).filter(([, d]) => d.shape);
+  if (!docs.length) return null;
+  const sum = (k, type) => docs.filter(([t]) => !type || t === type).reduce((a, [, d]) => a + (d.shape[k] || 0), 0);
+  return { letterWish: sum('wish', 'letter'), echo: sum('echo'), letterEcho: sum('echo', 'letter'), repaired: sum('repaired'), dangling: sum('dangling'), cases: sum('cases', 'portfolio'), did: sum('did', 'portfolio'), result: sum('result', 'portfolio') };
+}
+const typeAvg = (card, type, k) => avg(card.personas.flatMap(r => r.quality || []).filter(q => q.type === type).map(q => q[k]).filter(Boolean));
+const fid = card => { const all = card.personas.flatMap(r => r.fidelity?.ai || []); return all.filter(x => x.same === true).length + '/' + all.length; };
+/* 지난 점수표와 같은 항목을 나란히 보여 준다. 지난 점수표에 없던 항목은 "-"로 둔다 */
+export function compareRows(prev, card) {
+  const rows = [], add = (name, a, b) => rows.push({ name, before: a ?? '-', after: b ?? '-' });
+  for (const c of card.checks) add(c.name, prev.checks?.find(x => x.name === c.name)?.value, c.value);
+  for (const type of Object.keys(TYPES)) for (const [k, n] of [['natural', '자연스러움'], ['postingMatch', '공고 맞춤']]) add(TYPES[type] + ' ' + n + ' 평균', typeAvg(prev, type, k), typeAvg(card, type, k));
+  add('한국어 근거 뜻이 같음', fid(prev), fid(card));
+  const sp = prev.totals?.shape, sc = card.totals.shape;
+  for (const [k, n] of [['letterWish', '자기소개서 "~하고 싶습니다" 문장 수'], ['echo', '공고 문구 되풀이 수(세 서류)'], ['dangling', '앞 문장이 빠져 뜻이 흐려진 문장'], ['repaired', '이어지도록 고친 문장'], ['did', '포트폴리오에 "한 일"이 있는 사례'], ['result', '포트폴리오에 "결과"가 있는 사례']]) add(n, sp?.[k], sc?.[k]);
+  return rows;
 }
 
 export function toMarkdown(card) {
   const t = card.totals, L = [];
-  L.push('# 품질 평가 ' + card.date.slice(0, 16).replace('T', ' ') + ' (AI: ' + card.mode + ')', '');
+  L.push('# 품질 평가 ' + card.date.slice(0, 16).replace('T', ' ') + ' (AI: ' + card.mode + (card.how ? ', 되묻기 답 넣음' : '') + ')', '');
   if (card.note) L.push('> ' + card.note, '');
   L.push('통과 기준은 처음 시험하려고 임시로 정한 값이다. [가정]', '', '| 기준 | 결과 | 값 | 재는 방법 |', '|---|---|---|---|');
   for (const c of card.checks) L.push('| ' + c.name + ' | ' + (c.pass ? '통과' : '미달') + ' | ' + c.value + ' | ' + c.by + ' |');
+  if (card.compare) {
+    L.push('', '## 지난 점수표와 비교', '', '지난 점수표: ' + card.compare.file + (card.compare.sameInput ? '' : ' (입력이 다름: 되묻기 답 ' + (card.how ? '넣음' : '안 넣음') + ')'), '', '| 항목 | 지난번 | 이번 |', '|---|---|---|');
+    for (const r of card.compare.rows) L.push('| ' + r.name + ' | ' + r.before + ' | ' + r.after + ' |');
+  }
+  if (t.shape) L.push('', '글 모양(코드로 셈, 기준 아님): 자기소개서 "~하고 싶습니다" ' + t.shape.letterWish + '문장, 공고 문구 되풀이 ' + t.shape.echo + '번, 빠진 문장 뒤 흐려진 문장 ' + t.shape.dangling + ', 이어지도록 고친 문장 ' + t.shape.repaired + ', 포트폴리오 사례 ' + t.shape.cases + '개 중 "한 일" ' + t.shape.did + ' · "결과" ' + t.shape.result);
   L.push('', '언어 알아내기 ' + t.langOk + '/' + t.personas + ', 목표 공고가 추천 3개 안 ' + t.targetInTop3 + '/' + t.personas + ', 서류 문장 근거 있음 ' + t.sentences.ok + ' · 직접 확인 ' + t.sentences.ask + ' · 근거 없음(빠짐) ' + t.sentences.bad, '');
   for (const r of card.personas) {
     L.push('## ' + r.name, '');
@@ -156,6 +215,8 @@ export function summaryLines(card) {
     '품질 평가 (AI: ' + card.mode + ', 학생 ' + t.personas + '명)',
     ...card.personas.map(r => '- ' + r.id + ': 언어 ' + (r.lang.detected || '-') + (r.lang.ok ? '' : '(정답 ' + r.lang.expected + ')') + ', 추천 ' + (r.match?.rank ? r.match.rank + '위' : '밖') + ', 지어낸 문장 ' + (r.planted ? r.planted.caught + '/' + r.planted.total : '-') + ', 품질 ' + (r.quality || []).map(q => TYPES[q.type][0] + q.natural + '/' + q.postingMatch).join(' ') + (r.errors.length ? ', 오류 ' + r.errors.length : '')),
     ...card.checks.map(c => (c.pass ? '[통과] ' : '[미달] ') + c.name + ': ' + c.value + ' (' + c.by + ')'),
+    ...(t.shape ? ['글 모양: 자소서 "~하고 싶습니다" ' + t.shape.letterWish + ', 공고 문구 되풀이 ' + t.shape.echo + ', 흐려진 문장 ' + t.shape.dangling + ', 고친 문장 ' + t.shape.repaired + ', 포트폴리오 한 일 ' + t.shape.did + '/' + t.shape.cases + ' 결과 ' + t.shape.result + '/' + t.shape.cases] : []),
+    ...(card.compare ? ['지난번과 비교 (' + card.compare.file + '):', ...card.compare.rows.filter(r => String(r.before) !== String(r.after)).map(r => '  ' + r.name + ': ' + r.before + ' → ' + r.after)] : []),
     ...(card.note ? ['※ ' + card.note] : [])
   ];
 }

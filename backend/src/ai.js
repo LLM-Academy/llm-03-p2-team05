@@ -38,17 +38,19 @@ export async function fakeAI(task, { input }) {
   if (task === 'link') return { results: input.jobs.map((j, i) => ({ id: j.id, ko: i ? '' : '말한 경험이 이 직무와 이어집니다.', native: i ? '' : (other ? '(' + lang + ' 예시 번역) ' : '') + '말한 경험이 이 직무와 이어집니다.', refs: i ? [] : [input.facts[0].id] })) };
   if (task === 'verify') return { results: input.sentences.map(s => { const ok = !/총괄|대표|수상/.test(s.ko); return { i: s.i, ok, opinion: false, problem: ok ? '' : '근거보다 역할을 크게 말함' }; }) };
   if (task === 'fidelity') return { results: input.facts.map((x, i) => ({ i, back: x.native || x.quote, same: true, problem: '' })) };
+  /* 빠진 문장 뒤의 "이 경험을"을 근거에 있는 말로 바꾼 것처럼 돌려준다 */
+  if (task === 'repair') return { results: input.idx.map(i => { const x = input.sentences[i]; return { i, drop: false, ko: x.ko.replace(/^이 경험을/, '맡은 일을 끝까지 한 경험을'), native: x.native, refs: x.refs }; }) };
   if (task === 'quality') return { docs: input.docs.map(d => ({ type: d.type, natural: 3, posting_match: 3, awkward: [], comment: '가짜 AI 점수라 의미 없음' })) };
   const f = input.facts.map(x => x.id), p = Object.keys(input.src).filter(k => k[0] === 'P');
   if (task === 'fit') return { needs: [['have', '맡은 업무', p[1] || p[0]], ['near', '고객 의견 정리', p[1] || p[0]], ['none', '사무 프로그램 쓰기', p[0]]].map(([level, need, source], i) => ({ need, need_native: ko(need).native, source, level, refs: level === 'none' ? [] : [f[i] || f[0]], ...(level === 'none' ? { ko: '', native: '' } : ko('말한 경험이 이 일과 이어집니다.')) })), main: [f[0]] };
   if (task === 'answers') return { answers: input.questions.map((q, i) => ({ n: i + 1, sentences: i === 1 ? [] : [{ ...ko('이 일을 하고 싶어 지원했습니다.'), kind: 'fact', refs: [f.at(-1), p[0]] }, { ...ko('경험에서 맡은 일을 끝까지 했습니다.'), kind: 'fact', refs: [f[0]] }], ...(i === 1 ? { ask: '다른 사람과 의견이 달랐던 때가 있나요?', ask_native: ko('다른 사람과 의견이 달랐던 때가 있나요?').native } : { ask: '', ask_native: '' }) })) };
-  if (task === 'resume') return { items: f.slice(0, 3).map(id => ({ ...ko('예시 경험 항목 ' + id), period: id === 'F3' ? '하루' : '', refs: [id] })).map(x => ({ ...x, ko: x.ko.replace(/ F\d+$/, '') })) };
+  if (task === 'resume') return { groups: [{ title: '예시 활동', period: '', refs: [f[0]], items: f.slice(0, 2).map(id => ({ ...ko('예시 경험 항목'), refs: [id] })) }, ...(f[2] ? [{ title: '예시 활동 2', period: f[2] === 'F3' ? '하루' : '', refs: [f[2]], items: [{ ...ko('예시 경험 항목'), refs: [f[2]] }] }] : [])] };
   if (task === 'portfolio') return { cases: f.filter(id => !(input.facts.find(x => x.id === id)?.posting)).slice(0, 2).map((id, i) => ({ title: '예시 경험 ' + (i + 1), sentences: [
     { part: '상황', ...ko('예시 상황을 적은 문장입니다.'), kind: 'fact', refs: [id] }, { part: '한 일', ...ko('맡은 일을 끝까지 했습니다.'), kind: 'fact', refs: [id] },
     ...(i ? [] : [{ part: '결과', ...ko('팀장으로 프로젝트를 이끌었습니다.'), kind: 'fact', refs: [id] }]), { part: '이어지는 점', ...ko('이 경험을 공고의 업무에 살리고 싶습니다.'), kind: 'wish', refs: [id, p[0]] }] })) };
   if (task === 'letter') return { sections: [
     { title: '지원 동기', sentences: [{ ...ko('이 일을 하고 싶어 지원했습니다.'), kind: 'fact', refs: [f.at(-1), p[0]] }, { ...ko('공고에 적힌 업무를 배우고 싶습니다.'), kind: 'wish', refs: [p[1] || p[0]] }] },
-    { title: '관련 경험', sentences: [{ ...ko('경험에서 맡은 일을 끝까지 했습니다.'), kind: 'fact', refs: [f[0]] }, { ...ko('행사 전체를 총괄했습니다.'), kind: 'fact', refs: [f[0]] }, { ...ko('매출을 30% 높였습니다.'), kind: 'fact', refs: [f[0]] }] },
+    { title: '관련 경험', sentences: [{ ...ko('경험에서 맡은 일을 끝까지 했습니다.'), kind: 'fact', refs: [f[0]] }, { ...ko('행사 전체를 총괄했습니다.'), kind: 'fact', refs: [f[0]] }, { ...ko('매출을 30% 높였습니다.'), kind: 'fact', refs: [f[0]] }, { ...ko('이 경험을 공고의 업무에 살리고 싶습니다.'), kind: 'wish', refs: [f[0], p[0]] }] },
     { title: '입사 후 할 일', sentences: [{ ...ko('제 경험을 살려 고객에게 쉽게 설명하겠습니다.'), kind: 'wish', refs: [f[0], p[0]] }] }
   ] };
   throw new AIError('ai_failed', '모르는 작업 ' + task);
