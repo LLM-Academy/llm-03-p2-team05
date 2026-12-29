@@ -53,6 +53,7 @@ node --env-file=.env scripts/fetch-jobs.mjs
 | `src/server.js` | 설정을 읽고 서버를 켠다 |
 | `src/app.js` | 주소, 보낸 값 검사, 동의 확인, 오류 |
 | `src/agent.js` | 질문, 경험 정리, 서류, 근거 확인에 쓰는 AI 지시문과 순서 |
+| `src/docSchema.js` | 서류 통합 스키마(공통 뼈대 + 8개 직무 프리셋·`general`), 검사와 기존 응답 변환. `GET /api/doc-schema`로 화면에 프리셋을 준다. 설명은 [서류 통합 스키마](../docs/서류-통합-스키마.md) |
 | `src/jobs.js` | 공고 표 읽기와 추천 규칙 (AI를 쓰지 않는다) |
 | `src/companyVerify.js` | 국세청 사업자 상태·국민연금 가입 사업장 확인. 키가 없거나 실패하면 '확인 불가'로 돌려준다 |
 | `src/visaSignal.js` | 공고 글의 비자 신호등(결격 제외·확인 필요·비자 명시) 규칙 (AI를 쓰지 않는다) |
