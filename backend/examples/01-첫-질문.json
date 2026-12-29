@@ -25,9 +25,10 @@
     "question": {
       "kind": "basic",
       "text": "Hãy kể về một trải nghiệm bạn nhớ nhất ở trường, khi làm thêm hoặc trong câu lạc bộ. Lúc đó bạn đã làm gì?",
-      "ko": "학교, 아르바이트, 동아리에서 가장 기억에 남는 경험을 말해 주세요. 그때 무엇을 했나요?",
+      "ko": "학교, 아르바이트, 동아리에서 가장 기억에 남는 경험을 말해 주세요. 그때 무엇을 했나요? 어떤 언어로 답해도 됩니다.",
       "about": "",
-      "posting": ""
+      "posting": "",
+      "lang": "vi"
     }
   }
 }

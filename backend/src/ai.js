@@ -1,3 +1,5 @@
+import { guessLang, validLang } from './lang.js';
+
 /* AI를 부르는 곳은 이 파일뿐이다. ai(task, { system, user, schema, input }, signal) → 형식에 맞는 객체 */
 export class AIError extends Error { constructor(code, detail) { super(detail || code); this.code = code; } }
 
@@ -20,13 +22,20 @@ export function claudeAI(client, { model = 'claude-opus-5-6', log = console.log 
 }
 
 /* 가짜 AI: 키 없이 화면을 만들 때 쓴다. 근거 없음과 직접 확인 상태도 볼 수 있게 일부러 섞는다 */
+/* 가짜 AI의 언어: 화면이 알려 준 값, 없으면 답변의 글자로 어림한다. 정해진 질문은 한국어, 베트남어, 영어만 있고 나머지는 영어로 묻는다 */
+const FAKE_Q = { ko: '그때 어떤 일을 맡았나요?', vi: 'Lúc đó bạn phụ trách việc gì?', en: 'What was your role at that time?' };
+const FAKE_P = { ko: '다른 사람의 질문에 답해 준 경험이 있나요? 없으면 없다고 해도 됩니다.', vi: 'Bạn đã từng giúp ai giải đáp thắc mắc chưa? Nếu chưa có, bạn cứ nói là chưa có.', en: 'Have you ever answered other people\'s questions? If not, just say so.' };
 export async function fakeAI(task, { input }) {
-  const vi = input.student?.language === 'vi', ko = s => ({ ko: s, native: vi ? '(bản dịch mẫu) ' + s : s });
+  const said = [...(input.qa || []).map(x => x.answer), ...(input.facts || []).map(f => f.quote || '')].join(' ');
+  const lang = validLang(input.student?.language) || guessLang(said), other = lang && lang !== 'ko';
+  const ko = s => ({ ko: s, native: other ? '(' + lang + ' 예시 번역) ' + s : s }), pick = t => t[lang] || t.en;
   const first = s => s.split(/(?<=[.!?])\s/)[0];
-  if (task === 'question') return input.qa.length > 2 ? { done: true, question: '', question_ko: '' } : { done: false, question: vi ? 'Lúc đó bạn phụ trách việc gì?' : '그때 어떤 일을 맡았나요?', question_ko: '그때 어떤 일을 맡았나요?' };
-  if (task === 'posting') return { done: false, about: '고객 문의 정리', question: vi ? 'Bạn đã từng giúp ai giải đáp thắc mắc chưa? Nếu chưa có, bạn cứ nói là chưa có.' : '다른 사람의 질문에 답해 준 경험이 있나요? 없으면 없다고 해도 됩니다.', question_ko: '다른 사람의 질문에 답해 준 경험이 있나요? 없으면 없다고 해도 됩니다.' };
-  if (task === 'facts') return { facts: input.qa.map((x, i) => ({ native: first(x.answer), ko: vi ? '(예시 번역) 답변 ' + (i + 1) + '의 내용을 했습니다.' : first(x.answer), answer: i + 1, quote: first(x.answer) })) };
-  if (task === 'link') return { results: input.jobs.map((j, i) => ({ id: j.id, ko: i ? '' : '말한 경험이 이 직무와 이어집니다.', native: i ? '' : '(mẫu) Trải nghiệm này liên quan đến công việc.', refs: i ? [] : [input.facts[0].id] })) };
+  if (task === 'question') return input.qa.length > 2 ? { done: true, lang, question: '', question_ko: '' } : { done: false, lang, question: pick(FAKE_Q), question_ko: FAKE_Q.ko };
+  if (task === 'posting') return { done: false, about: '고객 문의 정리', question: pick(FAKE_P), question_ko: FAKE_P.ko };
+  if (task === 'translate') return { text: '(' + input.lang + ' 예시 번역) ' + input.text };
+  /* 한국어가 아닌 답변은 실제 번역 대신 원문 앞에 표시만 붙인다. 숫자와 단위는 그대로 남는다 */
+  if (task === 'facts') return { lang, facts: input.qa.map((x, i) => ({ native: first(x.answer), ko: guessLang(x.answer) === 'ko' ? first(x.answer) : '(예시 번역) ' + first(x.answer), answer: i + 1, quote: first(x.answer) })) };
+  if (task === 'link') return { results: input.jobs.map((j, i) => ({ id: j.id, ko: i ? '' : '말한 경험이 이 직무와 이어집니다.', native: i ? '' : (other ? '(' + lang + ' 예시 번역) ' : '') + '말한 경험이 이 직무와 이어집니다.', refs: i ? [] : [input.facts[0].id] })) };
   if (task === 'verify') return { results: input.sentences.map(s => { const ok = !/총괄|대표|수상/.test(s.ko); return { i: s.i, ok, opinion: false, problem: ok ? '' : '근거보다 역할을 크게 말함' }; }) };
   const f = input.facts.map(x => x.id), p = Object.keys(input.src).filter(k => k[0] === 'P');
   if (task === 'fit') return { needs: [['have', '맡은 업무', p[1] || p[0]], ['near', '고객 의견 정리', p[1] || p[0]], ['none', '사무 프로그램 쓰기', p[0]]].map(([level, need, source], i) => ({ need, need_native: ko(need).native, source, level, refs: level === 'none' ? [] : [f[i] || f[0]], ...(level === 'none' ? { ko: '', native: '' } : ko('말한 경험이 이 일과 이어집니다.')) })), main: [f[0]] };

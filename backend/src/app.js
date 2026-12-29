@@ -5,6 +5,7 @@ import * as options from './options.js';
 import { makeAgent } from './agent.js';
 import { AIError } from './ai.js';
 import { privateInfo, mask } from './evidence.js';
+import { validLang } from './lang.js';
 import { needCheck, jobText, postingWarnings } from './jobs.js';
 
 class HttpError extends Error { constructor(status, code, message) { super(message); this.status = status; this.code = code; } }
@@ -25,6 +26,7 @@ function array(v, name, max) { if (!Array.isArray(v) || v.length > max) throw ba
 function noPrivate(v) { const p = privateInfo(v); if (p) throw new HttpError(422, 'private_info', p + '로 보이는 내용이 있습니다. 지우고 다시 보내 주세요.'); return v; }
 const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 
+function readLang(v) { const x = str(v, 'student.language', 20); if (x && !validLang(x)) throw bad('student.language는 vi, en 같은 언어 코드여야 합니다. 모르면 비워 두세요.'); return validLang(x); }
 /* 여기 없는 항목(학교, 이름 등)은 보내도 버린다. AI로 가지 않는다 */
 function readStudent(v) {
   v = obj(v);
@@ -33,7 +35,8 @@ function readStudent(v) {
   const workYears = v.workYears ?? 0;
   if (!Number.isInteger(workYears) || workYears < 0 || workYears > 50) throw bad('workYears는 회사에서 일한 햇수(0부터 50까지의 숫자)여야 합니다.');
   const student = {
-    language: pick(v.language, Object.keys(options.LANGUAGE), 'student.language'), visa: pick(v.visa, options.VISAS, 'student.visa'),
+    /* 언어는 고르지 않는다. 화면이 답변에서 알아낸 코드(vi, en 등)를 보내고, 없으면 빈 값이다 */
+    language: readLang(v.language), visa: pick(v.visa, options.VISAS, 'student.visa'),
     degree: pick(v.degree, options.DEGREES, 'student.degree'), topik, workYears, major: noPrivate(str(v.major, 'student.major', 50)), skills: noPrivate(str(v.skills, 'student.skills', 200)),
     languages: array(v.languages ?? [], 'student.languages', 10).map(x => pick(x, options.LANGUAGES, 'student.languages')),
     wantedJobs: array(v.wantedJobs, 'student.wantedJobs', 10).map(x => pick(x, options.CATEGORIES, 'student.wantedJobs'))
@@ -106,7 +109,7 @@ export function createApp({ ai, jobs: source, mode = 'fake', origins = [], log =
   const consent = b => { if (b.consent !== true) throw new HttpError(403, 'no_consent', 'AI로 보내는 데 먼저 동의해야 합니다.'); };
   const GET = {
     '/api/health': () => { const all = jobs(); return { ok: true, ai: mode, jobs: all.length, recheck: needCheck(all, day, stale) }; },
-    '/api/options': () => ({ languages: options.LANGUAGE, visas: options.VISAS, degrees: options.DEGREES, spokenLanguages: options.LANGUAGES, categories: options.CATEGORIES })
+    '/api/options': () => ({ visas: options.VISAS, degrees: options.DEGREES, spokenLanguages: options.LANGUAGES, categories: options.CATEGORIES })
   };
   const POST = {
     '/api/interview/next': (b, sig) => { const x = { student: readStudent(b.student), qa: readQa(b.qa), posting: readPosting(b.posting, jobs()) }; consent(b); return agent.nextQuestion(x, sig); },

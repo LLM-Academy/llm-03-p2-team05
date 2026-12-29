@@ -69,7 +69,7 @@ test('실제 AI 연결: 형식을 보내고, 답이 끝나지 않았으면 쓰�
   await assert.rejects(reply(Object.assign(new Error('x'), { status: 429 })), { code: 'ai_busy' });
 });
 test('지원 이유는 그 공고의 서류에만 쓴다', async () => {
-  const sent = [], mine = { ...facts[0], id: 'F2', quote: '화장품이좋아서', posting: 'ex01' };
+  const sent = [], mine = { ...facts[0], id: 'F2', ko: '화장품이좋아서 지원하고 싶습니다.', quote: '화장품이좋아서', posting: 'ex01' };
   await using({ ai: (t, x, s) => { sent.push([t, x.user]); return fakeAI(t, x, s); } }, async app => {
     const f = (await app.call('/api/facts', { consent: true, student, qa: [...qa, { kind: 'why', question: 'q', answer: '좋아요.', posting: 'ex01' }] })).body.facts;
     assert.deepEqual(f.map(x => x.posting), ['', 'ex01']); sent.length = 0;

@@ -1,6 +1,17 @@
 /* 근거 검사: AI 없이 코드로 확인하는 부분 */
 export const norm = s => String(s).normalize('NFC').toLowerCase().replace(/[\s"'“”‘’.,!?…]/g, '');
-const nums = s => (String(s).match(/\d+(?:[.,]\d+)*/g) || []).map(n => n.replace(/,/g, ''));
+/* 숫자는 단위와 함께 본다. "2년"은 근거에 "2년"이 있어야 하고, 다른 곳의 숫자 2로는 통과하지 않는다 */
+const UNITS = ['개월', '인분', '시간', '퍼센트', '만원', '천원', '학년', '%', '년', '월', '달', '주', '일', '분', '명', '개', '회', '번', '원', '달러', '급', '위', '건', '곳', '배', '살', '세', '권', '점', '장', '쪽', '시'];
+const SAME = { 달: '개월', 퍼센트: '%', 번: '회', 세: '살' };
+export function quantities(s) {
+  return [...String(s).matchAll(/(\d+(?:[.,]\d+)*)\s*([^\s\d.,!?)"'“”]*)/g)].map(m => {
+    const unit = UNITS.find(u => m[2].startsWith(u)) || '';
+    return { n: m[1].replace(/,/g, ''), unit: SAME[unit] || unit, text: m[1] + unit };
+  });
+}
+/* 근거에 없으면 바로 지어낸 것으로 보는 직함과 역할 */
+const TITLES = /팀장|부장|과장|차장|실장|사장|점장|회장|대표(?!적)|총괄|리더(?!십)|매니저|책임자|관리자|주임|대리/g;
+export const titles = s => [...new Set(String(s).replace(/\s/g, '').match(TITLES) || [])];
 export const quoteFound = (quote, answer) => { const q = norm(quote); return q.length > 1 && norm(answer).includes(q); };
 
 export function privateInfo(s) {
@@ -16,7 +27,8 @@ export function buildSources(student, facts = [], posting = '') {
   const m = {};
   [['전공', student.major], ['학위', student.degree], ['한국어', student.topik ? 'TOPIK ' + student.topik + '급' : ''], ['할 수 있는 언어', student.languages.join(', ')], ['자격과 도구', student.skills], ['회사 경력', student.workYears ? student.workYears + '년' : '']]
     .forEach(([k, v], i) => { if (v) m['S' + (i + 1)] = { label: '내 조건', text: k + ': ' + v }; });
-  for (const f of facts) m[f.id] = { label: '내 답변 ' + f.answer, text: f.quote, all: f.quote + ' ' + f.ko + ' ' + f.native };
+  /* 경험의 근거는 학생이 확인한(고칠 수도 있는) 한국어 문장이다. 원래 답변(quote)은 보여 주기만 한다 */
+  for (const f of facts) m[f.id] = { label: '내 답변 ' + f.answer, text: f.quote, all: f.ko };
   posting.split('\n').map(x => x.trim()).filter(Boolean).forEach((x, i) => { m['P' + (i + 1)] = { label: '공고', text: x }; });
   return m;
 }
@@ -26,9 +38,13 @@ export function checkSentence(s, src) {
   const refs = s.refs.filter(r => Object.hasOwn(src, r));
   if (!refs.length) return { status: 'bad', reason: '연결된 근거가 없습니다.' };
   if (refs.length < s.refs.length) return { status: 'bad', reason: '확인하지 않은 내용을 근거로 썼습니다.' };
-  const mine = refs.some(r => r[0] !== 'P'), have = new Set(refs.flatMap(r => nums(src[r].all || src[r].text)));
-  const missing = nums(s.ko).filter(n => !have.has(n));
-  if (missing.length) return { status: 'bad', reason: '근거에 없는 숫자가 있습니다: ' + missing.join(', ') };
+  const mine = refs.some(r => r[0] !== 'P'), evidence = r => src[r].all || src[r].text, have = refs.flatMap(r => quantities(evidence(r)));
+  const missing = quantities(s.ko).filter(q => !have.some(h => h.n === q.n && (!q.unit || h.unit === q.unit))).map(q => q.text);
+  if (missing.length) return { status: 'bad', reason: '근거에 없는 숫자가 있습니다: ' + [...new Set(missing)].join(', ') };
+  if (s.kind !== 'wish') {
+    const said = refs.filter(r => r[0] !== 'P').map(evidence).join(' ').replace(/\s/g, ''), made = titles(s.ko).filter(t => !said.includes(t));
+    if (made.length) return { status: 'bad', reason: '근거에 없는 직함이나 역할이 있습니다: ' + made.join(', ') };
+  }
   if (!mine && s.kind !== 'wish') return { status: 'bad', reason: '내 경험이라고 썼지만 공고만 근거로 댔습니다.' };
   if (!mine) return { status: 'ask', reason: '말한 적 없는 생각입니다. 내 생각과 같은지 확인하세요.' };
   return { status: 'ok', reason: '' };
