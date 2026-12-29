@@ -1,10 +1,11 @@
 /* S4 공고: 추천 최대 3개. 상세와 붙여넣기는 components/jobparts.jsx에 있다 */
 import { set, useStore, useT } from '../store.js';
+import { Columns2 } from 'lucide-react';
 import { Bar, Btn, Page, Status, Tag, TwoLang, useWide } from '../components/ui.jsx';
 import { JobSheet, More, PasteSheet, useEnds, useJobs } from '../components/jobparts.jsx';
 import { KeptDocs } from '../components/KeptDocs.jsx';
 import { on } from '../trial.js';
-import { askForPost, askedPost, chosen, compare, go, linkUp, showJobs } from '../flow.js';
+import { askForPost, askedPost, chosen, compare, go, linkUp, openCompare, showJobs } from '../flow.js';
 
 /* 조건, 목록, 상세가 나란히. 좁은 화면에서는 상세가 창으로 뜬다 */
 function Board() {
@@ -31,7 +32,7 @@ function Board() {
               <Tag kind="mine">{t('맞는 점 ')}{m.good.length}</Tag>{m.lacking.length > 0 && <Tag kind="bad">{t('부족한 점 ')}{m.lacking.length}</Tag>}{m.ask.length > 0 && <Tag kind="ask">{t('물어볼 것 ')}{m.ask.length}</Tag>}</span>
             {m.link && <span className="linkline"><TwoLang native={m.link.native} ko={m.link.ko} /></span>}
           </button></li>; })}</ul>
-        {top5 && <div className="row"><Btn small onClick={() => go('experience')}>{t('경험 확인')}</Btn></div>}
+        {top5 && <div className="row"><Btn small onClick={() => go('experience')}>{t('경험 확인')}</Btn><Btn small onClick={openCompare}><Columns2 size={16} aria-hidden="true" />{t('두 공고 비교')}</Btn></div>}
         <More />
       </div>
       {wide && <div className="det">{pasting ? <PasteSheet inline /> : shown && <JobSheet m={shown} inline />}</div>}
@@ -50,6 +51,7 @@ export default function Jobs() {
     sub={t('모아 둔 공고 ' + r.total + '건 중 ' + r.fit + '건이 조건과 부딪치지 않습니다. 합격이나 비자 허가를 뜻하지 않습니다.')}
     extra={!top5 && <div className="row">
       {n > 0 && r.link !== 'done' && <Btn small onClick={linkUp}>{t('내 경험과 이어지는 점 보기')}</Btn>}
+      {n > 1 && <Btn small onClick={openCompare}><Columns2 size={16} aria-hidden="true" />{t('두 공고 비교')}</Btn>}
       <Btn small onClick={() => go('experience')}>{t('경험 확인')}</Btn></div>}>
     <KeptDocs />
     {!chosen(S) && S.sheet !== 'paste' && <Status />}

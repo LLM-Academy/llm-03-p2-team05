@@ -1,12 +1,13 @@
 /* S6 서류: 문장마다 근거를 보고 넣기/빼기/고치기. 완성본은 제출용 3종 양식으로 보고, 한국어 글로 복사하거나 PDF로 인쇄한다 */
 import { useEffect, useState } from 'react';
+import { Columns2, Copy, Eye, EyeOff, FileText, IdCard, LayoutGrid, Printer } from 'lucide-react';
 import { set, useStore, useT } from '../store.js';
 import { written } from '../text/index.js';
 import { Bar, Btn, Marked, Page, Sheet, Status, Tag } from '../components/ui.jsx';
 import { CoverPaper, PortfolioPaper, ResumePaper } from '../components/DocPaper.jsx';
 import { NeedCard, postName } from './Fit.jsx';
 import { copyText, selectAll } from '../copy.js';
-import { answerOf, backToDocs, go, letter, patchSentence, portfolio, resume, saveEdit, showJobs, stale, tellMore, used, waiting, write } from '../flow.js';
+import { answerOf, backToDocs, go, letter, openCompare, patchSentence, portfolio, resume, saveEdit, showJobs, stale, tellMore, used, waiting, write } from '../flow.js';
 
 function Sentence({ s, cv, onOpen, onEdit }) {
   const S = useStore(), t = useT(), on = used(s), mine = s.keep === true && s.status !== 'ok', refs = s.refs.filter(r => S.sources[r]);
@@ -80,7 +81,7 @@ function Survey() {
 }
 
 export default function Documents({ schema }) {
-  const S = useStore(), t = useT(), [ev, setEv] = useState(null), [ed, setEd] = useState(null), [tries, setTries] = useState(0), [plainOpen, setPlainOpen] = useState(false);
+  const S = useStore(), t = useT(), [ev, setEv] = useState(null), [ed, setEd] = useState(null), [tries, setTries] = useState(0), [plainOpen, setPlainOpen] = useState(false), [showEv, setShowEv] = useState(true);
   const tab = S.tab, cv = tab === 'resume', pf = tab === 'portfolio';
   const items = cv ? S.res : pf ? S.port : S.sents, n = k => items.filter(s => s.status === k).length, left = items.filter(waiting).length;
   const decided = items.length - left, out = cv ? resume(S) : pf ? portfolio(S) : letter(S);
@@ -93,18 +94,19 @@ export default function Documents({ schema }) {
   /* 자동 복사가 막히면 복사용 글자를 펼쳐 전체를 선택해 둔다 */
   useEffect(() => { if (tries && S.copied === 'manual' && plainOpen) { const el = document.getElementById('final'); if (el) selectAll(el); } }, [tries, plainOpen]);
   const card = s => <Sentence key={s.key} s={s} cv={cv} onOpen={setEv} onEdit={setEd} />;
-  const TABS = [['letter', t('자기소개서')], ['resume', t('이력서')], ['portfolio', t('포트폴리오')]];
+  const TABS = [['letter', t('자기소개서'), FileText], ['resume', t('이력서'), IdCard], ['portfolio', t('포트폴리오'), LayoutGrid]];
   const HINT = cv ? t('표준 이력서 양식입니다. 기간을 바꾸면 미리보기에 바로 반영됩니다. PDF 인쇄/저장으로 제출용 파일을 만드세요.')
     : pf ? t('지원 직무 트랙에 맞춘 카드형입니다. 빈 결과물 자리는 지원 전에 직접 채우세요.')
       : t('지원 동기 · 직무 관련 경험 · 입사 후 포부 세 부분의 문단형 자기소개서입니다.');
   let sec = '';
   return <Page wide title={t('문장마다 근거를 확인하세요')} sub={<span lang="ko">{postName(S)}</span>}>
     <div className="doc-toolbar no-print">
-      <div className="tabs" role="group" aria-label={t('서류 종류')}>{TABS.map(([k, l]) =>
-        <button key={k} type="button" aria-pressed={tab === k} onClick={() => { set({ tab: k, filter: 'all', copied: '', err: null }); setPlainOpen(false); }}>{l}</button>)}</div>
+      <div className="seg" role="group" aria-label={t('서류 종류')}>{TABS.map(([k, l, Icon]) =>
+        <button key={k} type="button" aria-pressed={tab === k} onClick={() => { set({ tab: k, filter: 'all', copied: '', err: null }); setPlainOpen(false); }}><Icon size={16} aria-hidden="true" />{l}</button>)}</div>
       <div className="doc-actions">
-        {items.length > 0 && <Btn small className="doc-print" onClick={() => window.print()}>{t('PDF 인쇄/저장')}</Btn>}
-        {items.length > 0 && <Btn main off={!out} onClick={copy}>{t('글 복사하기')}</Btn>}
+        {items.length > 0 && <button type="button" className="pill sm toggle" aria-pressed={showEv} onClick={() => setShowEv(v => !v)}>{showEv ? <Eye size={16} aria-hidden="true" /> : <EyeOff size={16} aria-hidden="true" />}{t('근거 보기')}</button>}
+        {items.length > 0 && <button type="button" className="pill main sm doc-print" onClick={() => window.print()}><Printer size={16} aria-hidden="true" />{t('PDF 인쇄/저장')}</button>}
+        {items.length > 0 && <button type="button" className="pill main sm" disabled={!!S.busy || !out} onClick={copy}><Copy size={16} aria-hidden="true" />{t('글 복사하기')}</button>}
       </div>
     </div>
 
@@ -133,7 +135,7 @@ export default function Documents({ schema }) {
 
     <div className="doc-check no-print">
     {cv && items.length > 0 && <Contact />}
-    {items.length > 0 && <>
+    {items.length > 0 && showEv && <>
       <div className="card progress">
         <p className="sum">{left ? t('확인할 문장 ' + left + '개가 남았어요') : t('모든 문장을 확인했어요')}</p>
         <div className="pbar" role="progressbar" aria-valuemin={0} aria-valuemax={items.length} aria-valuenow={decided}><i style={{ width: Math.round(decided / items.length * 100) + '%' }} /></div>
@@ -160,6 +162,7 @@ export default function Documents({ schema }) {
       {items.length > 0 && <Btn small onClick={() => write(tab)}>{t('다시 쓰기')}</Btn>}
       {S.doc && <Btn small onClick={backToDocs}>{t('전에 쓴 서류 보기')}</Btn>}
       <Btn small onClick={() => (S.rec ? go('jobs') : showJobs())}>{t('다른 공고 고르기')}</Btn>
+      {!S.busy && <Btn small onClick={openCompare}><Columns2 size={16} aria-hidden="true" />{t('두 공고 비교')}</Btn>}
     </div>
     {items.length > 0 && <Status />}
     {S.fit && <details className="card"><summary>{t('공고와 맞춰 본 결과')}</summary><ul className="needs">{S.fit.needs.map((x, i) => <NeedCard key={i} n={x} />)}</ul></details>}
