@@ -35,6 +35,7 @@
 | --- | --- |
 | `docs/` | 팀 공용 문서 |
 | `backend/` | 서버와 화면 코드. 켜는 방법은 [backend/README.md](backend/README.md) |
+| `frontend/` | React 화면 코드. 켜는 방법은 [frontend/README.md](frontend/README.md) |
 | `old/` | 지금은 쓰지 않는 이전 기획 |
 | `research/` | 조사 노트 (`YYYY-MM-DD-주제.md`) |
 | 각자 폴더 | 개인 초안 |
