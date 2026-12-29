@@ -32,12 +32,16 @@ function readStudent(v) {
   v = obj(v);
   const topik = v.topik ?? 0;
   if (!Number.isInteger(topik) || topik < 0 || topik > 6) throw bad('topik은 0(없음)부터 6까지의 숫자여야 합니다.');
+  const kiip = v.kiip ?? 0;
+  if (!Number.isInteger(kiip) || kiip < 0 || kiip > options.KIIP_MAX) throw bad('kiip은 사회통합프로그램 단계(0부터 ' + options.KIIP_MAX + '까지의 숫자)여야 합니다. 없으면 0입니다.');
   const workYears = v.workYears ?? 0;
   if (!Number.isInteger(workYears) || workYears < 0 || workYears > 50) throw bad('workYears는 회사에서 일한 햇수(0부터 50까지의 숫자)여야 합니다.');
   const student = {
     /* 언어는 고르지 않는다. 화면이 답변에서 알아낸 코드(vi, en 등)를 보내고, 없으면 빈 값이다 */
     language: readLang(v.language), visa: pick(v.visa, options.VISAS, 'student.visa'),
-    degree: pick(v.degree, options.DEGREES, 'student.degree'), topik, workYears, major: noPrivate(str(v.major, 'student.major', 50)), skills: noPrivate(str(v.skills, 'student.skills', 200)),
+    degree: pick(v.degree, options.DEGREES, 'student.degree'), topik, kiip, workYears,
+    /* 국적은 공고의 국적 조건과 비교할 때만 쓴다. AI에 보내는 글에는 넣지 않는다. 고르지 않으면 빈 값 */
+    nationality: v.nationality ? pick(v.nationality, options.NATIONALITIES, 'student.nationality') : '', major: noPrivate(str(v.major, 'student.major', 50)), skills: noPrivate(str(v.skills, 'student.skills', 200)),
     languages: array(v.languages ?? [], 'student.languages', 10).map(x => pick(x, options.LANGUAGES, 'student.languages')),
     wantedJobs: array(v.wantedJobs, 'student.wantedJobs', 10).map(x => pick(x, options.CATEGORIES, 'student.wantedJobs'))
   };
@@ -109,7 +113,7 @@ export function createApp({ ai, jobs: source, mode = 'fake', origins = [], log =
   const consent = b => { if (b.consent !== true) throw new HttpError(403, 'no_consent', 'AI로 보내는 데 먼저 동의해야 합니다.'); };
   const GET = {
     '/api/health': () => { const all = jobs(); return { ok: true, ai: mode, jobs: all.length, recheck: needCheck(all, day, stale) }; },
-    '/api/options': () => ({ visas: options.VISAS, degrees: options.DEGREES, spokenLanguages: options.LANGUAGES, categories: options.CATEGORIES })
+    '/api/options': () => ({ visas: options.VISAS, degrees: options.DEGREES, spokenLanguages: options.LANGUAGES, categories: options.CATEGORIES, nationalities: options.NATIONALITIES, kiipMax: options.KIIP_MAX })
   };
   const POST = {
     '/api/interview/next': (b, sig) => { const x = { student: readStudent(b.student), qa: readQa(b.qa), posting: readPosting(b.posting, jobs()) }; consent(b); return agent.nextQuestion(x, sig); },

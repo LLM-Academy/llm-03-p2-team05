@@ -10,7 +10,7 @@ const TAG = { ok: '근거 있음', ask: '직접 확인', bad: '근거 없음', m
 /* 맞춰 보기: 있음, 비슷함, 아직 없음 */
 const LEVEL = { have: ['ok', '있음'], near: ['ask', '비슷한 경험'], none: ['bad', '아직 없음'] };
 let OPT = null, MODE = '';
-const fresh = () => ({ step: 0, agree: false, gloss: true, lang: '', visa: 'D-10', topik: 4, degree: '4년제 졸업', major: '경영학', school: '', cert: '', years: 0, langs: ['베트남어'], jobs: ['마케팅', '판매·상담'],
+const fresh = () => ({ step: 0, agree: false, gloss: true, lang: '', visa: 'D-10', topik: 4, kiip: 0, nat: '', degree: '4년제 졸업', major: '경영학', school: '', cert: '', years: 0, langs: ['베트남어'], jobs: ['마케팅', '판매·상담'],
   qa: [], draft: '', facts: [], rec: null, job: null, pick: null, text: '', warn: [], fit: null, main: [], refit: false, questions: [], qs: null, sents: [], res: [], port: [], sources: {}, tab: 'letter', test: '무역회사에서 6개월 동안 인턴으로 일하며 매출을 30% 높였습니다.', tested: null, copied: '' });
 let S = fresh(), busy = '', err = '', ctl = null, retry = null;
 
@@ -39,7 +39,7 @@ async function call(path, body, label, again) {
 }
 function stop() { ctl?.abort(); ctl = null; busy = ''; render(); }
 /* 학교는 보내지 않는다 */
-const student = () => ({ language: S.lang, visa: S.visa, topik: S.topik, degree: S.degree, major: S.major, skills: S.cert, workYears: S.years, languages: S.langs, wantedJobs: S.jobs });
+const student = () => ({ language: S.lang, visa: S.visa, topik: S.topik, kiip: S.kiip, nationality: S.nat, degree: S.degree, major: S.major, skills: S.cert, workYears: S.years, languages: S.langs, wantedJobs: S.jobs });
 const answered = () => S.qa.filter(x => x.answer).map(({ kind, question, answer, posting }) => ({ kind, question, answer, posting }));
 const confirmed = () => S.facts.filter(f => f.on).map(({ id, native, ko, answer, quote, posting }) => ({ id, native, ko, answer, quote, posting }));
 /* pick: 고른 공고의 번호. 'own'은 붙여 넣었지만 아직 확인하지 않은 상태. job: 우리 표에서 고른 공고 */
@@ -142,7 +142,7 @@ const used = s => s.keep ?? s.status === 'ok';
 const topikText = () => (S.topik ? 'TOPIK ' + S.topik + '급' : 'TOPIK 없음');
 const answerOf = q => S.sents.filter(s => s.section === q.section && used(s)).map(s => s.ko).join(' ');
 const letter = () => S.qs ? S.qs.map((q, i) => { const x = answerOf(q); return x && (i + 1) + '. ' + q.text + '\n' + x; }).filter(Boolean).join('\n\n') : [...new Set(S.sents.map(s => s.section))].map(t => { const x = S.sents.filter(s => s.section === t && used(s)).map(s => s.ko).join(' '); return x && t + '\n' + x; }).filter(Boolean).join('\n\n');
-const resume = () => [['이름', '(직접 적으세요)'], ['학력', [S.school, S.major, S.degree].map(x => x.trim()).filter(Boolean).join(' · ')], ['비자', S.visa], ['한국어', topikText()], ['언어', S.langs.join(', ')], ['자격과 도구', S.cert.trim()], ['회사 경력', S.years ? S.years + '년' : '']].filter(x => x[1]).map(x => x[0] + ': ' + x[1]).join('\n') + '\n\n경험\n' + S.res.filter(used).map(s => '- ' + s.ko + (s.period ? ' (' + s.period + ')' : '')).join('\n');
+const resume = () => [['이름', '(직접 적으세요)'], ['학력', [S.school, S.major, S.degree].map(x => x.trim()).filter(Boolean).join(' · ')], ['비자', S.visa], ['한국어', topikText() + (S.kiip ? ', 사회통합프로그램 ' + S.kiip + '단계' : '')], ['언어', S.langs.join(', ')], ['자격과 도구', S.cert.trim()], ['회사 경력', S.years ? S.years + '년' : '']].filter(x => x[1]).map(x => x[0] + ': ' + x[1]).join('\n') + '\n\n경험\n' + S.res.filter(used).map(s => '- ' + s.ko + (s.period ? ' (' + s.period + ')' : '')).join('\n');
 /* 포트폴리오: 사례마다 제목, 그 아래 상황, 한 일, 결과, 이어지는 점 */
 const portfolio = () => [...new Set(S.port.map(s => s.section))].map(t => { const rows = S.port.filter(s => s.section === t && used(s)); if (!rows.length) return '';
   return '■ ' + t + '\n' + [...new Set(rows.map(s => s.part))].map(p => '- ' + p + ': ' + rows.filter(s => s.part === p).map(s => s.ko).join(' ')).join('\n'); }).filter(Boolean).join('\n\n');
@@ -201,6 +201,8 @@ const VIEW = [
     h('div', { class: 'grid' },
       sel('visa', '지금 비자', OPT.visas.map(x => [x])),
       sel('topik', '한국어 수준', [[0, '없음'], ...[1, 2, 3, 4, 5, 6].map(n => [n, 'TOPIK ' + n + '급'])], v => S.topik = Number(v)),
+      sel('kiip', '사회통합프로그램 (선택)', [[0, '없음'], ...Array.from({ length: OPT.kiipMax }, (_, i) => [i + 1, i + 1 + '단계'])], v => S.kiip = Number(v)),
+      sel('nat', '국적 (선택, 공고의 국적 조건 비교에만 씀)', [['', '선택 안 함'], ...OPT.nationalities.map(x => [x])]),
       sel('degree', '학위', OPT.degrees.map(x => [x])),
       sel('years', '회사에서 일한 기간', [[0, '없음 또는 1년 미만'], ...Array.from({ length: 10 }, (_, i) => [i + 1, i + 1 + '년' + (i === 9 ? ' 이상' : '')])], v => S.years = Number(v)),
       text('major', '전공'), text('school', '학교 (선택)', '서버와 AI로 보내지 않습니다'), text('cert', '자격증, 쓸 수 있는 도구 (선택)', '예: 컴퓨터활용능력 2급')),

@@ -23,10 +23,10 @@ export function privateInfo(s) {
 }
 export const mask = s => s.replace(/\d{6}\s*-?\s*[1-8]\d{6}/g, '(지움)').replace(/0\d{1,2}[\s)-]?\d{3,4}[\s-]?\d{4}/g, '(연락처 지움)').replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, '(이메일 지움)');
 
-/* S 학생 조건, F 확인한 경험, P 공고 */
+/* S 학생 조건, F 확인한 경험, P 공고. S 번호가 바뀌지 않게 새 조건은 목록 끝에 붙인다 */
 export function buildSources(student, facts = [], posting = '') {
   const m = {};
-  [['전공', student.major], ['학위', student.degree], ['한국어', student.topik ? 'TOPIK ' + student.topik + '급' : ''], ['할 수 있는 언어', student.languages.join(', ')], ['자격과 도구', student.skills], ['회사 경력', student.workYears ? student.workYears + '년' : '']]
+  [['전공', student.major], ['학위', student.degree], ['한국어', student.topik ? 'TOPIK ' + student.topik + '급' : ''], ['할 수 있는 언어', student.languages.join(', ')], ['자격과 도구', student.skills], ['회사 경력', student.workYears ? student.workYears + '년' : ''], ['사회통합프로그램', student.kiip ? student.kiip + '단계' : '']]
     .forEach(([k, v], i) => { if (v) m['S' + (i + 1)] = { label: '내 조건', text: k + ': ' + v }; });
   /* 경험의 근거는 학생이 확인한(고칠 수도 있는) 한국어 문장이다. 원래 답변(quote)은 보여 주기만 한다 */
   for (const f of facts) m[f.id] = { label: '내 답변 ' + f.answer, text: f.quote, all: f.ko };
@@ -54,7 +54,7 @@ export function checkSentence(s, src) {
 /* 근거 번호 없이 온 문장(학생이 고친 문장, 지어낸 문장 시험)의 근거를 고른다.
    숫자는 경험 하나 안에서 모두 찾아야 한다. 다른 경험이나 조건의 숫자를 빌려 통과하지 못하게 한다.
    학생 조건(S)의 숫자는 문장이 그 조건을 말할 때만 쓴다. 예: "회사 경력: 2년"은 문장에 경력·회사가 있을 때만 */
-const ABOUT = { 전공: /전공/, 학위: /학위|졸업|학사|석사/, 한국어: /topik|토픽|한국어/i, '할 수 있는 언어': /언어|어를|어로|어가|어와/, '회사 경력': /경력|회사|직장|근무/ };
+const ABOUT = { 전공: /전공/, 학위: /학위|졸업|학사|석사/, 한국어: /topik|토픽|한국어/i, '할 수 있는 언어': /언어|어를|어로|어가|어와/, '회사 경력': /경력|회사|직장|근무/, 사회통합프로그램: /사회통합|kiip|한국어/i };
 function about(source, ko) {
   const [label, value = ''] = source.text.split(/:\s*(.*)/s);
   if (ABOUT[label]) return ABOUT[label].test(ko);
