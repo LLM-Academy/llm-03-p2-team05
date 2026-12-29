@@ -7,7 +7,7 @@
  * - 재정경제부 공공기관 채용정보(1순위) · 행안부 지방공공기관 채용정보(보조) · 한국관광공사 관광인 채용정보(보조)
  * - API가 주지 않는 칸(직무 분야, 업무 내용, 한국어, 필수/우대 언어, 비자 등)은 추측하지 않고 비워 둔다.
  * - 키는 환경변수 PUBLIC_DATA_API_KEY로만 받고, 출력·오류 메시지에서 serviceKey 값을 지운다.
- * - 결과 파일(jobs.draft.csv)과 .env는 공개 저장소에 올리지 않는다(.gitignore 참고).
+ * - 인증키(.env)와 실제 표(jobs.csv)는 공개 저장소에 올리지 않는다(.gitignore 참고). 초안 jobs.draft.csv는 사람이 검토하려고 올려 둔다.
  */
 import fs from 'node:fs';
 import path from 'node:path';
