@@ -26,7 +26,7 @@
       },
       {
         "kind": "basic",
-        "question": "Lúc đó bạn phụ trách việc gì?",
+        "question": "Trong trải nghiệm đó, cụ thể bạn đã làm như thế nào? Kết quả ra sao? Nếu không nhớ hoặc không có kết quả thì bạn cứ nói vậy.",
         "answer": "Nhiều khách thấy món ăn lạ nên tôi so sánh với món Hàn Quốc tương tự để giải thích bằng tiếng Hàn.",
         "posting": ""
       },
@@ -49,7 +49,8 @@
       "text": "Bạn đã từng giúp ai giải đáp thắc mắc chưa? Nếu chưa có, bạn cứ nói là chưa có.",
       "ko": "다른 사람의 질문에 답해 준 경험이 있나요? 없으면 없다고 해도 됩니다.",
       "about": "고객 문의 정리",
-      "posting": "ex01"
+      "posting": "ex01",
+      "lang": "vi"
     }
   }
 }

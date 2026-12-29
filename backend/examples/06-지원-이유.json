@@ -26,7 +26,7 @@
       },
       {
         "kind": "basic",
-        "question": "Lúc đó bạn phụ trách việc gì?",
+        "question": "Trong trải nghiệm đó, cụ thể bạn đã làm như thế nào? Kết quả ra sao? Nếu không nhớ hoặc không có kết quả thì bạn cứ nói vậy.",
         "answer": "Nhiều khách thấy món ăn lạ nên tôi so sánh với món Hàn Quốc tương tự để giải thích bằng tiếng Hàn.",
         "posting": ""
       },
@@ -61,7 +61,8 @@
       "text": "Vì sao bạn muốn ứng tuyển vào công việc này? Hãy kể điều bạn thích ở tin tuyển dụng này.",
       "ko": "이 공고에 왜 지원하고 싶나요? 마음에 든 점을 편하게 말해 주세요.",
       "about": "",
-      "posting": "ex01"
+      "posting": "ex01",
+      "lang": "vi"
     }
   }
 }

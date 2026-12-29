@@ -1,0 +1,2 @@
+# 공고 CSV는 Windows에서도 LF로 받는다 (테스트가 헤더 줄을 그대로 비교함)
+*.csv text eol=lf

@@ -26,7 +26,7 @@
       },
       {
         "kind": "basic",
-        "question": "Lúc đó bạn phụ trách việc gì?",
+        "question": "Trong trải nghiệm đó, cụ thể bạn đã làm như thế nào? Kết quả ra sao? Nếu không nhớ hoặc không có kết quả thì bạn cứ nói vậy.",
         "answer": "Nhiều khách thấy món ăn lạ nên tôi so sánh với món Hàn Quốc tương tự để giải thích bằng tiếng Hàn.",
         "posting": ""
       },
@@ -40,11 +40,12 @@
   },
   "status": 200,
   "response": {
+    "lang": "vi",
     "facts": [
       {
         "id": "F1",
         "native": "Ở lễ hội của trường, tôi đã bán món ăn Việt Nam ở một gian hàng cùng 4 người bạn.",
-        "ko": "(예시 번역) 답변 1의 내용을 했습니다.",
+        "ko": "(예시 번역) Ở lễ hội của trường, tôi đã bán món ăn Việt Nam ở một gian hàng cùng 4 người bạn.",
         "answer": 1,
         "quote": "Ở lễ hội của trường, tôi đã bán món ăn Việt Nam ở một gian hàng cùng 4 người bạn.",
         "found": true,
@@ -53,7 +54,7 @@
       {
         "id": "F2",
         "native": "Nhiều khách thấy món ăn lạ nên tôi so sánh với món Hàn Quốc tương tự để giải thích bằng tiếng Hàn.",
-        "ko": "(예시 번역) 답변 2의 내용을 했습니다.",
+        "ko": "(예시 번역) Nhiều khách thấy món ăn lạ nên tôi so sánh với món Hàn Quốc tương tự để giải thích bằng tiếng Hàn.",
         "answer": 2,
         "quote": "Nhiều khách thấy món ăn lạ nên tôi so sánh với món Hàn Quốc tương tự để giải thích bằng tiếng Hàn.",
         "found": true,
@@ -62,7 +63,7 @@
       {
         "id": "F3",
         "native": "Chúng tôi bán hết 120 phần trong một ngày.",
-        "ko": "(예시 번역) 답변 3의 내용을 했습니다.",
+        "ko": "(예시 번역) Chúng tôi bán hết 120 phần trong một ngày.",
         "answer": 3,
         "quote": "Chúng tôi bán hết 120 phần trong một ngày.",
         "found": true,

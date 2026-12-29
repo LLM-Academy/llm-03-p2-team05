@@ -31,10 +31,11 @@
     "done": false,
     "question": {
       "kind": "basic",
-      "text": "Lúc đó bạn phụ trách việc gì?",
-      "ko": "그때 어떤 일을 맡았나요?",
+      "text": "Trong trải nghiệm đó, cụ thể bạn đã làm như thế nào? Kết quả ra sao? Nếu không nhớ hoặc không có kết quả thì bạn cứ nói vậy.",
+      "ko": "그 경험에서 구체적으로 어떻게 했나요? 그 결과는 어땠나요? 기억나지 않거나 결과가 없었으면 그렇게 말해도 돼요.",
       "about": "",
-      "posting": ""
+      "posting": "",
+      "lang": "vi"
     }
   }
 }

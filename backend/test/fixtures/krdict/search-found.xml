@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<channel>
+<title>한국어 기초사전 개발 지원(Open API) - 사전 검색</title>
+<link>https://krdict.korean.go.kr</link>
+<description>테스트용</description>
+<lastBuildDate>20261229100000</lastBuildDate>
+<total>2</total>
+<start>1</start>
+<num>10</num>
+<item>
+<target_code>900001</target_code>
+<word>우대</word>
+<sup_no>0</sup_no>
+<pronunciation>우대</pronunciation>
+<word_grade>고급</word_grade>
+<pos>명사</pos>
+<link>https://krdict.korean.go.kr/dicSearch/SearchView?ParaWordNo=900001</link>
+<sense>
+<sense_order>2</sense_order>
+<definition>(테스트용) 두 번째 뜻풀이.</definition>
+</sense>
+<sense>
+<sense_order>1</sense_order>
+<definition><![CDATA[(테스트용) 특별히 잘 대해 줌 &amp; 더 낫게 봄.]]></definition>
+<translation>
+<trans_lang>영어</trans_lang>
+<trans_word>preferential treatment (test)</trans_word>
+<trans_dfn>(test) A definition written for tests.</trans_dfn>
+</translation>
+</sense>
+</item>
+<item>
+<target_code>900002</target_code>
+<word>우대-권</word>
+<sup_no>0</sup_no>
+<word_grade>없음</word_grade>
+<pos>명사</pos>
+<link>https://krdict.korean.go.kr/dicSearch/SearchView?ParaWordNo=900002</link>
+<sense>
+<sense_order>1</sense_order>
+<definition>(테스트용) 비슷하지만 다른 말.</definition>
+</sense>
+</item>
+</channel>

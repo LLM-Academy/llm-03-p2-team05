@@ -21,7 +21,7 @@
       {
         "id": "F1",
         "native": "Ở lễ hội của trường, tôi đã bán món ăn Việt Nam ở một gian hàng cùng 4 người bạn.",
-        "ko": "(예시 번역) 답변 1의 내용을 했습니다.",
+        "ko": "(예시 번역) Ở lễ hội của trường, tôi đã bán món ăn Việt Nam ở một gian hàng cùng 4 người bạn.",
         "answer": 1,
         "quote": "Ở lễ hội của trường, tôi đã bán món ăn Việt Nam ở một gian hàng cùng 4 người bạn.",
         "posting": ""
@@ -29,7 +29,7 @@
       {
         "id": "F2",
         "native": "Nhiều khách thấy món ăn lạ nên tôi so sánh với món Hàn Quốc tương tự để giải thích bằng tiếng Hàn.",
-        "ko": "(예시 번역) 답변 2의 내용을 했습니다.",
+        "ko": "(예시 번역) Nhiều khách thấy món ăn lạ nên tôi so sánh với món Hàn Quốc tương tự để giải thích bằng tiếng Hàn.",
         "answer": 2,
         "quote": "Nhiều khách thấy món ăn lạ nên tôi so sánh với món Hàn Quốc tương tự để giải thích bằng tiếng Hàn.",
         "posting": ""
@@ -37,7 +37,7 @@
       {
         "id": "F3",
         "native": "Chúng tôi bán hết 120 phần trong một ngày.",
-        "ko": "(예시 번역) 답변 3의 내용을 했습니다.",
+        "ko": "(예시 번역) Chúng tôi bán hết 120 phần trong một ngày.",
         "answer": 3,
         "quote": "Chúng tôi bán hết 120 phần trong một ngày.",
         "posting": ""
@@ -94,7 +94,7 @@
         "recheck": false,
         "link": {
           "ko": "말한 경험이 이 직무와 이어집니다.",
-          "native": "(mẫu) Trải nghiệm này liên quan đến công việc.",
+          "native": "(vi 예시 번역) 말한 경험이 이 직무와 이어집니다.",
           "refs": [
             "F1"
           ]

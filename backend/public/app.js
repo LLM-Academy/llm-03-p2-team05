@@ -1,12 +1,17 @@
 /* 화면. 서버와 주고받는 형식은 docs/데이터-형식.md에 있다 */
 const STEPS = ['조건', '대화', '확인', '공고', '서류'];
+/* 화면이 직접 만드는 '더 말하기' 질문. 표에 없는 언어는 영어로 묻는다 */
+const MORE = {
+  vi: n => n ? 'Tin tuyển dụng cần: ' + n + '. Bạn có kinh nghiệm nào tương tự không? Hãy kể bạn đã làm gì và khi nào. Nếu không có thì cứ nói là không có.' : 'Bạn muốn kể thêm hoặc sửa điều gì?',
+  en: n => n ? 'The posting asks for: ' + n + '. Have you done anything similar? Tell us what you did and when. If not, just say so.' : 'Is there anything you want to add or correct?'
+};
 const POST = '부산 화장품 회사 해외 마케팅 신입 (가상 공고)\n베트남 시장에 제품을 소개하는 콘텐츠를 기획합니다.\n베트남 고객의 문의와 의견을 정리해 팀에 전달합니다.\n4년제 대학 졸업자 또는 졸업 예정자\n한국어로 업무 대화가 가능한 분\n베트남어 가능자 우대';
 const TAG = { ok: '근거 있음', ask: '직접 확인', bad: '근거 없음', mine: '내가 확인함' };
 /* 맞춰 보기: 있음, 비슷함, 아직 없음 */
 const LEVEL = { have: ['ok', '있음'], near: ['ask', '비슷한 경험'], none: ['bad', '아직 없음'] };
 let OPT = null, MODE = '';
-const fresh = () => ({ step: 0, agree: false, gloss: true, lang: 'vi', visa: 'D-10', topik: 4, degree: '4년제 졸업', major: '경영학', school: '', cert: '', years: 0, langs: ['베트남어'], jobs: ['마케팅', '판매·상담'],
-  qa: [], draft: '', facts: [], rec: null, job: null, pick: null, text: '', warn: [], fit: null, main: [], refit: false, questions: [], qs: null, sents: [], res: [], sources: {}, tab: 'letter', test: '무역회사에서 6개월 동안 인턴으로 일하며 매출을 30% 높였습니다.', tested: null, copied: '', extOpen: false, extUrl: '', extText: '', extBusy: false, extErr: '', extRes: null, extCopied: '' });
+const fresh = () => ({ step: 0, agree: false, gloss: true, lang: '', visa: 'D-10', topik: 4, kiip: 0, nat: '', degree: '4년제 졸업', major: '경영학', school: '', cert: '', years: 0, langs: ['베트남어'], jobs: ['마케팅', '판매·상담'],
+  qa: [], draft: '', facts: [], rec: null, job: null, pick: null, text: '', warn: [], fit: null, main: [], refit: false, questions: [], qs: null, sents: [], res: [], port: [], sources: {}, tab: 'letter', test: '무역회사에서 6개월 동안 인턴으로 일하며 매출을 30% 높였습니다.', tested: null, copied: '', extOpen: false, extUrl: '', extText: '', extBusy: false, extErr: '', extRes: null, extCopied: '' });
 let S = fresh(), busy = '', err = '', ctl = null, retry = null;
 
 const $ = i => document.getElementById(i);
@@ -34,19 +39,21 @@ async function call(path, body, label, again) {
 }
 function stop() { ctl?.abort(); ctl = null; busy = ''; render(); }
 /* 학교는 보내지 않는다 */
-const student = () => ({ language: S.lang, visa: S.visa, topik: S.topik, degree: S.degree, major: S.major, skills: S.cert, workYears: S.years, languages: S.langs, wantedJobs: S.jobs });
+const student = () => ({ language: S.lang, visa: S.visa, topik: S.topik, kiip: S.kiip, nationality: S.nat, degree: S.degree, major: S.major, skills: S.cert, workYears: S.years, languages: S.langs, wantedJobs: S.jobs });
 const answered = () => S.qa.filter(x => x.answer).map(({ kind, question, answer, posting }) => ({ kind, question, answer, posting }));
 const confirmed = () => S.facts.filter(f => f.on).map(({ id, native, ko, answer, quote, posting }) => ({ id, native, ko, answer, quote, posting }));
 /* pick: 고른 공고의 번호. 'own'은 붙여 넣었지만 아직 확인하지 않은 상태. job: 우리 표에서 고른 공고 */
 const chosen = () => S.pick && S.pick !== 'own';
 const posting = () => (!chosen() ? undefined : S.job ? { id: S.pick } : { id: S.pick, text: S.text });
-const clearDocs = () => { S.fit = null; S.main = []; S.refit = false; S.qs = null; S.sents = []; S.res = []; S.tested = null; S.copied = ''; };
+const clearDocs = () => { S.fit = null; S.main = []; S.refit = false; S.qs = null; S.sents = []; S.res = []; S.port = []; S.tested = null; S.copied = ''; };
 const clearRec = () => { S.rec = null; };
 
 async function next() {
   const last = S.qa.at(-1), after = !!last?.posting || S.asking, r = await call('interview/next', { qa: answered(), posting: after ? posting() : undefined }, '다음 질문을 만들고 있습니다', next);
   if (!r) return render();
-  if (r.done) { S.asking = false; return organize(); }
+  if (r.done) { if (r.lang) S.lang = r.lang; S.asking = false; return organize(); }
+  /* 학생이 쓴 언어는 서버가 답변에서 알아내 알려 준다 */
+  if (r.lang || r.question?.lang) S.lang = r.question?.lang || r.lang;
   S.qa.push({ kind: r.question.kind, question: r.question.text, ko: r.question.ko, about: r.question.about, posting: r.question.posting, answer: '' });
   S.step = 1; render(); focusDraft();
 }
@@ -63,8 +70,10 @@ async function organize() {
   const r = await call('facts', { qa: answered() }, '말한 경험을 정리하고 있습니다', organize);
   if (!r) return render();
   if (!r.facts.length) { err = '정리할 경험을 찾지 못했습니다. 조금 더 자세히 말해 주세요.'; return render(); }
-  const off = new Set(S.facts.filter(f => !f.on).map(f => f.quote));
-  S.facts = r.facts.map(f => ({ ...f, on: f.found && !off.has(f.quote) }));
+  if (r.lang) S.lang = r.lang;
+  const off = new Set(S.facts.filter(f => !f.on).map(f => f.quote)), fixed = new Map(S.facts.filter(f => f.edited).map(f => [f.quote, f.ko]));
+  /* 학생이 고친 한국어 문장은 다시 정리해도 지키고, 그 문장을 근거로 쓴다 */
+  S.facts = r.facts.map(f => ({ ...f, on: f.found && !off.has(f.quote), ...(fixed.has(f.quote) ? { ko: fixed.get(f.quote), edited: true } : {}) }));
   clearDocs(); S.asking = false; S.step = 2; render(true);
 }
 /* 규칙으로 고른 공고를 먼저 보여 주고, 경험과 이어지는 점은 뒤이어 채운다 */
@@ -140,8 +149,8 @@ async function compare() {
 function tellMore(need, q) {
   if (S.qa.at(-1) && !S.qa.at(-1).answer) S.qa.pop();
   const ko = need ? '공고에서 원하는 것: ' + need.need + '. 이것과 비슷한 경험이 있나요? 언제, 무엇을 했는지 말해 주세요. 없으면 없다고 해도 됩니다.' : '더 말하거나 고치고 싶은 내용이 있나요?';
-  const vi = need ? 'Tin tuyển dụng cần: ' + (need.needNative || need.need) + '. Bạn có kinh nghiệm nào tương tự không? Hãy kể bạn đã làm gì và khi nào. Nếu không có thì cứ nói là không có.' : 'Bạn muốn kể thêm hoặc sửa điều gì?';
-  S.asking = false; S.qa.push({ kind: 'basic', question: q ? (S.lang === 'vi' && q.askNative) || q.ask : S.lang === 'vi' ? vi : ko, ko: q ? q.ask : ko, about: '', posting: '', answer: '', extra: true });
+  const say = (MORE[S.lang] || MORE.en)(need && (need.needNative || need.need)), native = S.lang === 'ko' ? ko : say;
+  S.asking = false; S.qa.push({ kind: 'basic', question: q ? (S.lang !== 'ko' && q.askNative) || q.ask : native, ko: q ? q.ask : ko, about: '', posting: '', answer: '', extra: true });
   go(1)(); focusDraft();
 }
 /* 회사 문항. 비어 있는 칸은 보내지 않는다 */
@@ -149,11 +158,11 @@ const readQuestions = () => S.questions.filter(q => q.text.trim()).map(q => ({ t
 async function write(type) {
   const questions = type === 'letter' ? readQuestions() : undefined;
   if (questions?.some(q => q.limit !== null && !(Number.isInteger(q.limit) && q.limit >= 100 && q.limit <= 3000))) { err = '글자 수는 100부터 3000까지의 숫자로 적어 주세요. 제한이 없으면 비워 두세요.'; return render(); }
-  const go = () => write(type), r = await call('documents', { type, facts: confirmed(), posting: posting(), main: S.main, questions }, type === 'letter' ? '자기소개서를 쓰고 문장마다 근거를 확인하고 있습니다. 30초쯤 걸립니다' : '이력서를 쓰고 근거를 확인하고 있습니다', go);
+  const go = () => write(type), r = await call('documents', { type, facts: confirmed(), posting: posting(), main: S.main, questions }, type === 'letter' ? '자기소개서를 쓰고 문장마다 근거를 확인하고 있습니다. 30초쯤 걸립니다' : type === 'portfolio' ? '포트폴리오를 쓰고 근거를 확인하고 있습니다. 30초쯤 걸립니다' : '이력서를 쓰고 근거를 확인하고 있습니다', go);
   if (!r) return render();
   if (!r.sentences.length && !r.questions) { err = '글을 만들지 못했습니다. 다시 해 주세요.'; return render(); }
   S.sources = r.sources; S.copied = ''; S.tested = null; S.refit = false;
-  if (type === 'letter') { S.sents = r.sentences; S.qs = r.questions || null; S.res = []; S.tab = 'letter'; } else S.res = r.sentences;
+  if (type === 'letter') { S.sents = r.sentences; S.qs = r.questions || null; S.res = []; S.port = []; S.tab = 'letter'; } else if (type === 'portfolio') S.port = r.sentences; else S.res = r.sentences;
   const moved = S.step !== 4 || type === 'letter'; S.step = 4; render(moved);
 }
 const verifyOne = (s, label, again) => call('documents/verify', { facts: confirmed(), posting: posting(), sentences: [s] }, label, again).then(r => r && { ...r.sentences[0], refs: [] });
@@ -173,7 +182,13 @@ const used = s => s.keep ?? s.status === 'ok';
 const topikText = () => (S.topik ? 'TOPIK ' + S.topik + '급' : 'TOPIK 없음');
 const answerOf = q => S.sents.filter(s => s.section === q.section && used(s)).map(s => s.ko).join(' ');
 const letter = () => S.qs ? S.qs.map((q, i) => { const x = answerOf(q); return x && (i + 1) + '. ' + q.text + '\n' + x; }).filter(Boolean).join('\n\n') : [...new Set(S.sents.map(s => s.section))].map(t => { const x = S.sents.filter(s => s.section === t && used(s)).map(s => s.ko).join(' '); return x && t + '\n' + x; }).filter(Boolean).join('\n\n');
-const resume = () => [['이름', '(직접 적으세요)'], ['학력', [S.school, S.major, S.degree].map(x => x.trim()).filter(Boolean).join(' · ')], ['비자', S.visa], ['한국어', topikText()], ['언어', S.langs.join(', ')], ['자격과 도구', S.cert.trim()], ['회사 경력', S.years ? S.years + '년' : '']].filter(x => x[1]).map(x => x[0] + ': ' + x[1]).join('\n') + '\n\n경험\n' + S.res.filter(used).map(s => '- ' + s.ko + (s.period ? ' (' + s.period + ')' : '')).join('\n');
+const resume = () => [['이름', '(직접 적으세요)'], ['학력', [S.school, S.major, S.degree].map(x => x.trim()).filter(Boolean).join(' · ')], ['비자', S.visa], ['한국어', topikText() + (S.kiip ? ', 사회통합프로그램 ' + S.kiip + '단계' : '')], ['언어', S.langs.join(', ')], ['자격과 도구', S.cert.trim()], ['회사 경력', S.years ? S.years + '년' : '']].filter(x => x[1]).map(x => x[0] + ': ' + x[1]).join('\n') + '\n\n경험\n' + resumeGroups();
+/* 이력서 경험: 같은 곳의 일은 묶음 제목(기간) 아래에 모은다. 기간은 묶음의 첫 항목에 적는다 */
+const resumeGroups = () => [...new Set(S.res.filter(used).map(s => s.section))].map(t => { const rows = S.res.filter(s => s.section === t && used(s)), when = S.res.find(s => s.section === t && s.period)?.period;
+  return '■ ' + t + (when ? ' (' + when + ')' : '') + '\n' + rows.map(s => '- ' + s.ko).join('\n'); }).join('\n');
+/* 포트폴리오: 사례마다 제목, 그 아래 상황, 한 일, 결과, 이어지는 점 */
+const portfolio = () => [...new Set(S.port.map(s => s.section))].map(t => { const rows = S.port.filter(s => s.section === t && used(s)); if (!rows.length) return '';
+  return '■ ' + t + '\n' + [...new Set(rows.map(s => s.part))].map(p => '- ' + p + ': ' + rows.filter(s => s.part === p).map(s => s.ko).join(' ')).join('\n'); }).filter(Boolean).join('\n\n');
 function focusDraft() { const e = $('draft'); if (e) { e.focus({ preventScroll: true }); e.scrollIntoView({ block: 'center' }); } }
 const field = (id, name, el) => h('div', {}, h('label', { for: id }, name), el);
 const status = () => [busy && h('div', { class: 'busy', role: 'status' }, h('span', {}, busy + '…'), h('button', { class: 'small', type: 'button', onclick: stop }, '멈추기')), err && h('div', { class: 'err', role: 'alert' }, err)];
@@ -267,9 +282,10 @@ const VIEW = [
   () => [h('h2', {}, '내 조건을 알려 주세요'),
     h('p', { class: 'mute' }, '바로 시험할 수 있게 가상의 학생 조건을 넣어 두었습니다. 내 조건으로 바꿔도 됩니다.'),
     h('div', { class: 'grid' },
-      sel('lang', '대화할 언어', Object.entries(OPT.languages), v => { S.lang = v; S.qa = []; S.facts = []; S.draft = ''; S.pick = S.job = null; clearDocs(); }),
       sel('visa', '지금 비자', OPT.visas.map(x => [x])),
       sel('topik', '한국어 수준', [[0, '없음'], ...[1, 2, 3, 4, 5, 6].map(n => [n, 'TOPIK ' + n + '급'])], v => S.topik = Number(v)),
+      sel('kiip', '사회통합프로그램 (선택)', [[0, '없음'], ...Array.from({ length: OPT.kiipMax }, (_, i) => [i + 1, i + 1 + '단계'])], v => S.kiip = Number(v)),
+      sel('nat', '국적 (선택, 공고의 국적 조건 비교에만 씀)', [['', '선택 안 함'], ...OPT.nationalities.map(x => [x])]),
       sel('degree', '학위', OPT.degrees.map(x => [x])),
       sel('years', '회사에서 일한 기간', [[0, '없음 또는 1년 미만'], ...Array.from({ length: 10 }, (_, i) => [i + 1, i + 1 + '년' + (i === 9 ? ' 이상' : '')])], v => S.years = Number(v)),
       text('major', '전공'), text('school', '학교 (선택)', '서버와 AI로 보내지 않습니다'), text('cert', '자격증, 쓸 수 있는 도구 (선택)', '예: 컴퓨터활용능력 2급')),
@@ -280,7 +296,7 @@ const VIEW = [
   () => {
     const last = S.qa.at(-1), open = last && !last.answer, n = answered().length;
     return [h('h2', {}, S.pick && (S.asking || last?.posting) ? '고른 공고에 맞춰 더 물어볼게요' : '경험을 편하게 말해 주세요'),
-      h('p', { class: 'mute' }, '짧게 답해도 됩니다. 없거나 모르면 그렇게 말해 주세요. 공고를 고르기 전 최대 4개, 고른 뒤 최대 4개를 묻습니다.'),
+      h('p', { class: 'mute' }, '편한 언어로 답하면 다음 질문도 그 언어로 바뀝니다. 짧게 답해도 됩니다. 없거나 모르면 그렇게 말해 주세요. 공고를 고르기 전 최대 4개, 고른 뒤 최대 4개를 묻습니다.'),
       S.lang !== 'ko' && h('label', { class: 'tick', for: 'gloss' }, h('input', { type: 'checkbox', id: 'gloss', checked: S.gloss, onchange: e => { S.gloss = e.target.checked; render(); } }), h('span', {}, '질문의 한국어 뜻도 보기')),
       S.qa.map((x, i) => [h('div', { class: 'q', lang: S.lang }, x.about && h('b', { class: 'ko', lang: 'ko' }, '공고에서: ' + x.about), x.question, S.lang !== 'ko' && S.gloss && x.ko && h('span', { class: 'ko', lang: 'ko' }, x.ko)),
         x.answer && h('div', { class: 'a', lang: S.lang }, h('b', { lang: 'ko' }, '내 답변 ' + (i + 1)), x.answer)]),
@@ -290,9 +306,14 @@ const VIEW = [
       h('div', { class: 'row' }, btn('조건으로 돌아가기', go(0)), n > 0 && open && btn('질문 그만 받고 정리하기', organize))];
   },
   () => [h('h2', {}, '내가 말한 내용이 맞나요?'),
-    h('p', { class: 'mute' }, '맞는 것만 남겨 주세요. 체크한 내용만 서류에 씁니다.'),
+    h('p', { class: 'mute' }, '맞는 것만 남겨 주세요. 서류는 체크한 경험의 한국어 문장만 근거로 씁니다. 한국어 뜻이 내 말과 다르면 고치거나 체크를 빼 주세요.'),
     S.facts.map((f, i) => h('div', { class: 'fact' }, h('label', { class: 'tick', for: 'f' + i }, h('input', { type: 'checkbox', id: 'f' + i, checked: f.on, onchange: e => { f.on = e.target.checked; clearRec(); clearDocs(); render(); } }),
-      h('span', {}, h('span', { lang: S.lang }, f.native || f.ko), S.lang !== 'ko' && h('span', { class: 'ko' }, f.ko), h('span', { class: 'src', style: 'display:block' }, h('b', {}, '내 답변 ' + f.answer + ' '), '“' + f.quote + '”'), !f.found && h('span', { class: 'tag bad' }, '답변에서 이 말을 찾지 못했습니다'))))),
+      h('span', {}, S.lang !== 'ko' && h('span', { lang: S.lang }, f.native), h('span', { class: S.lang !== 'ko' ? 'ko' : '' }, h('b', { lang: 'ko' }, S.lang !== 'ko' ? '한국어로 이렇게 이해했어요: ' : ''), f.ko), f.edited && h('span', { class: 'tag ok' }, '내가 고침'),
+        h('span', { class: 'src', style: 'display:block' }, h('b', {}, '내 답변 ' + f.answer + ' '), '“' + f.quote + '”'), !f.found && h('span', { class: 'tag bad' }, '답변에서 이 말을 찾지 못했습니다'))),
+      f.edit !== undefined
+        ? [field('k' + i, '한국어 문장 고치기', h('textarea', { id: 'k' + i, rows: 2, lang: 'ko', value: f.edit, maxLength: 1000, oninput: e => f.edit = e.target.value })),
+          h('div', { class: 'row' }, small('저장', () => { const ko = f.edit.trim(); if (ko) { if (ko !== f.ko) { f.ko = ko; f.edited = true; clearRec(); clearDocs(); } } delete f.edit; render(); }), small('취소', () => { delete f.edit; render(); }))]
+        : h('div', { class: 'row' }, small('한국어 고치기', () => { f.edit = f.ko; render(); $('k' + i)?.focus(); })))),
     status(),
     h('div', { class: 'row' }, chosen() && btn('고른 공고와 맞춰 보기', compare, true, !confirmed().length), btn('맞는 부산 공고 보기', showJobs, !chosen(), !confirmed().length), btn('더 말하기', () => tellMore()))],
   () => {
@@ -315,7 +336,7 @@ const VIEW = [
   },
   () => {
     if (S.fit && (!hasLetter() || S.refit)) return fitView();
-    const cv = S.tab === 'resume', items = cv ? S.res : S.sents, count = k => items.filter(s => s.status === k).length, out = cv ? resume() : letter();
+    const cv = S.tab === 'resume', pf = S.tab === 'portfolio', items = cv ? S.res : pf ? S.port : S.sents, count = k => items.filter(s => s.status === k).length, out = cv ? resume() : pf ? portfolio() : letter();
     const tab = (k, n) => h('button', { type: 'button', id: 'tab-' + k, 'aria-pressed': String(S.tab === k), onclick: () => { S.tab = k; S.copied = ''; err = ''; render(); } }, n);
     const copy = async t => {
       try { await navigator.clipboard.writeText(t); S.copied = '복사했습니다.'; render(); }
@@ -325,23 +346,24 @@ const VIEW = [
     const question = (q, i) => {
       const mine = items.filter(s => s.section === q.section), text = answerOf(q), size = [...text].length, over = q.limit && size > q.limit;
       return [h('h3', {}, (i + 1) + '. ' + q.text), h('p', {}, h('span', { class: 'tag ' + (over ? 'bad' : 'ok') }, size + (q.limit ? ' / ' + q.limit : '') + '자'), over ? ' ' + (size - q.limit) + '자를 줄여야 합니다. 덜 중요한 문장을 빼거나 고치세요.' : ' 공백 포함'),
-        q.ask && h('div', { class: 'note' }, h('b', {}, mine.length ? '더 말하면 좋은 내용: ' : '아직 말한 내용이 없어 비워 두었습니다. '), (S.lang === 'vi' && q.askNative) || q.ask, S.lang !== 'ko' && q.askNative && h('span', { class: 'ko' }, q.ask), h('div', { class: 'row' }, small((i + 1) + '번 문항에 대해 더 말하기', () => tellMore(null, q)))),
+        q.ask && h('div', { class: 'note' }, h('b', {}, mine.length ? '더 말하면 좋은 내용: ' : '아직 말한 내용이 없어 비워 두었습니다. '), (S.lang !== 'ko' && q.askNative) || q.ask, S.lang !== 'ko' && q.askNative && h('span', { class: 'ko' }, q.ask), h('div', { class: 'row' }, small((i + 1) + '번 문항에 대해 더 말하기', () => tellMore(null, q)))),
         mine.map(s => sentence(s, items.indexOf(s), false)), text && h('div', { class: 'row' }, small((i + 1) + '번 답 복사하기', () => copy(text)))];
     };
     let sec = '';
     return [h('h2', {}, '문장마다 근거를 확인하세요'),
       h('p', { class: 'mute' }, '지원할 공고: ' + postName()),
       S.fit && h('details', {}, h('summary', {}, '공고와 맞춰 본 표 보기'), S.fit.needs.map(n => needRow(n))),
-      h('div', { class: 'row' }, tab('letter', '자기소개서'), tab('resume', '이력서')),
+      h('div', { class: 'row' }, tab('letter', '자기소개서'), tab('resume', '이력서'), tab('portfolio', '포트폴리오')),
       cv && !items.length && [h('p', {}, '확인한 경험을 짧은 이력서 항목으로 바꿉니다. 학교는 AI로 보내지 않고 그대로 넣습니다.'), h('div', { class: 'row' }, btn('이력서 만들기', () => write('resume'), true))],
+      pf && !items.length && [h('p', {}, '경험 하나를 사례 하나로, 상황과 한 일, 결과, 이 공고와 이어지는 점 순서로 정리합니다. 근거가 없는 문장은 빠집니다.'), h('div', { class: 'row' }, btn('포트폴리오 만들기', () => write('portfolio'), true))],
       items.length > 0 && [h('p', { class: 'sum' }, '문장 ' + items.length + '개: 근거 있음 ' + count('ok') + ', 직접 확인 ' + count('ask') + ', 근거 없음 ' + count('bad')),
         h('p', { class: 'mute' }, '줄이 그어진 문장은 완성된 글에 들어가지 않습니다.'),
-        (cv || !S.qs) && items.map((s, i) => [s.section !== sec && h('h3', {}, sec = s.section), sentence(s, i, cv)])],
-      !cv && S.qs && S.qs.map(question),
+        (cv || pf || !S.qs) && items.map((s, i) => [s.section !== sec && h('h3', {}, sec = s.section), sentence(s, i, cv)])],
+      !cv && !pf && S.qs && S.qs.map(question),
       status(),
-      items.length > 0 && [h('h3', {}, cv ? '완성된 이력서' : '완성된 자기소개서'), cv && h('p', { class: 'mute' }, '이름은 복사한 뒤 직접 적으세요. 비어 있는 기간은 위에서 적으면 들어갑니다.'),
+      items.length > 0 && [h('h3', {}, cv ? '완성된 이력서' : pf ? '완성된 포트폴리오' : '완성된 자기소개서'), cv && h('p', { class: 'mute' }, '이름은 복사한 뒤 직접 적으세요. 비어 있는 기간은 위에서 적으면 들어갑니다.'),
         h('textarea', { id: 'final', readOnly: true, rows: 10, value: out, 'aria-label': '완성된 글' }),
-        h('div', { class: 'row' }, btn('글 복사하기', () => copy(cv ? resume() : letter()), true, !out), btn('다시 쓰기', () => write(S.tab)))],
+        h('div', { class: 'row' }, btn('글 복사하기', () => copy(cv ? resume() : pf ? portfolio() : letter()), true, !out), btn('다시 쓰기', () => write(S.tab)))],
       S.fit && h('div', { class: 'row' }, btn('중심 경험이나 문항 바꾸기', () => { S.refit = true; render(true); })),
       h('div', { class: 'row' }, btn('다른 공고 고르기', () => (S.rec ? go(3)() : showJobs()))),
       S.copied && h('p', { role: 'status' }, S.copied),
@@ -354,10 +376,10 @@ const VIEW = [
 function sentence(s, i, cv) {
   const on = used(s), mine = s.keep && s.status !== 'ok';
   if (s.edit !== undefined) return h('div', { class: 'sent' }, h('label', { for: 'e' + i }, '문장 고치기'), h('textarea', { id: 'e' + i, rows: 3, value: s.edit, oninput: e => s.edit = e.target.value }), h('div', { class: 'row' }, btn('저장하고 근거 확인하기', () => saveEdit(s), true), btn('취소', () => { delete s.edit; render(); })));
-  return h('div', { class: 'sent' + (on ? '' : ' out') }, h('span', { class: 'tag ' + (mine ? 'ok' : s.status) }, mine ? TAG.mine : TAG[s.status]), h('p', { class: 'txt' }, s.ko),
+  return h('div', { class: 'sent' + (on ? '' : ' out') }, h('span', { class: 'tag ' + (mine ? 'ok' : s.status) }, mine ? TAG.mine : TAG[s.status]), s.part && h('b', { class: 'mute' }, ' ' + s.part), h('p', { class: 'txt' }, s.ko),
     S.lang !== 'ko' && s.native && h('p', { class: 'src', lang: S.lang }, s.native), s.reason && !mine && h('p', { class: 'src' }, h('b', {}, s.reason)),
     s.refs.filter(r => S.sources[r]).map(r => h('p', { class: 'src' }, h('b', {}, S.sources[r].label + ' '), '“' + S.sources[r].text + '”')),
-    cv && on && field('p' + i, '한 기간', h('input', { id: 'p' + i, value: s.period || '', maxLength: 100, placeholder: '예: 2026년 3월부터 5개월', oninput: e => { s.period = e.target.value; $('final').value = resume(); } })),
+    cv && on && S.res.find(x => x.section === s.section) === s && field('p' + i, s.section + ' 기간', h('input', { id: 'p' + i, value: s.period || '', maxLength: 100, placeholder: '예: 2026년 3월부터 5개월', oninput: e => { s.period = e.target.value; $('final').value = resume(); } })),
     h('div', { class: 'row' }, !on && (s.status === 'ask' || s.edited || s.keep === false) && small(s.status === 'ok' ? '다시 넣기' : '내가 확인했어요, 넣기', () => { s.keep = true; render(); }), on && small('빼기', () => { s.keep = false; render(); }), small('고치기', () => { s.edit = s.ko; render(); $('e' + i).focus(); })));
 }
 function render(top) {
