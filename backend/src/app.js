@@ -3,9 +3,12 @@ import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import * as options from './options.js';
 import { makeAgent } from './agent.js';
-import { AIError } from './ai.js';
+import { AIError, withDailyLimit } from './ai.js';
 import { privateInfo, mask } from './evidence.js';
 import { needCheck, jobText, postingWarnings } from './jobs.js';
+import { verifyCompany } from './companyVerify.js';
+import { visaSignal } from './visaSignal.js';
+import { extractPosting, fetchExternalText, parseExternalUrl, MAX_RAW_TEXT, MAX_URL } from './externalPosting.js';
 
 class HttpError extends Error { constructor(status, code, message) { super(message); this.status = status; this.code = code; } }
 const bad = m => new HttpError(400, 'bad_request', m);
@@ -100,9 +103,15 @@ const readSentences = v => {
 const PAGE = { '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'] };
 const PAGE_HEAD = { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'content-security-policy': "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; base-uri 'none'; form-action 'none'; frame-ancestors 'self'" };
 
-export function createApp({ ai, jobs: source, mode = 'fake', origins = [], log = console.log, day, stale }) {
+export function createApp({
+  ai, jobs: source, mode = 'fake', origins = [], log = console.log, day, stale,
+  companyVerifier = verifyCompany, externalFetch = globalThis.fetch, publicDataApiKey = process.env.PUBLIC_DATA_API_KEY,
+  externalFetchLimit = 100, externalFetchDay = () => new Date().toDateString()
+}) {
   const jobs = typeof source === 'function' ? source : () => source;
   const agent = makeAgent(ai);
+  /* 외부 공고 주소는 하루 횟수 제한을 둔다 (같은 withDailyLimit 패턴). rawText 분석은 제한하지 않는다 */
+  const fetchExternalLimited = withDailyLimit(url => fetchExternalText(url, { fetchImpl: externalFetch }), externalFetchLimit, externalFetchDay);
   const consent = b => { if (b.consent !== true) throw new HttpError(403, 'no_consent', 'AI로 보내는 데 먼저 동의해야 합니다.'); };
   const GET = {
     '/api/health': () => { const all = jobs(); return { ok: true, ai: mode, jobs: all.length, recheck: needCheck(all, day, stale) }; },
@@ -113,6 +122,34 @@ export function createApp({ ai, jobs: source, mode = 'fake', origins = [], log =
     '/api/facts': (b, sig) => { const x = { student: readStudent(b.student), qa: readQa(b.qa, true) }; consent(b); return agent.organize(x, sig); },
     '/api/jobs/recommend': (b, sig) => { const x = { student: readStudent(b.student), facts: readFacts(b.facts) }; if (x.facts.length) consent(b); return agent.recommendJobs(x, jobs(), sig, day, stale); },
     '/api/postings/check': b => { const p = readPosting({ text: b.text }, jobs(), true); return { id: p.key, text: p.text, warnings: postingWarnings(p.text, readStudent(b.student)) }; },
+    '/api/jobs/analyze-external': async b => {
+      const rawText = str(b.rawText, 'rawText', MAX_RAW_TEXT);
+      const url = str(b.url, 'url', MAX_URL);
+      if (!rawText && !url) throw bad('url이나 rawText 중 하나는 보내 주세요.');
+      /* rawText가 있으면 그걸 먼저 쓴다 (사이트가 크롤링을 막는 경우) */
+      let text = rawText, source = rawText ? 'rawText' : 'url', fetched = false, finalUrl = url || null;
+      if (!text) {
+        const checked = parseExternalUrl(url);
+        if (checked.error === 'invalid_url') throw bad('url 형식이 올바르지 않습니다.');
+        if (checked.error) throw new HttpError(400, 'blocked_url', '이 주소는 불러올 수 없습니다. 공고 내용을 직접 붙여넣어(rawText) 주세요.');
+        let page;
+        try { page = await fetchExternalLimited(url); }
+        catch (e) {
+          if (e instanceof AIError && e.code === 'ai_limit') throw new HttpError(429, 'rate_limit', '오늘 외부 공고 주소를 불러올 수 있는 횟수를 모두 썼습니다. 공고 내용을 직접 붙여넣어(rawText) 주세요.');
+          throw e;
+        }
+        if (!page.ok) {
+          if (page.reason === 'blocked_url') throw new HttpError(400, 'blocked_url', '이 주소는 불러올 수 없습니다. 공고 내용을 직접 붙여넣어(rawText) 주세요.');
+          return { ok: false, source: 'url', url, finalUrl, fetched: false, fetchError: page.reason, notice: '공고 페이지를 자동으로 불러오지 못했습니다. 페이지 내용을 복사해 rawText로 붙여넣어 주세요.', text: '', extracted: null, company: null, visaSignal: null };
+        }
+        text = page.text; fetched = true; finalUrl = page.finalUrl;
+      }
+      const extracted = extractPosting(text);
+      let company;
+      try { company = await companyVerifier({ bizNo: extracted.bizNo, companyName: extracted.companyName, apiKey: publicDataApiKey }); }
+      catch { company = { status: 'unverified', reason: 'api_error', nts: { status: 'unverified', label: '확인 불가', b_stt_cd: '', taxType: '', endDate: '', reason: 'api_error' }, nps: { matched: false, status: 'unverified', workplaceName: '', subscriberCount: null, asOf: '', reason: 'api_error' } }; }
+      return { ok: true, source, url: url || null, finalUrl, fetched, notice: '', text, extracted, company, visaSignal: visaSignal(text) };
+    },
     '/api/fit': (b, sig) => { const x = { student: readStudent(b.student), facts: readFacts(b.facts, true), posting: readPosting(b.posting, jobs(), true) }; consent(b); return agent.fit(x, sig); },
     '/api/documents': (b, sig) => { const x = { type: pick(b.type, ['letter', 'resume'], 'type'), student: readStudent(b.student), facts: readFacts(b.facts, true), posting: readPosting(b.posting, jobs(), true) }; x.main = readMain(b.main, x.facts); x.questions = readQuestions(b.questions, x.type); consent(b); return agent.write(x, sig); },
     '/api/documents/verify': (b, sig) => { const x = { student: readStudent(b.student), facts: readFacts(b.facts, true), posting: readPosting(b.posting, jobs()), sentences: readSentences(b.sentences) }; consent(b); return agent.verifySentences(x, sig); }

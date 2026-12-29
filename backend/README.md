@@ -20,6 +20,12 @@ npm start
 
 키는 `.env`에만 적는다. 화면 코드나 저장소에 올리지 않는다.
 
+## 외부 공고 확인 (`POST /api/jobs/analyze-external`)
+
+`{ "url": "...", "rawText": "..." }` 중 하나 이상을 보내면 공고 글에서 회사명·사업자등록번호·직무·지역·자격 요건을 규칙으로 뽑고, 국세청·국민연금 확인(`company`)과 비자 신호등(`visaSignal`)을 함께 돌려준다. `rawText`가 있으면 주소를 부르지 않고 그것을 먼저 쓴다. 주소만 보낼 때는 http/https만 허용하고 localhost·사설 IP·`file:` 등은 막으며, 불러오지 못하면 `rawText`로 붙여넣으라고 안내한다. 외부 주소 불러오기는 하루 `EXTERNAL_FETCH_DAILY_LIMIT`(기본 100)번으로 제한한다.
+
+`PUBLIC_DATA_API_KEY`가 없으면 회사 확인은 `status: "unverified"`로 남고 서버는 멈추지 않는다.
+
 ## 확인
 
 ```
@@ -38,6 +44,10 @@ npm test
 | `src/app.js` | 주소, 보낸 값 검사, 동의 확인, 오류 |
 | `src/agent.js` | 질문, 경험 정리, 서류, 근거 확인에 쓰는 AI 지시문과 순서 |
 | `src/jobs.js` | 공고 표 읽기와 추천 규칙 (AI를 쓰지 않는다) |
+| `src/companyVerify.js` | 국세청 사업자 상태·국민연금 가입 사업장 확인. 키가 없거나 실패하면 '확인 불가'로 돌려준다 |
+| `src/visaSignal.js` | 공고 글의 비자 신호등(결격 제외·확인 필요·비자 명시) 규칙 (AI를 쓰지 않는다) |
+| `src/externalPosting.js` | 외부 공고 글에서 회사·직무·지역·자격 뽑기와 URL 안전 검사 |
+| `data/e7-occupations.json` | 법무부 E-7 허용 직종 94개와 키워드 (출처 메모 포함) |
 | `src/evidence.js` | 근거 번호, 숫자, 개인정보 검사 (AI를 쓰지 않는다) |
 | `src/ai.js` | AI를 부르는 유일한 곳. 다른 AI로 바꾸려면 여기만 고친다 |
 
