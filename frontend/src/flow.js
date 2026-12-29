@@ -149,6 +149,22 @@ export const checkPost = step(async () => {
 export const askedPost = (S = get()) => S.qa.some(x => x.kind === 'plan' && x.answer && x.posting === S.pick);
 export const askForPost = step(async () => { set({ asking: true, sheet: null }); await next(); });
 
+/* ---------- 두 공고 비교 ---------- */
+/* #compare로 간다. 확인한 경험이 있고 추천을 아직 안 받았으면 추천부터 받는다. 경험이 없으면 예시 비교 화면을 보여 준다 */
+export async function openCompare() {
+  const S = get(), facts = confirmed(S);
+  if (!facts.length || S.rec) return set({ screen: 'compare', err: null, sheet: null });
+  await showJobs();
+  if (get().rec) set({ screen: 'compare' });
+}
+/* 비교 화면에서 고른 공고로 바로 서류(자기소개서)까지 만든다: 공고 고르기 → 맞춰 보기 → 자기소개서 쓰기 */
+export const makeDocsFor = step(async id => {
+  choose(id);
+  await compare();
+  if (get().err || get().screen !== 'fit') return;
+  await write('letter');
+});
+
 /* ---------- 맞춰 보기와 서류 ---------- */
 const hasLetter = S => S.sents.length > 0 || !!S.qs;
 export const compare = step(async () => {
@@ -206,6 +222,8 @@ export function canGo(screen, S = get()) {
     case 'jobs': return confirmed(S).length > 0;
     case 'fit': return !!S.fit;
     case 'documents': return keptDocs(S);
+    /* 비교는 늘 열 수 있다. 경험·공고가 없으면 예시로 보여 준다 */
+    case 'compare': return true;
     default: return false;
   }
 }
