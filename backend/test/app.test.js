@@ -91,11 +91,18 @@ test('이력서: 같은 곳의 일은 묶고, 묶음의 제목과 기간도 근�
     assert.deepEqual(r.profile.map(x => x.label), ['학력', '한국어', '언어'], '학력·한국어·언어 칸은 AI 없이 조건으로 만든다');
   })();
 });
-test('화면을 보여 주고, 다른 파일은 주지 않는다', using({}, async app => {
-  const get = p => fetch(app.base + p); const r = await get('/');
-  assert.equal(r.status, 200); assert.match(await r.text(), /app\.js/); assert.match(r.headers.get('content-security-policy'), /script-src 'self'/); assert.equal((await get('/app.js')).status, 200);
-  for (const p of ['/.env', '/src/ai.js', '/../package.json', '/%2e%2e/package.json', '/index.html']) assert.equal((await get(p)).status, 404, p);
-}));
+test('기본으로는 옛 화면 대신 JSON 상태만 주고, 레거시 화면은 SERVE_LEGACY_UI로만 연다', async () => {
+  await using({ enableExternalAnalyze: false }, async app => {
+    const get = p => fetch(app.base + p); const r = await get('/'), body = await r.json();
+    assert.equal(r.status, 200); assert.equal(body.ok, true); assert.equal(body.service, 'busan-job-buddy-api'); assert.match(r.headers.get('content-type'), /application\/json/);
+    for (const p of ['/app.js', '/.env', '/src/ai.js', '/../package.json', '/%2e%2e/package.json', '/index.html']) assert.equal((await get(p)).status, 404, p);
+    assert.equal((await app.call('/api/jobs/analyze-external', { rawText: '회사명: 가상' })).status, 404, '제외 기능은 기본으로 닫혀 있다');
+  })();
+  await using({ serveLegacyUi: true }, async app => {
+    const get = p => fetch(app.base + p); const r = await get('/');
+    assert.equal(r.status, 200); assert.match(await r.text(), /app\.js/); assert.match(r.headers.get('content-security-policy'), /script-src 'self'/); assert.equal((await get('/app.js')).status, 200);
+  })();
+});
 test('맞춰 보기: 근거 없는 "있음"은 없음으로 바꾸고, 지원 이유는 경험으로 치지 않는다', async () => {
   const f = [...facts, { ...facts[0], id: 'F2', posting: 'ex01' }], n = (level, refs, ko = '팔았습니다.', source = 'P2') => ({ need: '일', need_native: '', source, level, refs, ko, native: 'n' });
   let main = ['F2', 'F9'];

@@ -2,11 +2,16 @@
   "name": "busan-job-buddy-backend",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.9" },
+  "engines": {
+    "node": ">=22.9"
+  },
   "scripts": {
     "start": "node --env-file-if-exists=.env src/server.js",
     "test": "node --test \"test/*.test.js\" \"test/*.test.mjs\"",
     "examples": "node test/examples.js",
     "eval": "node --env-file-if-exists=.env scripts/eval.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0"
   }
 }

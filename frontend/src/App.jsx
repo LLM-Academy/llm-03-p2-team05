@@ -1,6 +1,6 @@
 /* 화면 틀: 위(이름, 언어, 단계), 가운데(지금 화면), 아래 고정 버튼, 기다림 화면.
    주소의 #뒤가 화면 이름이다(#profile, #chat …). 휴대폰의 뒤로 가기도 된다. */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Menu, Sparkles, X } from 'lucide-react';
 import { canKeep, get, hasWork, set, useStore, useT } from './store.js';
 import { STEPS, STEP_OF } from './words.js';
@@ -31,8 +31,14 @@ export default function App() {
       setBoot({ opt, schema, mode: h.ai, fail: false });
     }).catch(() => setBoot(b => ({ ...b, fail: true })));
   }, []);
-  /* 화면이 바뀌면 주소와 맨 위로 */
+  /* 화면이 바뀌면 주소와 맨 위로. 처음 열 때 주소의 #화면이 열 수 있는 화면이면 그 화면을 먼저 연다 (#compare 공유 링크) */
+  const opened = useRef(false);
   useEffect(() => {
+    if (!opened.current) {
+      opened.current = true;
+      const want = location.hash.slice(1);
+      if (want && want !== S.screen && SCREENS[want] && canGo(want)) { go(want); return; }
+    }
     if (location.hash.slice(1) !== S.screen) try { history.pushState(null, '', '#' + S.screen); } catch { /* 주소를 바꿀 수 없는 곳(미리보기 틀 등)에서는 넘어간다 */ }
     scrollTo(0, 0);
     document.querySelector('main h1')?.focus({ preventScroll: true });

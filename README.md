@@ -28,6 +28,7 @@
 | [부산 유학생 지원 서류 에이전트 기획서](docs/부산-유학생-지원서류-에이전트-기획서.md) | **기준 문서.** 확정한 주제와 핵심 기능 |
 | [부산 유학생 취업 기획안 취합본](docs/부산-유학생-취업-기획안-취합본.md) | 참고용: 재현, 세윤, 유희, 현진, 수빈의 기획안을 모은 수정 전 버전 |
 | [CLAUDE.md](CLAUDE.md) | Claude Code로 작업할 때 따르는 공통 규칙 |
+| [DEPLOY.md](DEPLOY.md) | 배포 방법: Render(백엔드 `Dockerfile`·`render.yaml`) + Cloudflare Pages(화면) |
 
 ## 폴더
 
