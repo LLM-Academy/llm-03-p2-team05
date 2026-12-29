@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { COLUMNS, loadJobs, parseCSV } from '../src/jobs.js';
 import {
   ENDPOINTS, run, parseArgs, toCsv, csvCell, isoDate, mapDegree, mapCareer, redact,
-  parseXmlItems, parseMoefBody, parseLocalXml, parseTourBody, moefRow, localRow, tourRow,
+  parseXmlItems, parseMoefBody, parseLocalXml, parseTourBody, moefRow, localRow, tourRow, tourSalary,
 } from '../scripts/fetch-jobs.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -105,7 +105,7 @@ test('지방공공기관 XML 응답을 jobs.csv 줄로 바꾼다', () => {
   assert.equal(b['고용 형태'], '기간제');
 });
 
-test('관광인 응답을 jobs.csv 줄로 바꾼다 (급여·고용형태 코드와 없는 링크는 비워 둔다)', () => {
+test('관광인 응답을 jobs.csv 줄로 바꾼다 (실측한 급여 코드만 쓰고, 고용형태 코드와 없는 링크는 비워 둔다)', () => {
   const { total, items } = parseTourBody(readFixture('tour.json'));
   assert.equal(total, 1);
   const row = tourRow(items[0], today);
@@ -115,7 +115,11 @@ test('관광인 응답을 jobs.csv 줄로 바꾼다 (급여·고용형태 코드
   assert.equal(row['근무 지역'], '부산광역시 강서구 공항앞길85번길 25 (대저2동)');
   assert.equal(row['마감일'], ''); // rcptDdlnDe가 빈 값 → 상시로 추정하지 않는다
   assert.equal(row['원문 링크'], ''); // 응답에 원문 URL 필드가 없다
-  for (const c of ['직무 분야', '업무 내용', '고용 형태', '학력', '경력', '한국어', '필수 언어', '우대 언어', '연봉', '비자', '제출 서류', '확인한 사람']) {
+  assert.equal(row['연봉'], '2,800만원'); // salStleCd=JC0601(연봉), wageAmt=28000000 — 실측 문서 기준
+  assert.equal(tourSalary({ salStleCd: 'JC0602', wageAmt: '2670000' }), '월 2,670,000원');
+  assert.equal(tourSalary({ salStleCd: 'JC0699', wageAmt: '1000' }), '', '모르는 급여 코드는 비워 둔다');
+  assert.equal(tourSalary({ salStleCd: 'JC0601', wageAmt: '' }), '');
+  for (const c of ['직무 분야', '업무 내용', '고용 형태', '학력', '경력', '한국어', '필수 언어', '우대 언어', '비자', '제출 서류', '확인한 사람']) {
     assert.equal(row[c], '', c);
   }
 });

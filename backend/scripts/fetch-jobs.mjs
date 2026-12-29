@@ -13,9 +13,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { COLUMNS } from '../src/jobs.js';
+import { buildDetails, detailCsv } from './job-details.mjs';
 
 const BACKEND_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_OUT = path.join(BACKEND_ROOT, 'data', 'jobs.draft.csv');
+const DEFAULT_DETAIL_CACHE = path.join(BACKEND_ROOT, 'data', '.cache', 'moef-detail.json');
+/* --out이 a/jobs.draft.csv면 검토 파일은 a/jobs.draft.detail.csv */
+export const detailPathFor = out => out.replace(/\.csv$/i, '') + '.detail.csv';
 const PAGE_SIZE = 100;
 const MAX_PAGES = 50;
 const TIMEOUT_MS = 30_000;
@@ -37,6 +41,9 @@ export const USAGE = `공고 초안 수집 스크립트 (공공데이터 API 3�
   --out <경로>        초안 CSV를 쓸 곳 (기본: backend/data/jobs.draft.csv)
   --dry-run           API만 불러 결과 요약만 보고 파일은 쓰지 않는다
   --input-dir <폴더>  API를 부르지 않고 저장해 둔 응답(moef.json, local.xml, tour.json)으로 만든다
+  --detail            공고마다 지원 자격·우대·결격 사유·전형·첨부 파일 원문을 모아 검토 파일을 따로 쓴다
+                      (재정경제부 상세 API를 공고마다 1번 부름, 캐시 3일, 호출 간격 0.3초, 최대 120회)
+  --detail-out <경로> 검토 파일을 쓸 곳 (기본: 초안 파일 이름에 .detail.csv)
   --help, -h          이 안내
 `;
 
@@ -265,7 +272,18 @@ export function localRow(item, today) {
   };
 }
 
-/* 한국관광공사 관광인 채용정보: 급여·고용형태·학력·경력이 코드라서 코드표 없이는 비워 둔다. 원문 URL 필드도 없다 */
+/* 관광인 급여: 실측 문서(docs/공공데이터_API_7종_실측결과.md)에서 JC0601은 연봉, JC0602는 월급으로 확인한 두 코드만 쓴다.
+   다른 코드나 숫자가 아닌 금액은 비워 둔다 */
+export function tourSalary(item) {
+  const n = Number(String(item?.wageAmt ?? '').replace(/[^0-9]/g, ''));
+  if (!Number.isFinite(n) || n <= 0) return '';
+  const won = x => x.toLocaleString('ko-KR');
+  if (item.salStleCd === 'JC0601') return n % 10000 === 0 ? `${won(n / 10000)}만원` : `${won(n)}원`;
+  if (item.salStleCd === 'JC0602') return `월 ${won(n)}원`;
+  return '';
+}
+
+/* 한국관광공사 관광인 채용정보: 고용형태·학력·경력이 코드라서 코드표 없이는 비워 둔다. 원문 URL 필드도 없다 */
 export function tourRow(item, today) {
   const id = blankish(item?.empmnInfoNo);
   if (!id) return null;
@@ -275,6 +293,7 @@ export function tourRow(item, today) {
     '회사': collapse(item.corpoNm),
     '직무': collapse(item.empmnTtl),
     '근무 지역': collapse(item.wrkpAdres),
+    '연봉': tourSalary(item),
     '마감일': isoDate(item.rcptDdlnDe),
     '확인 날짜': today,
   };
@@ -294,15 +313,16 @@ export function toCsv(rows) {
 /* ---------- 실행 ---------- */
 
 export function parseArgs(argv) {
-  const o = { out: null, dryRun: false, inputDir: null, help: false };
+  const o = { out: null, dryRun: false, inputDir: null, help: false, detail: false, detailOut: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--help' || a === '-h') o.help = true;
     else if (a === '--dry-run') o.dryRun = true;
-    else if (a === '--out' || a === '--input-dir') {
+    else if (a === '--detail') o.detail = true;
+    else if (a === '--out' || a === '--input-dir' || a === '--detail-out') {
       const v = argv[++i];
       if (!v || v.startsWith('--')) return { ...o, error: `${a} 뒤에 경로가 필요합니다.` };
-      if (a === '--out') o.out = v; else o.inputDir = v;
+      if (a === '--out') o.out = v; else if (a === '--detail-out') { o.detailOut = v; o.detail = true; } else o.inputDir = v;
     } else if (a.startsWith('--out=')) o.out = a.slice('--out='.length);
     else if (a.startsWith('--input-dir=')) o.inputDir = a.slice('--input-dir='.length);
     else return { ...o, error: `모르는 옵션입니다: ${a}` };
@@ -318,6 +338,7 @@ const SOURCES = [
 
 export async function run(argv = process.argv.slice(2), {
   env = process.env, log = console.log, error = console.error, fetchImpl = globalThis.fetch, now = new Date(),
+  sleep, detailCacheFile = DEFAULT_DETAIL_CACHE,
 } = {}) {
   const opts = parseArgs(argv);
   if (opts.help) { log(USAGE); return 0; }
@@ -332,7 +353,7 @@ export async function run(argv = process.argv.slice(2), {
   }
 
   const today = todayKst(now);
-  const rows = [], seen = new Set(), summary = [];
+  const rows = [], seen = new Set(), summary = [], raws = new Map();
 
   for (const s of SOURCES) {
     try {
@@ -343,6 +364,7 @@ export async function run(argv = process.argv.slice(2), {
         if (!row) continue;
         if (seen.has(row['번호'])) { dup++; continue; }
         seen.add(row['번호']);
+        raws.set(row['번호'], { source: s.key, item: it });
         rows.push(row);
         count++;
       }
@@ -375,6 +397,17 @@ export async function run(argv = process.argv.slice(2), {
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, toCsv(rows), 'utf8');
   log(`초안 파일: ${out}`);
+
+  if (opts.detail) {
+    const d = await buildDetails(rows, raws, { key, fetchImpl, today, inputDir: opts.inputDir, cacheFile: opts.inputDir ? null : detailCacheFile, sleep });
+    const detailOut = opts.detailOut ? path.resolve(opts.detailOut) : detailPathFor(out);
+    fs.mkdirSync(path.dirname(detailOut), { recursive: true });
+    fs.writeFileSync(detailOut, detailCsv(d.rows), 'utf8');
+    log(`상세: 재정경제부 상세 ${d.ok}건 받음, 실패 ${d.failed}건, 한도로 건너뜀 ${d.skipped}건 (API 호출 ${d.calls}회)`);
+    const foreign = d.rows.filter(r => r['외국인 관련 문장(원문)']).length;
+    log(`외국인 관련 낱말이 든 공고: ${foreign}건 (원문 문장만 옮김, 판단은 사람이 함)`);
+    log(`검토 파일: ${detailOut}`);
+  }
   log('이 파일에는 실제 공고가 들어가니 공개 저장소에 올리지 마세요. 빈 칸을 다 채운 뒤 data/jobs.csv로 옮기고 .env의 JOBS_FILE을 바꿉니다.');
   return 0;
 }

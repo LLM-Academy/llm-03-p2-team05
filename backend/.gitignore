@@ -8,3 +8,5 @@ data/.cache/
 # 회사 검증 결과와 사람이 적은 사업자등록번호 표
 data/company-check.csv
 data/company-ids.csv
+# fetch-jobs --detail 검토 파일 (공고 원문이 들어감)
+data/*.detail.csv
