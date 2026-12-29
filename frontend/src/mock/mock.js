@@ -12,10 +12,21 @@ const reply = (status, v) => new Response(JSON.stringify(v), { status, headers: 
 const fail = (status, code, message) => reply(status, { error: { code, message } });
 const sources = (base, facts) => { const s = clone(base); facts.forEach(f => { s[f.id] = { label: '내 답변 ' + f.answer, text: f.quote }; }); return s; };
 const plan = id => ({ kind: 'plan', text: 'Nếu được nhận vào công ty này, bạn muốn thử làm việc gì?', ko: '이 회사에 들어가면 어떤 일을 해 보고 싶나요?', about: '', posting: id });
+/* 서버 evidence.profileOf와 같은 모양: 이력서 기본 칸([{ label, value }]) */
+const CERT = /(기사|기능사|기능장|산업기사|자격증|면허|자격|컴퓨터활용능력|컴활|워드프로세서|한국사능력검정|TOEIC|토익|OPIc|오픽|토플|TOEFL|IELTS|MOS)/i;
+const profileOf = s => {
+  const skills = String(s?.skills || '').trim(), label = !skills ? '' : (CERT.test(skills) ? '자격과 도구' : '사용 기술');
+  return [
+    ['학력', [s?.major, s?.degree].filter(Boolean).join(' · ')],
+    ['한국어', [s?.topik ? 'TOPIK ' + s.topik + '급' : '', s?.kiip ? '사회통합프로그램 ' + s.kiip + '단계' : ''].filter(Boolean).join(', ')],
+    ['언어', (s?.languages || []).join(', ')], [label, skills], ['회사 경력', s?.workYears ? s.workYears + '년' : '']
+  ].filter(x => x[1]).map(([label, value]) => ({ label, value }));
+};
 
 export async function mockFetch(url, init = {}) {
   const p = url.replace(/^.*\/api\//, ''), b = init.body ? JSON.parse(init.body) : {}, sig = init.signal;
   if (p === 'options') return reply(200, E.options);
+  if (p === 'doc-schema') return reply(200, E.docSchema);
   if (p === 'health') return reply(200, { ok: true, ai: 'mock', jobs: E.rec.total, recheck: [] });
   await wait(p === 'documents' ? 3500 : 500, sig);
   if (p !== 'postings/check' && p !== 'jobs/recommend' && b.consent !== true) return fail(403, 'no_consent', 'AI로 보내는 데 먼저 동의해야 합니다.');
@@ -46,7 +57,20 @@ export async function mockFetch(url, init = {}) {
     }
     case 'documents': {
       const src = sources(E.fit.sources, facts), fix = s => ({ ...s, refs: s.refs.map(r => (r[0] === 'F' ? first : r)) });
-      if (b.type === 'resume') return reply(200, { type: 'resume', sentences: facts.filter(f => !f.posting).map(f => ({ section: '경험', ko: '예시 경험 항목 (' + f.id + ')', native: '(bản dịch mẫu) ' + f.native, kind: 'fact', refs: [f.id], period: '', status: 'ok', reason: '' })), sources: src });
+      if (b.type === 'resume') return reply(200, { type: 'resume', sentences: facts.filter(f => !f.posting).map((f, i) => ({ section: '예시 활동', ko: '예시 경험 항목 (' + f.id + ')', native: '(bản dịch mẫu) ' + f.native, kind: 'fact', refs: [f.id], period: i ? '' : '6개월', status: 'ok', reason: '' })), profile: profileOf(b.student), sources: src });
+      if (b.type === 'portfolio') {
+        const keep = facts.filter(f => !f.posting), use = keep.length ? keep : [{ id: 'F1' }];
+        const sentences = use.slice(0, 2).flatMap((f, i) => {
+          const section = '예시 경험 ' + (i + 1), base = { section, kind: 'fact', refs: [f.id], status: 'ok', reason: '' };
+          return [
+            { ...base, part: '상황', ko: '카페에서 6개월 동안 아르바이트를 하며 손님 주문을 받았습니다.', native: '(bản dịch mẫu) 상황 문장입니다.' },
+            { ...base, part: '한 일', ko: 'Excel로 주문 내역을 정리해 동료에게 전달했습니다.', native: '(bản dịch mẫu) 한 일 문장입니다.' },
+            ...(i ? [] : [{ ...base, part: '결과', ko: '주문이 빨라져 손님이 기다리는 시간이 줄었습니다.', native: '(bản dịch mẫu) 결과 문장입니다.' }]),
+            { ...base, part: '이어지는 점', kind: 'wish', status: 'ask', reason: '말한 적 없는 생각입니다. 내 생각과 같은지 확인하세요.', ko: '이 경험을 공고의 업무에 살리고 싶습니다.', native: '(bản dịch mẫu) 이어지는 점 문장입니다.' }
+          ];
+        });
+        return reply(200, { type: 'portfolio', sentences, sources: src });
+      }
       if (b.questions?.length) {
         const questions = b.questions.map((q, i) => ({ section: '문항 ' + (i + 1), text: q.text, limit: q.limit, ask: i ? E.qs.questions[1].ask : '', askNative: i ? E.qs.questions[1].askNative : '' }));
         return reply(200, { type: 'letter', sentences: E.qs.sentences.map(fix), questions, sources: src });

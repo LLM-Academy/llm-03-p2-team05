@@ -20,12 +20,13 @@ const SCREENS = { start: Start, profile: Profile, chat: Chat, experience: Experi
 const STEP_SCREEN = ['profile', 'chat', 'experience', 'jobs', 'documents'];
 
 export default function App() {
-  const S = useStore(), t = useT(), [boot, setBoot] = useState({ opt: null, mode: '', fail: false }), [menu, setMenu] = useState(false), [hint, setHint] = useState(''), [wipe, setWipe] = useState(false);
+  const S = useStore(), t = useT(), [boot, setBoot] = useState({ opt: null, schema: null, mode: '', fail: false }), [menu, setMenu] = useState(false), [hint, setHint] = useState(''), [wipe, setWipe] = useState(false);
   useEffect(() => {
-    Promise.all([api('options'), api('health')]).then(([opt, h]) => {
+    /* 서류 양식(직무 프리셋·도구 목록)은 doc-schema에서 받는다. 없거나 옛 서버여도 화면은 일반 양식으로 뜨게 둔다 */
+    Promise.all([api('options'), api('health'), api('doc-schema').catch(() => null)]).then(([opt, h, schema]) => {
       /* 새 서버는 언어 목록을 주지 않고 답을 보고 언어를 알아낸다. 그때는 화면 언어 네 가지로 시작한다 */
       if (!opt.languages) opt = { ...opt, languages: { vi: '베트남어', ko: '한국어', zh: '중국어', en: '영어' } };
-      setBoot({ opt, mode: h.ai, fail: false });
+      setBoot({ opt, schema, mode: h.ai, fail: false });
     }).catch(() => setBoot(b => ({ ...b, fail: true })));
   }, []);
   /* 화면이 바뀌면 주소와 맨 위로 */
@@ -82,7 +83,7 @@ export default function App() {
     {S.screen === 'start' && (S.busy || S.err) && <div className="in"><Status /></div>}
     <main className={S.screen === 'start' ? '' : 'in'} key={S.screen} aria-busy={!!S.busy} onClickCapture={hold} onMouseDownCapture={hold} onKeyDownCapture={hold}>
       {boot.fail ? <div className="in"><p className="err">{t('서버에 연결하지 못했어요. 서버를 켠 뒤 새로고침해 주세요.')}</p></div>
-        : !boot.opt ? <p className="mute in">…</p> : <Screen opt={boot.opt} />}
+        : !boot.opt ? <p className="mute in">…</p> : <Screen opt={boot.opt} schema={boot.schema} />}
     </main>
     <footer><div className="in"><span>{t('완성한 글은 직접 읽고 직접 내세요. 대신 지원하지 않아요.')}</span><span>{t('추천은 합격이나 비자 허가를 뜻하지 않아요.')}</span>
       <span>{canKeep ? t('쓰던 내용은 우리 서버가 아니라 이 브라우저 탭에만 잠시 남아요. 탭을 닫거나 1시간 동안 쓰지 않으면 지워져요.') : t('이 브라우저에서는 쓰던 내용을 남길 수 없어요. 새로고침하면 지워져요.')}</span>
