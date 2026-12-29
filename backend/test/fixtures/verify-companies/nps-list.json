@@ -1,0 +1,4 @@
+{"response":{"header":{"resultCode":"00","resultMsg":"NORMAL_CODE"},"body":{"items":{"item":[
+{"bzowrRgstNo":"605813****","dataCrtYm":"202611","ldongAddrMgplDgCd":"26","ldongAddrMgplSgguCd":"350","ldongAddrMgplSgguEmdCd":"105","seq":"111","wkplJnngStcd":"1","wkplNm":"(주)테스트벡스코","wkplRoadNmDtlAddr":"부산광역시 해운대구 테스트로 1","wkplStylDvcd":"1"},
+{"bzowrRgstNo":"605813****","dataCrtYm":"202611","ldongAddrMgplDgCd":"26","ldongAddrMgplSgguCd":"350","ldongAddrMgplSgguEmdCd":"105","seq":"112","wkplJnngStcd":"2","wkplNm":"(주)테스트벡스코 옛사업장","wkplRoadNmDtlAddr":"부산광역시 해운대구 테스트로 2","wkplStylDvcd":"1"}
+]},"numOfRows":100,"pageNo":1,"totalCount":2}}}
