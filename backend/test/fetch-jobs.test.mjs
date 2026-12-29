@@ -14,7 +14,8 @@ import {
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, '..');
 const fixtures = path.join(here, 'fixtures', 'fetch-jobs');
-const exampleHead = fs.readFileSync(path.join(repo, 'data', 'jobs.example.csv'), 'utf8').split('\n')[0];
+/* Windows에서 CRLF로 받아도 같게 비교한다 (BOM과 줄 끝 \r을 뺀다) */
+const exampleHead = fs.readFileSync(path.join(repo, 'data', 'jobs.example.csv'), 'utf8').replace(/^\uFEFF/, '').split(/\r?\n/)[0];
 const NOW = new Date('2026-12-29T03:00:00+09:00'); // 기준일 2026-12-29 (KST)
 const today = '2026-12-29';
 

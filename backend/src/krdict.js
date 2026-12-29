@@ -12,7 +12,7 @@ import { createFileCache, createLimiter, plainKey, redactKey } from './api-cache
 export const KRDICT_ENDPOINT = 'https://krdict.korean.go.kr/api/search';
 export const NUM_MIN = 10;
 export const NUM_MAX = 100;
-/* trans_lang 1 = 영어. [확인 필요: 공식 문서의 언어 번호표] */
+/* trans_lang 1 = 영어. 윤후가 2026-12-29 노트북에서 실제 호출로 영어 번역이 오는 것을 확인했다 */
 export const TRANS_LANG_EN = 1;
 const TIMEOUT_MS = 15_000;
 const USER_AGENT = 'BusanJobBuddy-krdict/1.0';
