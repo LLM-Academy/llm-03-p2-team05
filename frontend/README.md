@@ -19,8 +19,9 @@ npm run build    # dist/에 올릴 파일
 
 ## 따로 배포할 때
 
-- 빌드할 때 `VITE_API_BASE=https://서버주소`를 넣는다.
+- 빌드할 때 `VITE_API_BASE=https://서버주소`를 넣는다 (없으면 같은 주소의 `/api`로 부른다).
 - 서버 `.env`의 `ALLOW_ORIGIN`에 이 화면의 주소를 넣는다.
+- Render + Cloudflare Pages 순서와 환경 변수는 저장소 루트의 [DEPLOY.md](../DEPLOY.md)에 있다.
 
 ## 화면 (주소의 # 뒤)
 

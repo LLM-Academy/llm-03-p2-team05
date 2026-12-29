@@ -1,0 +1,11 @@
+.git
+**/node_modules
+**/.env
+**/.env.*
+frontend/dist
+backend/eval/results
+backend/data/.cache
+docs
+research
+old
+yuhee

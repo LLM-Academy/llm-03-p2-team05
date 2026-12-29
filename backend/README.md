@@ -1,30 +1,31 @@
 # 부산취업짝꿍 서버
 
-학생의 답변을 받아 다음 질문, 경험 정리, 공고 추천, 공고와 맞춰 보기, 서류 작성, 근거 확인을 해 준다. 직접 눌러 볼 수 있는 화면도 들어 있다. 화면과 주고받는 형식은 [데이터 형식](docs/데이터-형식.md)에 있다.
+학생의 답변을 받아 다음 질문, 경험 정리, 공고 추천, 공고와 맞춰 보기, 서류 작성, 근거 확인을 해 준다. 화면은 `frontend/`(React)에 있고, 이 서버는 API를 맡는다. 화면과 주고받는 형식은 [데이터 형식](docs/데이터-형식.md)에 있다.
 
 ## 켜기 (키 없이)
 
-Node.js 22.9 이상이 필요하다. 설치할 라이브러리는 없다.
+Node.js 22.9 이상이 필요하다. `npm install`로 의존성을 먼저 받는다.
 
 ```
-npm start
+npm install && npm start
 ```
 
-브라우저에서 `http://localhost:8787`을 열면 화면이 나온다. 가짜 AI로 켜진다. 답은 정해져 있지만 형식은 실제와 같아서 화면을 만들 때 쓰면 된다. 일부러 근거 없는 문장도 섞여 나온다.
+가짜 AI로 켜진다. 답은 정해져 있지만 형식은 실제와 같아서 화면을 만들 때 쓰면 된다. 일부러 근거 없는 문장도 섞여 나온다. 브라우저에서 `http://localhost:8787`을 열면 JSON 상태만 나오고, 화면은 `frontend/`를 따로 켜서 본다. 옛 vanilla 화면(`public/`)은 `SERVE_LEGACY_UI=true`일 때만 나온다.
 
 ## 실제 AI로 켜기
 
-1. `npm install @anthropic-ai/sdk`
-2. `.env.example`을 `.env`로 복사하고 `AI=claude`로 바꾼다.
-3. 로그인한다: `ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart`
+1. `npm install` (`@anthropic-ai/sdk`가 `package.json`에 들어 있다)
+2. `.env.example`을 `.env`로 복사하고 `AI=claude`, `ANTHROPIC_API_KEY=...`를 넣는다.
 
-키는 `.env`에만 적는다. 화면 코드나 저장소에 올리지 않는다.
+키는 `.env`에만 적는다. 화면 코드나 저장소에 올리지 않는다. 키가 비어 있으면 서버는 시작할 때 이유를 알려 주고 멈춘다. 하루 AI 호출은 `AI_DAILY_LIMIT`(기본 500, `.env.example`·`render.yaml` 200), 같은 IP는 1분 `AI_IP_LIMIT_PER_MIN`(20)·하루 `AI_IP_DAILY_LIMIT`(60)번까지다.
 
 ## 외부 공고 확인 (`POST /api/jobs/analyze-external`)
 
-`{ "url": "...", "rawText": "..." }` 중 하나 이상을 보내면 공고 글에서 회사명·사업자등록번호·직무·지역·자격 요건을 규칙으로 뽑고, 국세청·국민연금 확인(`company`)과 비자 신호등(`visaSignal`)을 함께 돌려준다. `rawText`가 있으면 주소를 부르지 않고 그것을 먼저 쓴다. 주소만 보낼 때는 http/https만 허용하고 localhost·사설 IP·`file:` 등은 막으며, 불러오지 못하면 `rawText`로 붙여넣으라고 안내한다. 외부 주소 불러오기는 하루 `EXTERNAL_FETCH_DAILY_LIMIT`(기본 100)번으로 제한한다.
+보완 기획안에서 제외한 기능이라 기본으로 닫혀 있다. 로컬에서 볼 때만 `ENABLE_EXTERNAL_ANALYZE=true`를 넣는다. 열면 `{ "url": "...", "rawText": "..." }` 중 하나 이상을 보내 공고 글에서 회사명·사업자등록번호·직무·지역·자격 요건을 규칙으로 뽑고, 국세청·국민연금 확인(`company`)과 비자 신호등(`visaSignal`)을 함께 돌려준다. `rawText`가 있으면 주소를 부르지 않고 그것을 먼저 쓴다. 주소만 보낼 때는 http/https만 허용하고 localhost·사설 IP·`file:` 등은 막으며, 불러오지 못하면 `rawText`로 붙여넣으라고 안내한다. 외부 주소 불러오기는 하루 `EXTERNAL_FETCH_DAILY_LIMIT`(기본 100)번으로 제한한다.
 
 `PUBLIC_DATA_API_KEY`가 없으면 회사 확인은 `status: "unverified"`로 남고 서버는 멈추지 않는다.
+
+배포(Render + Cloudflare Pages)는 저장소 루트의 [DEPLOY.md](../DEPLOY.md)를 본다.
 
 ## 확인
 

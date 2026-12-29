@@ -1,7 +1,22 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { guessLang, validLang } from './lang.js';
 
 /* AI를 부르는 곳은 이 파일뿐이다. ai(task, { system, user, schema, input }, signal) → 형식에 맞는 객체 */
 export class AIError extends Error { constructor(code, detail) { super(detail || code); this.code = code; } }
+
+/* 요청마다 IP를 담아 둔다. app.js가 요청을 받을 때 여기에 IP를 넣고, withIPLimit이 읽는다 */
+export const requestMeta = new AsyncLocalStorage();
+/* 프록시(Render) 뒤에서는 X-Forwarded-For의 첫 IP가 실제 사용자다. 없으면 소켓 주소 */
+export function clientIP(headers = {}, socket) {
+  const first = String(headers['x-forwarded-for'] || '').split(',')[0].trim();
+  return (first || socket?.remoteAddress || 'unknown').replace(/^::ffff:/, '');
+}
+/* 환경 변수의 횟수 읽기. 빈 값이면 기본값, 0 이상의 정수만 받는다. 잘못된 값이면 null */
+export function readCount(value, basic) {
+  if (value === undefined || value === null || String(value).trim() === '') return basic;
+  const n = Number(value);
+  return Number.isInteger(n) && n >= 0 ? n : null;
+}
 
 /* 실제 AI. client는 공식 SDK(@anthropic-ai/sdk)의 new Anthropic() */
 export function claudeAI(client, { model = 'claude-opus-5-6', log = console.log } = {}) {
@@ -62,6 +77,25 @@ export function withDailyLimit(ai, limit, now = () => new Date().toDateString())
   return (...a) => {
     if (day !== now()) { day = now(); n = 0; }
     if (++n > limit) throw new AIError('ai_limit');
+    return ai(...a);
+  };
+}
+
+/* 같은 IP에서 AI를 1분·하루에 부를 수 있는 횟수를 넘으면 멈춘다 (한 사람이 하루 한도를 다 쓰지 못하게).
+   이 제한은 withDailyLimit 바깥에 두어, 거절한 요청은 서버 전체의 하루 한도를 쓰지 않는다 */
+export function withIPLimit(ai, { perMin = 20, perDay = 60, now = () => Date.now() } = {}) {
+  const seen = new Map();
+  let calls = 0;
+  return async (...a) => {
+    const ip = requestMeta.getStore()?.ip || 'local';
+    const ms = now(), minute = Math.floor(ms / 60_000), day = new Date(ms).toDateString();
+    let e = seen.get(ip);
+    if (!e || e.day !== day) { e = { minute, minCount: 0, day, dayCount: 0 }; seen.set(ip, e); }
+    if (e.minute !== minute) { e.minute = minute; e.minCount = 0; }
+    if (e.minCount >= perMin) throw new AIError('ai_limit', 'ip min ' + ip);
+    if (e.dayCount >= perDay) throw new AIError('ai_limit', 'ip day ' + ip);
+    e.minCount++; e.dayCount++;
+    if (++calls % 500 === 0) for (const [k, v] of seen) if (v.day !== day) seen.delete(k);
     return ai(...a);
   };
 }

@@ -8,7 +8,8 @@ export const DAY = '2026-12-28';
 export const exampleJobs = () => loadJobs(read('data/jobs.example.csv'));
 export const students = JSON.parse(read('data/students.example.json'));
 export async function startApp({ ai = fakeAI, log = () => {}, origins = ['http://localhost:3000'], ...rest } = {}) {
-  const app = createApp({ ai, jobs: exampleJobs().jobs, origins, log, day: DAY, publicDataApiKey: '', ...rest });
+  /* 테스트에서는 외부 공고 분석 라우트를 기본으로 연다 (운영 기본값은 꺼짐) */
+  const app = createApp({ ai, jobs: exampleJobs().jobs, origins, log, day: DAY, publicDataApiKey: '', enableExternalAnalyze: true, ...rest });
   await new Promise(r => app.listen(0, '127.0.0.1', r));
   const base = 'http://127.0.0.1:' + app.address().port;
   const call = async (path, body, headers = {}) => {

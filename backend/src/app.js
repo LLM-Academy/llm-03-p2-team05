@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import * as options from './options.js';
 import { makeAgent } from './agent.js';
-import { AIError, withDailyLimit } from './ai.js';
+import { AIError, withDailyLimit, requestMeta, clientIP } from './ai.js';
 import { privateInfo, mask } from './evidence.js';
 import { validLang } from './lang.js';
 import { needCheck, jobText, postingWarnings } from './jobs.js';
@@ -114,7 +114,8 @@ const PAGE_HEAD = { 'cache-control': 'no-store', 'x-content-type-options': 'nosn
 export function createApp({
   ai, jobs: source, mode = 'fake', origins = [], log = console.log, day, stale,
   companyVerifier = verifyCompany, externalFetch = globalThis.fetch, publicDataApiKey = process.env.PUBLIC_DATA_API_KEY,
-  externalFetchLimit = 100, externalFetchDay = () => new Date().toDateString()
+  externalFetchLimit = 100, externalFetchDay = () => new Date().toDateString(),
+  serveLegacyUi = process.env.SERVE_LEGACY_UI === 'true', enableExternalAnalyze = process.env.ENABLE_EXTERNAL_ANALYZE === 'true'
 }) {
   const jobs = typeof source === 'function' ? source : () => source;
   const agent = makeAgent(ai);
@@ -122,6 +123,8 @@ export function createApp({
   const fetchExternalLimited = withDailyLimit(url => fetchExternalText(url, { fetchImpl: externalFetch }), externalFetchLimit, externalFetchDay);
   const consent = b => { if (b.consent !== true) throw new HttpError(403, 'no_consent', 'AI로 보내는 데 먼저 동의해야 합니다.'); };
   const GET = {
+    /* 기본으로는 옛 화면(backend/public, 비자·회사 확인 포함) 대신 API 상태만 돌려준다. 레거시 화면은 SERVE_LEGACY_UI=true일 때만 */
+    '/': () => ({ ok: true, service: 'busan-job-buddy-api', note: 'Use the React frontend URL.' }),
     '/api/health': () => { const all = jobs(); return { ok: true, ai: mode, jobs: all.length, recheck: needCheck(all, day, stale) }; },
     '/api/options': () => ({ visas: options.VISAS, degrees: options.DEGREES, spokenLanguages: options.LANGUAGES, categories: options.CATEGORIES, nationalities: options.NATIONALITIES, kiipMax: options.KIIP_MAX }),
     /* 화면이 서류 미리보기 양식을 그릴 때 쓰는 직무 프리셋. 서버의 docSchema.js 한 곳에서만 고친다 */
@@ -165,13 +168,18 @@ export function createApp({
     '/api/documents/verify': (b, sig) => { const x = { student: readStudent(b.student), facts: readFacts(b.facts, true), posting: readPosting(b.posting, jobs()), sentences: readSentences(b.sentences) }; consent(b); return agent.verifySentences(x, sig); }
   };
 
+  /* 보완 기획안에서 제외한 기능이라 기본으로 닫아 둔다. ENABLE_EXTERNAL_ANALYZE=true일 때만 연다 */
+  if (!enableExternalAnalyze) delete POST['/api/jobs/analyze-external'];
+
   async function body(req) {
     const parts = []; let size = 0;
     for await (const c of req) { if ((size += c.length) > 200_000) throw new HttpError(413, 'too_large', '보낸 내용이 너무 깁니다.'); parts.push(c); }
     try { return obj(JSON.parse(Buffer.concat(parts).toString('utf8'))); } catch { throw bad('JSON 형식이 아닙니다.'); }
   }
 
-  return http.createServer(async (req, res) => {
+  return http.createServer((req, res) => requestMeta.run({ ip: clientIP(req.headers, req.socket) }, () => handle(req, res)));
+
+  async function handle(req, res) {
     const start = Date.now(), path = req.url.split('?')[0], origin = req.headers.origin, gone = new AbortController();
     res.on('close', () => { if (!res.writableEnded) gone.abort(); });
     const send = (status, value, code = '') => {
@@ -184,7 +192,7 @@ export function createApp({
     };
     try {
       if (req.method === 'OPTIONS') return send(204, null);
-      if (req.method === 'GET' && Object.hasOwn(PAGE, path)) { const [file, type] = PAGE[path]; return res.writeHead(200, { ...PAGE_HEAD, 'content-type': type + '; charset=utf-8' }).end(fs.readFileSync(new URL('../public/' + file, import.meta.url))); }
+      if (serveLegacyUi && req.method === 'GET' && Object.hasOwn(PAGE, path)) { const [file, type] = PAGE[path]; return res.writeHead(200, { ...PAGE_HEAD, 'content-type': type + '; charset=utf-8' }).end(fs.readFileSync(new URL('../public/' + file, import.meta.url))); }
       if (origin && !origins.includes(origin) && origin !== 'http://' + req.headers.host && origin !== 'https://' + req.headers.host) throw new HttpError(403, 'bad_origin', '허용하지 않은 주소에서 온 요청입니다.');
       if (!Object.hasOwn(GET, path) && !Object.hasOwn(POST, path)) throw new HttpError(404, 'not_found', '없는 주소입니다.');
       const table = req.method === 'GET' ? GET : req.method === 'POST' ? POST : {};
@@ -192,9 +200,14 @@ export function createApp({
       send(200, table === GET ? GET[path]() : await POST[path](await body(req), gone.signal));
     } catch (e) {
       if (e instanceof HttpError) return send(e.status, { error: { code: e.code, message: e.message } }, e.code);
-      if (e instanceof AIError) { const [status, message] = AI_MESSAGE[e.code]; if (e.message !== e.code) log('ai 오류: ' + e.message); return send(status, { error: { code: e.code, message } }, e.code); }
+      /* 모르는 AIError 코드가 와도 여기서 TypeError로 서버가 멈추지 않게 500으로 돌려준다 */
+      if (e instanceof AIError) {
+        const known = Object.hasOwn(AI_MESSAGE, e.code), [status, message] = known ? AI_MESSAGE[e.code] : [500, '서버에 문제가 생겼습니다. 다시 해 주세요.'], code = known ? e.code : 'server_error';
+        if (e.message !== e.code) log('ai 오류: ' + e.message);
+        return send(status, { error: { code, message } }, code);
+      }
       log('서버 오류: ' + (gone.signal.aborted ? '화면이 연결을 끊음' : e.stack));
       send(500, { error: { code: 'server_error', message: '서버에 문제가 생겼습니다. 다시 해 주세요.' } });
     }
-  });
+  }
 }

@@ -53,7 +53,7 @@ function JobCard({ side, m, rows, out, demo, other }) {
           </div>
           <ShiftBadge shift={r.shift} big />
         </li>)}</ol>}
-      {other && out.length > 0 && <p className="src cmp-out">{t('겹치는 말이 없어 순위 밖: ')}{out.map(x => x.fact.ko).join(' / ')}</p>}
+      {other && out.length > 0 && <p className="src cmp-out">{t('겹치는 말이 없어 순위 밖: ')}{out.map((x, i) => <span key={x.id} lang="ko">{i > 0 && ' / '}{x.fact.ko}</span>)}</p>}
     </section>
 
     <footer className="cmp-card-foot">
