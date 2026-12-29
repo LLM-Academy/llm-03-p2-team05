@@ -152,6 +152,7 @@ test('초안의 빈 칸은 직무 분야·원문 링크처럼 사람이 채울 �
   const dir = tmpDir(), out = path.join(dir, 'jobs.draft.csv'), q = quiet();
   await run(['--input-dir', fixtures, '--out', out], { env: {}, now: NOW, ...q });
   const text = fs.readFileSync(out, 'utf8');
+  assert.ok(text.startsWith('\uFEFF'), '엑셀이 한글을 바로 읽도록 UTF-8 BOM으로 시작한다');
 
   const before = loadJobs(text);
   assert.equal(before.jobs.length, 0);

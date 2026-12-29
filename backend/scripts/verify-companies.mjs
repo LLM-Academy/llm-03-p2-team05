@@ -366,7 +366,7 @@ export async function run(argv = process.argv.slice(2), {
   if (o.cacheDays > 0) cache.save();
   const out = path.resolve(o.out);
   fs.mkdirSync(path.dirname(out), { recursive: true });
-  fs.writeFileSync(out, toCsv(rows), 'utf8');
+  fs.writeFileSync(out, '\uFEFF' + toCsv(rows), 'utf8');
 
   const count = l => rows.filter(r => r['판정'].startsWith(l)).length;
   log(`API 호출 ${limiter.calls}회. 영업 중 ${count('영업 중')}곳, 부분 확인 ${count('부분 확인')}곳, 주의 ${count('주의')}곳, 확인 못 함 ${count('확인 못 함')}곳`);

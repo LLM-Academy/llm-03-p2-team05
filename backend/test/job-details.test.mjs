@@ -109,6 +109,7 @@ test('--detail: 상세 API로 원문을 모은 검토 파일을 따로 쓰고, �
   assert.match(rows.find(r => r['번호'] === 'tour-withtrip_1')['직무 분야(API 원문)'], /^J1 > J107 > J10701$/);
 
   /* 초안 표는 헤더가 그대로이고, 사람이 채울 칸은 여전히 비어 있다(비자·한국어를 지어내지 않음) */
+  assert.ok(fs.readFileSync(detailPathFor(out), 'utf8').startsWith('\uFEFF'));
   const draft = parseCSV(fs.readFileSync(out, 'utf8'));
   assert.deepEqual(draft[0], COLUMNS);
   for (const r of table(out)) for (const c of ['비자', '한국어', '필수 언어', '우대 언어', '직무 분야', '업무 내용']) assert.equal(r[c], '', `${r['번호']} ${c}`);

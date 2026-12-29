@@ -395,14 +395,14 @@ export async function run(argv = process.argv.slice(2), {
 
   const out = opts.out ? path.resolve(opts.out) : DEFAULT_OUT;
   fs.mkdirSync(path.dirname(out), { recursive: true });
-  fs.writeFileSync(out, toCsv(rows), 'utf8');
+  fs.writeFileSync(out, '\uFEFF' + toCsv(rows), 'utf8');
   log(`초안 파일: ${out}`);
 
   if (opts.detail) {
     const d = await buildDetails(rows, raws, { key, fetchImpl, today, inputDir: opts.inputDir, cacheFile: opts.inputDir ? null : detailCacheFile, sleep });
     const detailOut = opts.detailOut ? path.resolve(opts.detailOut) : detailPathFor(out);
     fs.mkdirSync(path.dirname(detailOut), { recursive: true });
-    fs.writeFileSync(detailOut, detailCsv(d.rows), 'utf8');
+    fs.writeFileSync(detailOut, '\uFEFF' + detailCsv(d.rows), 'utf8');
     log(`상세: 재정경제부 상세 ${d.ok}건 받음, 실패 ${d.failed}건, 한도로 건너뜀 ${d.skipped}건 (API 호출 ${d.calls}회)`);
     const foreign = d.rows.filter(r => r['외국인 관련 문장(원문)']).length;
     log(`외국인 관련 낱말이 든 공고: ${foreign}건 (원문 문장만 옮김, 판단은 사람이 함)`);
