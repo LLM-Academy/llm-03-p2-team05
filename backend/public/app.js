@@ -9,8 +9,8 @@ const POST = '부산 화장품 회사 해외 마케팅 신입 (가상 공고)\n�
 const TAG = { ok: '근거 있음', ask: '직접 확인', bad: '근거 없음', mine: '내가 확인함' };
 /* 맞춰 보기: 있음, 비슷함, 아직 없음 */
 const LEVEL = { have: ['ok', '있음'], near: ['ask', '비슷한 경험'], none: ['bad', '아직 없음'] };
-let OPT = null, MODE = '';
-const fresh = () => ({ step: 0, agree: false, gloss: true, lang: '', visa: 'D-10', topik: 4, kiip: 0, nat: '', degree: '4년제 졸업', major: '경영학', school: '', cert: '', years: 0, langs: ['베트남어'], jobs: ['마케팅', '판매·상담'],
+let OPT = null, MODE = '', SCHEMA = null;
+const fresh = () => ({ step: 0, agree: false, gloss: true, lang: '', visa: 'D-10', topik: 4, kiip: 0, nat: '', degree: '4년제 졸업', major: '경영학', school: '', name: '', cert: '', years: 0, langs: ['베트남어'], jobs: ['마케팅', '판매·상담'],
   qa: [], draft: '', facts: [], rec: null, job: null, pick: null, text: '', warn: [], fit: null, main: [], refit: false, questions: [], qs: null, sents: [], res: [], port: [], sources: {}, tab: 'letter', test: '무역회사에서 6개월 동안 인턴으로 일하며 매출을 30% 높였습니다.', tested: null, copied: '', extOpen: false, extUrl: '', extText: '', extBusy: false, extErr: '', extRes: null, extCopied: '' });
 let S = fresh(), busy = '', err = '', ctl = null, retry = null;
 
@@ -177,6 +177,156 @@ async function runTest() {
   S.tested = await verifyOne({ ko: S.test.trim(), kind: 'fact', refs: [] }, '문장과 근거를 대조하고 있습니다', runTest); render();
 }
 
+/* ---------- 통합 서류 스키마 미리보기(3종 양식) ----------
+   서버 src/docSchema.js와 같은 모양이다. 직무 프리셋·도구 목록은 GET /api/doc-schema에서 받아 쓴다 */
+const splitVals = v => (Array.isArray(v) ? v : String(v ?? '').split(/[,/]/)).map(x => String(x).trim()).filter(Boolean);
+function paragraphsOf(list, max = 3) {
+  const out = []; let buf = [], n = 0;
+  const flush = () => { if (buf.length) { out.push(buf.join(' ')); buf = []; n = 0; } };
+  for (const s of list) {
+    const raw = String((s && typeof s === 'object' ? s.ko : s) ?? '').trim(); if (!raw) continue;
+    const pieces = raw.split(/\n\s*\n+/).map(x => x.replace(/\s*\n\s*/g, ' ').trim()).filter(Boolean);
+    if (pieces.length > 1) flush();
+    for (const p of pieces) { buf.push(p); if (++n >= max || pieces.length > 1) flush(); }
+  }
+  flush(); return out;
+}
+function resolveTrackClient(raw) {
+  const presets = SCHEMA?.presets || {}, ids = (SCHEMA?.trackIds || []).filter(id => id !== 'general');
+  const s = String(raw ?? '').trim(); if (!s) return 'general';
+  const lower = s.toLowerCase();
+  if (presets[s]) return s; if (presets[lower]) return lower;
+  for (const id of ids) { const p = presets[id]; if (s === p.jobCategory || s === p.label || (p.aliases || []).some(a => a.toLowerCase() === lower)) return id; }
+  const hit = (txt, a) => (/^[A-Za-z0-9.\s+-]+$/.test(a) && /[a-z]/i.test(a)
+    ? new RegExp('(^|[^A-Za-z0-9])' + a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![A-Za-z0-9])', 'i').test(txt) : txt.toLowerCase().includes(a.toLowerCase()));
+  for (const id of ids) if ((presets[id].aliases || []).some(a => hit(s, a))) return id;
+  return 'general';
+}
+const currentJobInfo = () => { const j = S.job; return { company: j?.company || null, role: j?.title || (S.text ? String(S.text).split('\n').map(x => x.trim()).filter(Boolean)[0] || null : null), category: j?.category || null }; };
+const currentTrack = () => { const j = currentJobInfo(); return resolveTrackClient(j.category || j.role || (S.jobs || [])[0] || ''); };
+function extractToolsClient(text) {
+  const s = String(text ?? ''); if (!s.trim()) return [];
+  const out = [];
+  for (const t of (SCHEMA?.tools || [])) {
+    if (out.includes(t.label)) continue;
+    const on = t.keywords.some(k => (/^[A-Za-z0-9.\s+-]+$/.test(k) && /[a-z]/i.test(k)
+      ? new RegExp('(^|[^A-Za-z0-9])' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![A-Za-z0-9])', 'i').test(s) : s.toLowerCase().includes(k.toLowerCase())));
+    if (on) out.push(t.label);
+  }
+  return out;
+}
+const profileOfClient = () => {
+  const cert = S.cert.trim();
+  return {
+    photoSlot: true,
+    degree: [S.school, S.major, S.degree].map(x => String(x || '').trim()).filter(Boolean).join(' · ') || null,
+    koreanLevel: topikText() + (S.kiip ? ', 사회통합프로그램 ' + S.kiip + '단계' : ''),
+    languages: S.langs || [],
+    skillsLabel: cert ? skillsLabel(cert) : null,
+    skills: splitVals(cert),
+    workYears: S.years ? S.years + '년' : null
+  };
+};
+/* 기존 화면 상태(S)를 통합 스키마 묶음 { track, coverLetter, resume, portfolio }로 묶는다 */
+function buildBundle() {
+  const trackId = currentTrack(), preset = SCHEMA?.presets?.[trackId] || SCHEMA?.presets?.general || { domainFields: [] };
+  const job = currentJobInfo();
+  const HEAD = { '지원 동기': '지원 동기', '관련 경험': '직무 관련 경험', '직무 관련 경험': '직무 관련 경험', '입사 후 할 일': '입사 후 포부', '입사 후 포부': '입사 후 포부' };
+  const qs = S.qs || [], groups = new Map();
+  for (const s of S.sents.filter(used)) {
+    let hd = String(s.section || '').trim() || '직무 관련 경험'; hd = HEAD[hd] || hd;
+    const m = /^문항\s*(\d+)$/.exec(hd); if (m && qs[Number(m[1]) - 1]?.text) hd = qs[Number(m[1]) - 1].text;
+    if (!groups.has(hd)) groups.set(hd, []); groups.get(hd).push(s);
+  }
+  const sections = [...groups].map(([heading, rows]) => ({ heading, paragraphs: paragraphsOf(rows), evidenceIds: [...new Set(rows.flatMap(r => r.refs || []).map(String))] })).filter(x => x.paragraphs.length);
+  const coverLetter = { company: job.company, role: job.role, sections, evidenceIds: [...new Set(sections.flatMap(x => x.evidenceIds))] };
+  const rGroups = new Map();
+  for (const s of S.res.filter(used)) { const t = String(s.section || '').trim() || '경험'; if (!rGroups.has(t)) rGroups.set(t, []); rGroups.get(t).push(s); }
+  const experiences = [...rGroups].map(([title, rows]) => ({ title, period: rows.map(r => String(r.period || '').trim()).find(Boolean) || null, role: null, highlights: rows.map(r => String(r.ko || '').trim()).filter(Boolean), evidenceIds: [...new Set(rows.flatMap(r => r.refs || []).map(String))] })).filter(x => x.highlights.length);
+  const resume = { profile: profileOfClient(), experiences, evidenceIds: [...new Set(experiences.flatMap(x => x.evidenceIds))] };
+  const PART = { '상황': 'situation', '한 일': 'actions', '결과': 'outcome', '이어지는 점': 'relevance', '직무 연결': 'relevance' };
+  const pGroups = new Map();
+  for (const s of S.port.filter(used)) { const t = String(s.section || '').trim() || '경험'; if (!pGroups.has(t)) pGroups.set(t, []); pGroups.get(t).push(s); }
+  const cases = [];
+  for (const [title, rows] of pGroups) {
+    const take = k => rows.filter(r => (PART[String(r.part || '').trim()] || 'actions') === k).map(r => String(r.ko || '').trim()).filter(Boolean);
+    const situation = take('situation'), actions = take('actions'), outcome = take('outcome'), relevance = take('relevance');
+    if (!situation.length && !actions.length && !outcome.length && !relevance.length) continue;
+    const refs = [...new Set(rows.flatMap(r => r.refs || []).map(String))];
+    const sourceText = [...new Set([...rows.map(r => String(r.ko || '').trim()), ...refs.filter(k => /^[FS]/.test(k)).map(k => String(S.sources?.[k]?.text || '').trim())])].filter(Boolean).join('\n');
+    cases.push({ id: 'case-' + (cases.length + 1), title, period: null, role: null, summary: null, situation: situation.join(' ') || null, actions, outcome: outcome.join(' ') || null, relevance: relevance.join(' ') || null, tools: extractToolsClient(sourceText), metrics: [], artifacts: [], evidenceIds: refs, domainFields: Object.fromEntries((preset.domainFields || []).map(f => [f.key, null])) });
+  }
+  const portfolio = { track: trackId, cases, evidenceIds: [...new Set(cases.flatMap(c => c.evidenceIds))] };
+  return { track: trackId, coverLetter, resume, portfolio };
+}
+const docChip = (k, v) => h('span', { class: 'doc-chip' }, h('b', {}, k), ' ', v);
+/* ① 자기소개서: 문단형 3단 */
+function coverPaper(b) {
+  const job = currentJobInfo(), preset = SCHEMA?.presets?.[b.track] || { label: '공통' };
+  const headline = [job.company, job.role].filter(Boolean).join(' · ') || '지원 자기소개서';
+  return h('article', { class: 'doc-paper doc-cover', id: 'doc-preview', 'data-doc': 'coverLetter', 'data-track': b.track, 'data-evidence-ids': b.coverLetter.evidenceIds.join(',') },
+    h('div', { class: 'doc-masthead' },
+      h('span', { class: 'doc-kind' }, '자기소개서'),
+      h('h3', { class: 'doc-headline' }, headline),
+      h('p', { class: 'doc-sub' }, '지원 직무 분야 · ' + (preset.label || '공통'))),
+    b.coverLetter.sections.length
+      ? b.coverLetter.sections.map(sec => h('section', { class: 'cv-section', 'data-section': sec.heading, 'data-evidence-ids': sec.evidenceIds.join(',') },
+          h('h4', {}, sec.heading), sec.paragraphs.map(p => h('p', {}, p))))
+      : h('p', { class: 'doc-empty' }, '아직 승인된 문장이 없습니다. 아래에서 문장을 확인하거나 “내가 확인했어요, 넣기”를 눌러 주세요.'));
+}
+/* ② 이력서: 표·타임라인 표준 양식 */
+function resumePaper(b) {
+  const p = b.resume.profile, job = currentJobInfo(), name = S.name.trim();
+  const rows = [
+    ['학력', p.degree], ['한국어', p.koreanLevel], ['언어', p.languages.length ? p.languages.join(', ') : null],
+    [p.skillsLabel || '사용 기술', p.skills.length ? p.skills.join(', ') : null], ['회사 경력', p.workYears], ['비자', S.visa]
+  ].filter(x => x[1]);
+  return h('article', { class: 'doc-paper doc-resume', id: 'doc-preview', 'data-doc': 'resume', 'data-track': b.track, 'data-evidence-ids': b.resume.evidenceIds.join(',') },
+    h('div', { class: 'res-head' },
+      h('div', { class: 'res-id' },
+        h('span', { class: 'doc-kind' }, '이력서'),
+        h('h3', { class: 'res-name' + (name ? '' : ' is-empty'), id: 'res-name' }, name || '이름'),
+        h('p', { class: 'res-role' }, [job.role, job.company].filter(Boolean).join(' · ') || '지원 직무')),
+      h('div', { class: 'photo-slot', role: 'img', 'aria-label': '증명사진 자리 (3×4)' }, h('span', {}, '증명사진', h('br'), '3 × 4'))),
+    rows.length > 0 && h('table', { class: 'res-table' }, h('tbody', {}, rows.map(([k, v]) => h('tr', {}, h('th', { scope: 'row' }, k), h('td', {}, String(v)))))),
+    h('section', { class: 'res-timeline' },
+      h('h4', {}, '경험'),
+      b.resume.experiences.length
+        ? h('ol', { class: 'res-list' }, b.resume.experiences.map(e => h('li', { class: 'res-item' },
+            h('div', { class: 'res-item-head' }, h('strong', {}, e.title), e.period && docChip('기간', e.period), e.role && docChip('역할', e.role)),
+            h('ul', { class: 'res-highlights' }, e.highlights.map(x => h('li', {}, x))))))
+        : h('p', { class: 'doc-empty' }, '아직 승인된 이력서 항목이 없습니다.')));
+}
+/* ③ 포트폴리오: 직무 맞춤 카드형 */
+function portfolioPaper(b) {
+  const preset = SCHEMA?.presets?.[b.track] || { label: '공통', domainFields: [], displayPriority: ['situation', 'actions', 'outcome', 'relevance', 'artifacts'] };
+  const job = currentJobInfo();
+  const block = (c, key) => {
+    if (key === 'situation') return c.situation && h('div', { class: 'pf-block pf-situation' }, h('span', { class: 'pf-label' }, '상황'), h('p', {}, c.situation));
+    if (key === 'actions') return c.actions.length > 0 && h('div', { class: 'pf-block pf-actions' }, h('span', { class: 'pf-label' }, '한 일'), h('ul', {}, c.actions.map(a => h('li', {}, a))));
+    if (key === 'outcome') return c.outcome && h('div', { class: 'pf-block pf-outcome' }, h('span', { class: 'pf-label' }, '결과'), h('p', {}, c.outcome));
+    if (key === 'relevance') return c.relevance && h('div', { class: 'pf-block pf-relevance' }, h('span', { class: 'pf-label' }, '직무 연결'), h('p', {}, c.relevance));
+    if (key === 'metrics') return c.metrics.length > 0 && h('div', { class: 'pf-block pf-metrics' }, h('span', { class: 'pf-label' }, '지표'), h('div', { class: 'pf-chips' }, c.metrics.map(m => h('span', { class: 'doc-chip' }, h('b', {}, m.label), ' ', m.value))));
+    if (key === 'domainFields') {
+      const rows = (preset.domainFields || []).map(f => [f.label, c.domainFields?.[f.key]]).filter(([, v]) => (Array.isArray(v) ? v.length : (v !== null && v !== undefined && String(v).trim() !== '')));
+      return rows.length > 0 && h('dl', { class: 'pf-domain' }, rows.flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, Array.isArray(v) ? v.join(', ') : String(v))]));
+    }
+    if (key === 'artifacts') return h('div', { class: 'pf-artifacts' + (c.artifacts.length ? '' : ' is-placeholder') }, h('span', { class: 'pf-label' }, '결과물'),
+      c.artifacts.length ? h('ul', {}, c.artifacts.map(a => h('li', {}, a.label + ' — ' + a.url))) : h('span', { class: 'pf-artifact-slot' }, '결과물 링크 · 캡처 자리'));
+    return null;
+  };
+  return h('article', { class: 'doc-paper doc-portfolio', id: 'doc-preview', 'data-doc': 'portfolio', 'data-track': b.track, 'data-evidence-ids': b.portfolio.evidenceIds.join(',') },
+    h('div', { class: 'pf-head' },
+      h('div', {}, h('span', { class: 'doc-kind' }, '포트폴리오'), h('h3', { class: 'pf-title' }, [job.role, job.company].filter(Boolean).join(' · ') || '경험 사례 정리'), h('p', { class: 'pf-sub' }, '경험 사례 ' + b.portfolio.cases.length + '개 · 지원 직무 분야 ' + (preset.label || '공통'))),
+      h('span', { class: 'track-badge', 'data-track': b.track }, preset.label || '공통')),
+    b.portfolio.cases.length
+      ? h('ol', { class: 'pf-cases' }, b.portfolio.cases.map((c, i) => h('li', { class: 'pf-case', 'data-case-id': c.id },
+          h('div', { class: 'pf-case-head' }, h('span', { class: 'pf-num' }, String(i + 1).padStart(2, '0')), h('h4', {}, c.title)),
+          (c.period || c.role || c.tools.length > 0) && h('div', { class: 'pf-chips' }, c.period && docChip('기간', c.period), c.role && docChip('역할', c.role), c.tools.map(t => docChip('도구', t))),
+          h('div', { class: 'pf-blocks' }, (preset.displayPriority || []).map(key => block(c, key)).filter(Boolean)))))
+      : h('p', { class: 'doc-empty' }, '아직 승인된 사례가 없습니다.'));
+}
+
 /* ---------- 화면 ---------- */
 const used = s => s.keep ?? s.status === 'ok';
 const topikText = () => (S.topik ? 'TOPIK ' + S.topik + '급' : 'TOPIK 없음');
@@ -340,7 +490,7 @@ const VIEW = [
   () => {
     if (S.fit && (!hasLetter() || S.refit)) return fitView();
     const cv = S.tab === 'resume', pf = S.tab === 'portfolio', items = cv ? S.res : pf ? S.port : S.sents, count = k => items.filter(s => s.status === k).length, out = cv ? resume() : pf ? portfolio() : letter();
-    const tab = (k, n) => h('button', { type: 'button', id: 'tab-' + k, 'aria-pressed': String(S.tab === k), onclick: () => { S.tab = k; S.copied = ''; err = ''; render(); } }, n);
+    const tab = (k, n) => h('button', { type: 'button', id: 'tab-' + k, role: 'tab', 'aria-selected': String(S.tab === k), 'aria-pressed': String(S.tab === k), onclick: () => { S.tab = k; S.copied = ''; err = ''; render(); } }, n);
     const copy = async t => {
       try { await navigator.clipboard.writeText(t); S.copied = '복사했습니다.'; render(); }
       catch { S.copied = '자동 복사가 막혔습니다. 선택된 글을 직접 복사해 주세요.'; render(); $('final').focus(); $('final').select(); }
@@ -353,27 +503,37 @@ const VIEW = [
         mine.map(s => sentence(s, items.indexOf(s), false)), text && h('div', { class: 'row' }, small((i + 1) + '번 답 복사하기', () => copy(text)))];
     };
     let sec = '';
-    return [h('h2', {}, '문장마다 근거를 확인하세요'),
-      h('p', { class: 'mute' }, '지원할 공고: ' + postName()),
-      S.fit && h('details', {}, h('summary', {}, '공고와 맞춰 본 표 보기'), S.fit.needs.map(n => needRow(n))),
-      h('div', { class: 'row' }, tab('letter', '자기소개서'), tab('resume', '이력서'), tab('portfolio', '포트폴리오')),
+    const bundle = buildBundle();
+    const preview = items.length > 0 ? (cv ? resumePaper(bundle) : pf ? portfolioPaper(bundle) : coverPaper(bundle)) : null;
+    const printBtn = h('button', { type: 'button', id: 'print-doc', class: 'doc-print', disabled: !items.length, onclick: () => window.print() }, 'PDF 인쇄/저장');
+    return [h('h2', { class: 'no-print' }, '문장마다 근거를 확인하세요'),
+      h('p', { class: 'mute no-print' }, '지원할 공고: ' + postName()),
+      S.fit && h('details', { class: 'no-print' }, h('summary', {}, '공고와 맞춰 본 표 보기'), S.fit.needs.map(n => needRow(n))),
+      h('div', { class: 'doc-toolbar no-print' },
+        h('div', { class: 'doc-tabs', role: 'tablist', 'aria-label': '서류 종류' }, tab('letter', '자기소개서'), tab('resume', '이력서'), tab('portfolio', '포트폴리오')),
+        h('div', { class: 'doc-actions' }, printBtn, items.length > 0 && btn('글 복사하기', () => copy(cv ? resume() : pf ? portfolio() : letter()), true, !out))),
+      cv && items.length > 0 && h('div', { class: 'doc-name-field no-print' }, field('name', '이력서에 표시할 이름 (선택, 서버로 보내지 않습니다)', h('input', { id: 'name', value: S.name, maxLength: 40, placeholder: '비워 두면 “이름” 자리로 남습니다', oninput: e => { S.name = e.target.value; const el = $('res-name'); if (el) { el.textContent = S.name.trim() || '이름'; el.className = 'res-name' + (S.name.trim() ? '' : ' is-empty'); } } }))),
       cv && !items.length && [h('p', {}, '확인한 경험을 짧은 이력서 항목으로 바꿉니다. 학교는 AI로 보내지 않고 그대로 넣습니다.'), h('div', { class: 'row' }, btn('이력서 만들기', () => write('resume'), true))],
       pf && !items.length && [h('p', {}, '경험 하나를 사례 하나로, 상황과 한 일, 결과, 이 공고와 이어지는 점 순서로 정리합니다. 근거가 없는 문장은 빠집니다.'), h('div', { class: 'row' }, btn('포트폴리오 만들기', () => write('portfolio'), true))],
-      items.length > 0 && [h('p', { class: 'sum' }, '문장 ' + items.length + '개: 근거 있음 ' + count('ok') + ', 직접 확인 ' + count('ask') + ', 근거 없음 ' + count('bad')),
-        h('p', { class: 'mute' }, '줄이 그어진 문장은 완성된 글에 들어가지 않습니다.'),
-        (cv || pf || !S.qs) && items.map((s, i) => [s.section !== sec && h('h3', {}, sec = s.section), sentence(s, i, cv)])],
-      !cv && !pf && S.qs && S.qs.map(question),
+      !cv && !pf && !items.length && [h('p', {}, '아직 자기소개서가 없습니다.'), h('div', { class: 'row' }, btn('자기소개서 쓰기', () => write('letter'), true))],
+      preview && h('div', { class: 'doc-stage' }, preview,
+        h('p', { class: 'mute no-print', style: 'font-size:13.5px;margin:0' }, cv ? '표준 이력서 양식입니다. 기간을 바꾸면 미리보기에 바로 반영됩니다. PDF 인쇄/저장으로 제출용 파일을 만드세요.' : pf ? '지원 직무 트랙에 맞춘 카드형입니다. 빈 결과물 자리는 지원 전에 직접 채우세요.' : '지원 동기 · 직무 관련 경험 · 입사 후 포부 세 부분의 문단형 자기소개서입니다.')),
+      items.length > 0 && h('div', { class: 'doc-checklist no-print' }, h('h3', {}, '근거 확인 · 문장 수정'),
+        h('p', { class: 'sum' }, '문장 ' + items.length + '개: 근거 있음 ' + count('ok') + ', 직접 확인 ' + count('ask') + ', 근거 없음 ' + count('bad')),
+        h('p', { class: 'mute' }, '줄이 그어진 문장은 완성된 글에 들어가지 않습니다. 넣고 뺀 문장은 위 미리보기에 바로 반영됩니다.'),
+        (cv || pf || !S.qs) && items.map((s, i) => [s.section !== sec && h('h3', {}, sec = s.section), sentence(s, i, cv)])),
+      !cv && !pf && S.qs && h('div', { class: 'no-print' }, S.qs.map(question)),
       status(),
-      items.length > 0 && [h('h3', {}, cv ? '완성된 이력서' : pf ? '완성된 포트폴리오' : '완성된 자기소개서'), cv && h('p', { class: 'mute' }, '이름은 복사한 뒤 직접 적으세요. 비어 있는 기간은 위에서 적으면 들어갑니다.'),
-        h('textarea', { id: 'final', readOnly: true, rows: 10, value: out, 'aria-label': '완성된 글' }),
-        h('div', { class: 'row' }, btn('글 복사하기', () => copy(cv ? resume() : pf ? portfolio() : letter()), true, !out), btn('다시 쓰기', () => write(S.tab)))],
-      S.fit && h('div', { class: 'row' }, btn('중심 경험이나 문항 바꾸기', () => { S.refit = true; render(true); })),
-      h('div', { class: 'row' }, btn('다른 공고 고르기', () => (S.rec ? go(3)() : showJobs()))),
-      S.copied && h('p', { role: 'status' }, S.copied),
-      h('div', { class: 'test' }, h('h3', {}, '지어낸 문장을 걸러 내는지 시험하기'), h('p', { class: 'mute' }, '말하지 않은 경력을 넣어 보세요. 확인한 경험과 대조합니다.'),
+      items.length > 0 && [h('h3', { class: 'no-print' }, cv ? '복사용 이력서 글자' : pf ? '복사용 포트폴리오 글자' : '복사용 자기소개서 글자'), cv && h('p', { class: 'mute no-print' }, '이름은 복사한 뒤 직접 적으세요. 비어 있는 기간은 위에서 적으면 들어갑니다.'),
+        h('textarea', { id: 'final', class: 'no-print', readOnly: true, rows: 10, value: out, 'aria-label': '완성된 글' }),
+        h('div', { class: 'row no-print' }, btn('글 복사하기', () => copy(cv ? resume() : pf ? portfolio() : letter()), true, !out), btn('다시 쓰기', () => write(S.tab)))],
+      S.fit && h('div', { class: 'row no-print' }, btn('중심 경험이나 문항 바꾸기', () => { S.refit = true; render(true); })),
+      h('div', { class: 'row no-print' }, btn('다른 공고 고르기', () => (S.rec ? go(3)() : showJobs()))),
+      S.copied && h('p', { role: 'status', class: 'no-print' }, S.copied),
+      h('div', { class: 'test no-print' }, h('h3', {}, '지어낸 문장을 걸러 내는지 시험하기'), h('p', { class: 'mute' }, '말하지 않은 경력을 넣어 보세요. 확인한 경험과 대조합니다.'),
         h('textarea', { id: 'test', rows: 2, 'aria-label': '시험할 문장', value: S.test, oninput: e => S.test = e.target.value }), h('div', { class: 'row' }, btn('이 문장 검사하기', () => S.test.trim() && runTest())),
         S.tested && h('div', { role: 'status' }, h('span', { class: 'tag ' + S.tested.status }, TAG[S.tested.status]), h('p', { class: 'txt' }, S.tested.ko), S.tested.reason && h('p', { class: 'src' }, S.tested.reason))),
-      h('div', { class: 'row' }, btn('처음부터 다시', () => { S = fresh(); err = ''; render(true); }))];
+      h('div', { class: 'row no-print' }, btn('처음부터 다시', () => { S = fresh(); err = ''; render(true); }))];
   }
 ];
 function sentence(s, i, cv) {
@@ -382,7 +542,7 @@ function sentence(s, i, cv) {
   return h('div', { class: 'sent' + (on ? '' : ' out') }, h('span', { class: 'tag ' + (mine ? 'ok' : s.status) }, mine ? TAG.mine : TAG[s.status]), s.part && h('b', { class: 'mute' }, ' ' + s.part), h('p', { class: 'txt' }, s.ko),
     S.lang !== 'ko' && s.native && h('p', { class: 'src', lang: S.lang }, s.native), s.reason && !mine && h('p', { class: 'src' }, h('b', {}, s.reason)),
     s.refs.filter(r => S.sources[r]).map(r => h('p', { class: 'src' }, h('b', {}, S.sources[r].label + ' '), '“' + S.sources[r].text + '”')),
-    cv && on && S.res.find(x => x.section === s.section) === s && field('p' + i, s.section + ' 기간', h('input', { id: 'p' + i, value: s.period || '', maxLength: 100, placeholder: '예: 2026년 3월부터 5개월', oninput: e => { s.period = e.target.value; $('final').value = resume(); } })),
+    cv && on && S.res.find(x => x.section === s.section) === s && field('p' + i, s.section + ' 기간', h('input', { id: 'p' + i, value: s.period || '', maxLength: 100, placeholder: '예: 2026년 3월부터 5개월', oninput: e => { s.period = e.target.value; const fin = $('final'); if (fin) fin.value = resume(); const pv = $('doc-preview'); if (pv) pv.replaceWith(resumePaper(buildBundle())); } })),
     h('div', { class: 'row' }, !on && (s.status === 'ask' || s.edited || s.keep === false) && small(s.status === 'ok' ? '다시 넣기' : '내가 확인했어요, 넣기', () => { s.keep = true; render(); }), on && small('빼기', () => { s.keep = false; render(); }), small('고치기', () => { s.edit = s.ko; render(); $('e' + i).focus(); })));
 }
 function render(top) {
@@ -393,5 +553,5 @@ function render(top) {
   if (top === true) { const t = $('app').querySelector('h2'); t.tabIndex = -1; t.style.outline = 'none'; t.focus({ preventScroll: true }); $('steps').scrollIntoView(); }
   else if (f && $(f)) $(f).focus({ preventScroll: true });
 }
-Promise.all(['options', 'health'].map(p => fetch('api/' + p).then(r => r.json()))).then(([o, x]) => { OPT = o; MODE = x.ai; render(); })
+Promise.all(['options', 'health', 'doc-schema'].map(p => fetch('api/' + p).then(r => r.json()))).then(([o, x, sc]) => { OPT = o; MODE = x.ai; SCHEMA = sc; render(); })
   .catch(() => $('app').replaceChildren(h('p', { class: 'err' }, '서버에 연결하지 못했습니다. 서버를 켠 뒤 새로고침해 주세요.')));

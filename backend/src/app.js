@@ -10,6 +10,7 @@ import { needCheck, jobText, postingWarnings } from './jobs.js';
 import { verifyCompany } from './companyVerify.js';
 import { visaSignal } from './visaSignal.js';
 import { extractPosting, fetchExternalText, parseExternalUrl, MAX_RAW_TEXT, MAX_URL } from './externalPosting.js';
+import { TRACK_IDS, TRACK_PRESETS, BLOCK_IDS, STANDARD_HEADINGS, TOOL_CATALOG } from './docSchema.js';
 
 class HttpError extends Error { constructor(status, code, message) { super(message); this.status = status; this.code = code; } }
 const bad = m => new HttpError(400, 'bad_request', m);
@@ -108,7 +109,7 @@ const readSentences = v => {
 
 /* ---------- 서버 ---------- */
 const PAGE = { '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'] };
-const PAGE_HEAD = { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'content-security-policy': "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; base-uri 'none'; form-action 'none'; frame-ancestors 'self'" };
+const PAGE_HEAD = { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'content-security-policy': "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src https://fonts.gstatic.com https://cdn.jsdelivr.net; base-uri 'none'; form-action 'none'; frame-ancestors 'self'" };
 
 export function createApp({
   ai, jobs: source, mode = 'fake', origins = [], log = console.log, day, stale,
@@ -122,7 +123,9 @@ export function createApp({
   const consent = b => { if (b.consent !== true) throw new HttpError(403, 'no_consent', 'AI로 보내는 데 먼저 동의해야 합니다.'); };
   const GET = {
     '/api/health': () => { const all = jobs(); return { ok: true, ai: mode, jobs: all.length, recheck: needCheck(all, day, stale) }; },
-    '/api/options': () => ({ visas: options.VISAS, degrees: options.DEGREES, spokenLanguages: options.LANGUAGES, categories: options.CATEGORIES, nationalities: options.NATIONALITIES, kiipMax: options.KIIP_MAX })
+    '/api/options': () => ({ visas: options.VISAS, degrees: options.DEGREES, spokenLanguages: options.LANGUAGES, categories: options.CATEGORIES, nationalities: options.NATIONALITIES, kiipMax: options.KIIP_MAX }),
+    /* 화면이 서류 미리보기 양식을 그릴 때 쓰는 직무 프리셋. 서버의 docSchema.js 한 곳에서만 고친다 */
+    '/api/doc-schema': () => ({ trackIds: TRACK_IDS, presets: TRACK_PRESETS, blockIds: BLOCK_IDS, headings: STANDARD_HEADINGS, tools: TOOL_CATALOG })
   };
   const POST = {
     '/api/interview/next': (b, sig) => { const x = { student: readStudent(b.student), qa: readQa(b.qa), posting: readPosting(b.posting, jobs()) }; consent(b); return agent.nextQuestion(x, sig); },
