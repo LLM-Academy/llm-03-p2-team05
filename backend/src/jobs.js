@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import { NONE, CATEGORIES, JOB_DEGREES, CAREERS, KOREAN, LANGUAGES } from './options.js';
 
 /* ---------- 공고 표(CSV) 읽기 ---------- */
+export const NATIONALITY_ONLY = '국적 제한';
 export const COLUMNS = ['번호', '회사', '직무', '직무 분야', '업무 내용', '근무 지역', '고용 형태', '학력', '경력', '한국어', '필수 언어', '우대 언어', '연봉', '비자', '제출 서류', '마감일', '원문 링크', '확인 날짜', '확인한 사람'];
 
 export function parseCSV(text) {
@@ -46,13 +47,15 @@ export function loadJobs(text) {
     if (korean && !KOREAN[korean] && !topikOf(korean)) bad.push(`한국어 "${korean}"은(는) ${Object.keys(KOREAN).join(' / ')} / TOPIK 4급처럼 적습니다`);
     for (const c of ['필수 언어', '우대 언어']) for (const l of list(get(c))) if (!LANGUAGES.includes(l)) bad.push(`${c} "${l}"은(는) ${LANGUAGES.join(' / ')} 중 하나여야 합니다`);
     /* "D-2, F-4 외"처럼 끝에 "외"가 있으면 다른 비자도 있을 수 있다는 뜻이다 */
-    const visaText = get('비자'), more = /(^|[\s,])외$/.test(visaText), visas = list(visaText.replace(/[\s,]*외$/, ''));
-    for (const v of visas) if (!/^[A-H]-\d{1,2}$/.test(v)) bad.push(`비자 "${v}"은(는) D-10, E-7처럼 적습니다`);
+    /* 공고 원문이 대한민국 국적자만 받는다고 하면 비자 칸에 "국적 제한"만 적는다. 그런 공고는 추천하지 않는다 */
+    const rawVisa = get('비자'), koreanOnly = rawVisa.trim() === NATIONALITY_ONLY, visaText = koreanOnly ? '' : rawVisa;
+    const more = /(^|[\s,])외$/.test(visaText), visas = list(visaText.replace(/[\s,]*외$/, ''));
+    for (const v of visas) if (!/^[A-H]-\d{1,2}$/.test(v)) bad.push(v.includes(NATIONALITY_ONLY) ? `비자 칸의 "${NATIONALITY_ONLY}"은(는) 다른 비자와 함께 적지 않고 혼자 적습니다` : `비자 "${v}"은(는) D-10, E-7처럼 적거나 "${NATIONALITY_ONLY}"으로 적습니다`);
     const job = {
       id: get('번호'), company: get('회사'), title: get('직무'), category: oneOf('직무 분야', CATEGORIES), duties: get('업무 내용') || null,
       area: get('근무 지역') || null, employment: get('고용 형태') || null, degree: oneOf('학력', JOB_DEGREES), career: oneOf('경력', CAREERS),
       korean: korean || null, requiredLanguages: list(get('필수 언어')), preferredLanguages: list(get('우대 언어')), salary: get('연봉') || null,
-      visas, moreVisas: more, documents: get('제출 서류') || null, deadline: deadline || null, url: get('원문 링크'), checkedOn: get('확인 날짜')
+      visas, moreVisas: more, ...(koreanOnly && { koreanOnly: true }), documents: get('제출 서류') || null, deadline: deadline || null, url: get('원문 링크'), checkedOn: get('확인 날짜')
     };
     if (bad.length) problems.push(...bad.map(b => `공고 ${i + 1}번째 줄(${job.id || '번호 없음'}): ${b}`)); else jobs.push(job);
   });
@@ -108,10 +111,11 @@ export function match(job, s, day = today(), stale = STALE) {
   else if (rank < need) blocked.push(job.degree + ' 이상 필요');
   else if (need) { good.push('학력 조건: ' + job.degree); if (rank === need && s.degree.endsWith('예정')) ask.push('졸업 예정자도 지원할 수 있나요?'); }
 
-  if (job.visas.includes(s.visa)) good.push('공고에 ' + s.visa + ' 표시가 있음');
+  if (job.koreanOnly) blocked.push('대한민국 국적자만 지원 가능');
+  else if (job.visas.includes(s.visa)) good.push('공고에 ' + s.visa + ' 표시가 있음');
   else if (e7 || job.moreVisas || !job.visas.length) ask.push(s.visa + ' 비자도 지원할 수 있나요?');
   else blocked.push('공고에 ' + s.visa + ' 표시가 없음');
-  if (onD) {
+  if (onD && !job.koreanOnly) {
     if (e7) { good.push('공고에 E-7 표시가 있음'); ask.push('어떤 E-7 직종으로 채용할 계획인가요?'); } else ask.push('졸업한 뒤 E-7 비자 변경을 지원하나요?');
     if (junior) ask.push('전문학사 전공(' + (s.major || '전공') + ')이 이 직무와 관련 있다고 보나요?');
     if (!/\d/.test(job.salary || '')) ask.push('연봉이 얼마인가요? E-7 비자에는 임금 기준이 있습니다.');
@@ -139,7 +143,7 @@ export function recommend(jobs, s, day = today(), stale = STALE) {
   const fit = all.filter(m => !m.blocked.length).sort((a, b) => score(b) - score(a) || end(a).localeCompare(end(b)));
   return {
     top: fit.slice(0, 3), fit: fit.length, total: jobs.length,
-    near: all.filter(m => m.blocked.length === 1 && !/마감|희망|경력|확인한 지/.test(m.blocked[0]))
+    near: all.filter(m => m.blocked.length === 1 && !/마감|희망|경력|확인한 지|국적/.test(m.blocked[0]))
   };
 }
 
