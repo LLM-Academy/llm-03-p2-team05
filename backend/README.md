@@ -34,6 +34,16 @@ npm test
 
 서버의 답 형식을 바꿨다면 `npm run examples`로 예시를 다시 만든다.
 
+## 공고 초안 만들기
+
+공공데이터 API 3종(재정경제부 공공기관 · 행안부 지방공공기관 · 한국관광공사 관광인)에서 부산 공고를 받아 `data/jobs.draft.csv` 초안을 만든다. `.env`에 `PUBLIC_DATA_API_KEY`를 적고:
+
+```
+node --env-file=.env scripts/fetch-jobs.mjs
+```
+
+비자·한국어·언어·업무 내용·직무 분야처럼 API에 없는 칸은 비워 둔다. 2026-12-29에 돌려 만든 초안 58건이 `data/jobs.draft.csv`에 들어 있어 Claude Duet에서 바로 열어 채울 수 있다. 채우는 방법과 옵션은 [공고 수집 스크립트](docs/공고-수집-스크립트.md)에 있다.
+
 ## 파일
 
 | 파일 | 하는 일 |
@@ -50,6 +60,7 @@ npm test
 | `data/e7-occupations.json` | 법무부 E-7 허용 직종 94개와 키워드 (출처 메모 포함) |
 | `src/evidence.js` | 근거 번호, 숫자, 개인정보 검사 (AI를 쓰지 않는다) |
 | `src/ai.js` | AI를 부르는 유일한 곳. 다른 AI로 바꾸려면 여기만 고친다 |
+| `scripts/fetch-jobs.mjs` | 공공데이터 API 3종에서 부산 공고 초안 CSV를 만든다 |
 
 ## 휴대폰에서 열기
 
