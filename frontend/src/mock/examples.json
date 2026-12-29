@@ -2,30 +2,34 @@
  "q1": {
   "kind": "basic",
   "text": "Hãy kể về một trải nghiệm bạn nhớ nhất ở trường, khi làm thêm hoặc trong câu lạc bộ. Lúc đó bạn đã làm gì?",
-  "ko": "학교, 아르바이트, 동아리에서 가장 기억에 남는 경험을 말해 주세요. 그때 무엇을 했나요?",
+  "ko": "학교, 아르바이트, 동아리에서 가장 기억에 남는 경험을 말해 주세요. 그때 무엇을 했나요? 어떤 언어로 답해도 됩니다.",
   "about": "",
-  "posting": ""
+  "posting": "",
+  "lang": "vi"
  },
  "q2": {
   "kind": "basic",
-  "text": "Lúc đó bạn phụ trách việc gì?",
-  "ko": "그때 어떤 일을 맡았나요?",
+  "text": "Trong trải nghiệm đó, cụ thể bạn đã làm như thế nào? Kết quả ra sao? Nếu không nhớ hoặc không có kết quả thì bạn cứ nói vậy.",
+  "ko": "그 경험에서 구체적으로 어떻게 했나요? 그 결과는 어땠나요? 기억나지 않거나 결과가 없었으면 그렇게 말해도 돼요.",
   "about": "",
-  "posting": ""
+  "posting": "",
+  "lang": "vi"
  },
  "qp": {
   "kind": "posting",
   "text": "Bạn đã từng giúp ai giải đáp thắc mắc chưa? Nếu chưa có, bạn cứ nói là chưa có.",
   "ko": "다른 사람의 질문에 답해 준 경험이 있나요? 없으면 없다고 해도 됩니다.",
   "about": "고객 문의 정리",
-  "posting": "ex01"
+  "posting": "ex01",
+  "lang": "vi"
  },
  "qw": {
   "kind": "why",
   "text": "Vì sao bạn muốn ứng tuyển vào công việc này? Hãy kể điều bạn thích ở tin tuyển dụng này.",
   "ko": "이 공고에 왜 지원하고 싶나요? 마음에 든 점을 편하게 말해 주세요.",
   "about": "",
-  "posting": "ex01"
+  "posting": "ex01",
+  "lang": "vi"
  },
  "rec": {
   "date": "2026-12-28",
@@ -76,7 +80,7 @@
     "recheck": false,
     "link": {
      "ko": "말한 경험이 이 직무와 이어집니다.",
-     "native": "(mẫu) Trải nghiệm này liên quan đến công việc.",
+     "native": "(vi 예시 번역) 말한 경험이 이 직무와 이어집니다.",
      "refs": [
       "F1"
      ]
@@ -189,29 +193,29 @@
   "needs": [
    {
     "need": "맡은 업무",
-    "needNative": "(bản dịch mẫu) 맡은 업무",
+    "needNative": "(vi 예시 번역) 맡은 업무",
     "source": "P2",
     "level": "have",
     "refs": [
      "F1"
     ],
     "ko": "말한 경험이 이 일과 이어집니다.",
-    "native": "(bản dịch mẫu) 말한 경험이 이 일과 이어집니다."
+    "native": "(vi 예시 번역) 말한 경험이 이 일과 이어집니다."
    },
    {
     "need": "고객 의견 정리",
-    "needNative": "(bản dịch mẫu) 고객 의견 정리",
+    "needNative": "(vi 예시 번역) 고객 의견 정리",
     "source": "P2",
     "level": "near",
     "refs": [
      "F2"
     ],
     "ko": "말한 경험이 이 일과 이어집니다.",
-    "native": "(bản dịch mẫu) 말한 경험이 이 일과 이어집니다."
+    "native": "(vi 예시 번역) 말한 경험이 이 일과 이어집니다."
    },
    {
     "need": "사무 프로그램 쓰기",
-    "needNative": "(bản dịch mẫu) 사무 프로그램 쓰기",
+    "needNative": "(vi 예시 번역) 사무 프로그램 쓰기",
     "source": "P1",
     "level": "none",
     "refs": [],
@@ -271,7 +275,7 @@
    {
     "section": "지원 동기",
     "ko": "이 일을 하고 싶어 지원했습니다.",
-    "native": "(bản dịch mẫu) 이 일을 하고 싶어 지원했습니다.",
+    "native": "(vi 예시 번역) 이 일을 하고 싶어 지원했습니다.",
     "kind": "fact",
     "refs": [
      "F7",
@@ -283,7 +287,7 @@
    {
     "section": "지원 동기",
     "ko": "공고에 적힌 업무를 배우고 싶습니다.",
-    "native": "(bản dịch mẫu) 공고에 적힌 업무를 배우고 싶습니다.",
+    "native": "(vi 예시 번역) 공고에 적힌 업무를 배우고 싶습니다.",
     "kind": "wish",
     "refs": [
      "P2"
@@ -294,7 +298,7 @@
    {
     "section": "관련 경험",
     "ko": "경험에서 맡은 일을 끝까지 했습니다.",
-    "native": "(bản dịch mẫu) 경험에서 맡은 일을 끝까지 했습니다.",
+    "native": "(vi 예시 번역) 경험에서 맡은 일을 끝까지 했습니다.",
     "kind": "fact",
     "refs": [
      "F1"
@@ -305,29 +309,41 @@
    {
     "section": "관련 경험",
     "ko": "행사 전체를 총괄했습니다.",
-    "native": "(bản dịch mẫu) 행사 전체를 총괄했습니다.",
+    "native": "(vi 예시 번역) 행사 전체를 총괄했습니다.",
     "kind": "fact",
     "refs": [
      "F1"
     ],
     "status": "bad",
-    "reason": "근거에 없는 내용: 근거보다 역할을 크게 말함"
+    "reason": "근거에 없는 직함이나 역할이 있습니다: 총괄"
    },
    {
     "section": "관련 경험",
     "ko": "매출을 30% 높였습니다.",
-    "native": "(bản dịch mẫu) 매출을 30% 높였습니다.",
+    "native": "(vi 예시 번역) 매출을 30% 높였습니다.",
     "kind": "fact",
     "refs": [
      "F1"
     ],
     "status": "bad",
-    "reason": "근거에 없는 숫자가 있습니다: 30"
+    "reason": "근거에 없는 숫자가 있습니다: 30%"
+   },
+   {
+    "section": "관련 경험",
+    "ko": "맡은 일을 끝까지 한 경험을 공고의 업무에 살리고 싶습니다.",
+    "native": "(vi 예시 번역) 이 경험을 공고의 업무에 살리고 싶습니다.",
+    "kind": "wish",
+    "refs": [
+     "F1",
+     "P1"
+    ],
+    "status": "ok",
+    "reason": "앞 문장이 빠져서 이어지도록 고쳤습니다. 처음 문장: 이 경험을 공고의 업무에 살리고 싶습니다."
    },
    {
     "section": "입사 후 할 일",
     "ko": "제 경험을 살려 고객에게 쉽게 설명하겠습니다.",
-    "native": "(bản dịch mẫu) 제 경험을 살려 고객에게 쉽게 설명하겠습니다.",
+    "native": "(vi 예시 번역) 제 경험을 살려 고객에게 쉽게 설명하겠습니다.",
     "kind": "wish",
     "refs": [
      "F1",
@@ -386,7 +402,7 @@
    {
     "section": "문항 1",
     "ko": "이 일을 하고 싶어 지원했습니다.",
-    "native": "(bản dịch mẫu) 이 일을 하고 싶어 지원했습니다.",
+    "native": "(vi 예시 번역) 이 일을 하고 싶어 지원했습니다.",
     "kind": "fact",
     "refs": [
      "F7",
@@ -398,7 +414,7 @@
    {
     "section": "문항 1",
     "ko": "경험에서 맡은 일을 끝까지 했습니다.",
-    "native": "(bản dịch mẫu) 경험에서 맡은 일을 끝까지 했습니다.",
+    "native": "(vi 예시 번역) 경험에서 맡은 일을 끝까지 했습니다.",
     "kind": "fact",
     "refs": [
      "F1"
@@ -462,7 +478,7 @@
     "text": "다른 사람과 의견이 달랐던 경험을 적어 주세요.",
     "limit": null,
     "ask": "다른 사람과 의견이 달랐던 때가 있나요?",
-    "askNative": "(bản dịch mẫu) 다른 사람과 의견이 달랐던 때가 있나요?"
+    "askNative": "(vi 예시 번역) 다른 사람과 의견이 달랐던 때가 있나요?"
    }
   ]
  },
@@ -504,6 +520,736 @@
    "기술·설계",
    "생산",
    "교육"
+  ],
+  "nationalities": [
+   "베트남",
+   "중국",
+   "몽골",
+   "우즈베키스탄",
+   "네팔",
+   "인도네시아",
+   "필리핀",
+   "미얀마",
+   "캄보디아",
+   "스리랑카",
+   "방글라데시",
+   "태국",
+   "라오스",
+   "카자흐스탄",
+   "키르기스스탄",
+   "인도",
+   "파키스탄",
+   "일본",
+   "러시아",
+   "미국"
+  ],
+  "kiipMax": 5
+ },
+ "docSchema": {
+  "trackIds": [
+   "it",
+   "marketing",
+   "sales",
+   "office",
+   "interpretation",
+   "engineering",
+   "production",
+   "education",
+   "general"
+  ],
+  "presets": {
+   "it": {
+    "id": "it",
+    "jobCategory": "IT",
+    "label": "IT·개발",
+    "aliases": [
+     "IT",
+     "it",
+     "개발",
+     "개발자",
+     "웹 개발",
+     "앱 개발",
+     "소프트웨어",
+     "프로그래밍",
+     "프로그래머",
+     "developer",
+     "software",
+     "web",
+     "데이터"
+    ],
+    "domainFields": [
+     {
+      "key": "stack",
+      "label": "기술 스택"
+     },
+     {
+      "key": "architecture",
+      "label": "구조·설계"
+     },
+     {
+      "key": "repoUrl",
+      "label": "저장소·배포 링크"
+     },
+     {
+      "key": "users",
+      "label": "사용자 규모"
+     },
+     {
+      "key": "performance",
+      "label": "성능·개선 수치"
+     }
+    ],
+    "displayPriority": [
+     "domainFields",
+     "metrics",
+     "situation",
+     "actions",
+     "outcome",
+     "relevance",
+     "artifacts"
+    ]
+   },
+   "marketing": {
+    "id": "marketing",
+    "jobCategory": "마케팅",
+    "label": "마케팅",
+    "aliases": [
+     "마케팅",
+     "marketing",
+     "콘텐츠",
+     "홍보",
+     "광고",
+     "브랜딩",
+     "SNS 운영"
+    ],
+    "domainFields": [
+     {
+      "key": "channel",
+      "label": "운영 채널"
+     },
+     {
+      "key": "target",
+      "label": "대상 고객"
+     },
+     {
+      "key": "campaign",
+      "label": "캠페인·콘텐츠"
+     },
+     {
+      "key": "reach",
+      "label": "도달·반응"
+     },
+     {
+      "key": "conversion",
+      "label": "전환·매출"
+     }
+    ],
+    "displayPriority": [
+     "metrics",
+     "outcome",
+     "domainFields",
+     "situation",
+     "actions",
+     "relevance",
+     "artifacts"
+    ]
+   },
+   "sales": {
+    "id": "sales",
+    "jobCategory": "판매·상담",
+    "label": "판매·상담",
+    "aliases": [
+     "판매·상담",
+     "판매",
+     "sales",
+     "상담",
+     "고객 상담",
+     "면세점",
+     "매장",
+     "카운터",
+     "영업",
+     "응대"
+    ],
+    "domainFields": [
+     {
+      "key": "store",
+      "label": "근무 매장"
+     },
+     {
+      "key": "customers",
+      "label": "응대 고객"
+     },
+     {
+      "key": "languages",
+      "label": "응대 언어"
+     },
+     {
+      "key": "sales",
+      "label": "판매·실적"
+     },
+     {
+      "key": "issues",
+      "label": "응대 상황·클레임"
+     }
+    ],
+    "displayPriority": [
+     "situation",
+     "actions",
+     "outcome",
+     "metrics",
+     "domainFields",
+     "relevance",
+     "artifacts"
+    ]
+   },
+   "office": {
+    "id": "office",
+    "jobCategory": "사무·인사",
+    "label": "사무·인사",
+    "aliases": [
+     "사무·인사",
+     "사무",
+     "office",
+     "인사",
+     "총무",
+     "회계",
+     "경리",
+     "비서",
+     "무역",
+     "수출",
+     "행정"
+    ],
+    "domainFields": [
+     {
+      "key": "documents",
+      "label": "작성 문서"
+     },
+     {
+      "key": "tools",
+      "label": "업무 도구"
+     },
+     {
+      "key": "process",
+      "label": "업무 절차"
+     },
+     {
+      "key": "accuracy",
+      "label": "정확도·처리량"
+     },
+     {
+      "key": "coordination",
+      "label": "협업 부서"
+     }
+    ],
+    "displayPriority": [
+     "domainFields",
+     "situation",
+     "actions",
+     "outcome",
+     "metrics",
+     "relevance",
+     "artifacts"
+    ]
+   },
+   "interpretation": {
+    "id": "interpretation",
+    "jobCategory": "통역",
+    "label": "통역",
+    "aliases": [
+     "통역",
+     "interpretation",
+     "번역",
+     "interpreter",
+     "translation",
+     "관광 안내"
+    ],
+    "domainFields": [
+     {
+      "key": "languages",
+      "label": "언어 쌍"
+     },
+     {
+      "key": "setting",
+      "label": "통역 현장"
+     },
+     {
+      "key": "mode",
+      "label": "통역 방식"
+     },
+     {
+      "key": "topics",
+      "label": "전문 분야"
+     },
+     {
+      "key": "volume",
+      "label": "통역 분량"
+     }
+    ],
+    "displayPriority": [
+     "domainFields",
+     "situation",
+     "actions",
+     "outcome",
+     "relevance",
+     "metrics",
+     "artifacts"
+    ]
+   },
+   "engineering": {
+    "id": "engineering",
+    "jobCategory": "기술·설계",
+    "label": "기술·설계",
+    "aliases": [
+     "기술·설계",
+     "engineering",
+     "설계",
+     "기계",
+     "도면",
+     "CAD",
+     "엔지니어",
+     "시공"
+    ],
+    "domainFields": [
+     {
+      "key": "cadTools",
+      "label": "설계 도구"
+     },
+     {
+      "key": "drawings",
+      "label": "도면·시방"
+     },
+     {
+      "key": "specs",
+      "label": "규격·표준"
+     },
+     {
+      "key": "tolerance",
+      "label": "치수·공차"
+     },
+     {
+      "key": "revisions",
+      "label": "수정·검증"
+     }
+    ],
+    "displayPriority": [
+     "domainFields",
+     "metrics",
+     "situation",
+     "actions",
+     "outcome",
+     "relevance",
+     "artifacts"
+    ]
+   },
+   "production": {
+    "id": "production",
+    "jobCategory": "생산",
+    "label": "생산",
+    "aliases": [
+     "생산",
+     "production",
+     "제조",
+     "품질",
+     "검사",
+     "공정",
+     "라인",
+     "포장",
+     "물류"
+    ],
+    "domainFields": [
+     {
+      "key": "lineProcess",
+      "label": "공정·라인"
+     },
+     {
+      "key": "equipment",
+      "label": "설비·장비"
+     },
+     {
+      "key": "inspection",
+      "label": "검사 항목"
+     },
+     {
+      "key": "safety",
+      "label": "안전·품질 규칙"
+     },
+     {
+      "key": "defectRate",
+      "label": "불량·생산량"
+     }
+    ],
+    "displayPriority": [
+     "domainFields",
+     "metrics",
+     "situation",
+     "actions",
+     "outcome",
+     "relevance",
+     "artifacts"
+    ]
+   },
+   "education": {
+    "id": "education",
+    "jobCategory": "교육",
+    "label": "교육",
+    "aliases": [
+     "교육",
+     "education",
+     "교사",
+     "강사",
+     "튜터",
+     "교수",
+     "수업",
+     "teaching",
+     "tutor"
+    ],
+    "domainFields": [
+     {
+      "key": "subject",
+      "label": "교육 과목"
+     },
+     {
+      "key": "learners",
+      "label": "대상·인원"
+     },
+     {
+      "key": "materials",
+      "label": "교재·자료"
+     },
+     {
+      "key": "method",
+      "label": "수업 방식"
+     },
+     {
+      "key": "result",
+      "label": "평가·피드백"
+     }
+    ],
+    "displayPriority": [
+     "domainFields",
+     "situation",
+     "actions",
+     "outcome",
+     "metrics",
+     "relevance",
+     "artifacts"
+    ]
+   },
+   "general": {
+    "id": "general",
+    "jobCategory": "",
+    "label": "공통",
+    "aliases": [],
+    "domainFields": [],
+    "displayPriority": [
+     "situation",
+     "actions",
+     "outcome",
+     "metrics",
+     "domainFields",
+     "relevance",
+     "artifacts"
+    ]
+   }
+  },
+  "blockIds": [
+   "domainFields",
+   "metrics",
+   "situation",
+   "actions",
+   "outcome",
+   "relevance",
+   "artifacts"
+  ],
+  "headings": [
+   "지원 동기",
+   "직무 관련 경험",
+   "입사 후 포부"
+  ],
+  "tools": [
+   {
+    "label": "Excel",
+    "keywords": [
+     "excel",
+     "엑셀"
+    ]
+   },
+   {
+    "label": "PowerPoint",
+    "keywords": [
+     "powerpoint",
+     "파워포인트"
+    ]
+   },
+   {
+    "label": "Word",
+    "keywords": [
+     "microsoft word",
+     "ms word"
+    ]
+   },
+   {
+    "label": "HWP",
+    "keywords": [
+     "hwp",
+     "한글과컴퓨터"
+    ]
+   },
+   {
+    "label": "Canva",
+    "keywords": [
+     "canva",
+     "캔바"
+    ]
+   },
+   {
+    "label": "Photoshop",
+    "keywords": [
+     "photoshop",
+     "포토샵"
+    ]
+   },
+   {
+    "label": "Illustrator",
+    "keywords": [
+     "illustrator",
+     "일러스트레이터"
+    ]
+   },
+   {
+    "label": "Premiere",
+    "keywords": [
+     "premiere",
+     "프리미어"
+    ]
+   },
+   {
+    "label": "Figma",
+    "keywords": [
+     "figma",
+     "피그마"
+    ]
+   },
+   {
+    "label": "Notion",
+    "keywords": [
+     "notion",
+     "노션"
+    ]
+   },
+   {
+    "label": "Slack",
+    "keywords": [
+     "slack",
+     "슬랙"
+    ]
+   },
+   {
+    "label": "Instagram",
+    "keywords": [
+     "instagram",
+     "인스타그램",
+     "인스타"
+    ]
+   },
+   {
+    "label": "YouTube",
+    "keywords": [
+     "youtube",
+     "유튜브"
+    ]
+   },
+   {
+    "label": "TikTok",
+    "keywords": [
+     "tiktok",
+     "틱톡"
+    ]
+   },
+   {
+    "label": "Google Analytics",
+    "keywords": [
+     "google analytics",
+     "ga4"
+    ]
+   },
+   {
+    "label": "Meta Ads",
+    "keywords": [
+     "meta ads",
+     "facebook ads",
+     "페이스북 광고"
+    ]
+   },
+   {
+    "label": "Python",
+    "keywords": [
+     "python",
+     "파이썬"
+    ]
+   },
+   {
+    "label": "JavaScript",
+    "keywords": [
+     "javascript",
+     "자바스크립트"
+    ]
+   },
+   {
+    "label": "TypeScript",
+    "keywords": [
+     "typescript",
+     "타입스크립트"
+    ]
+   },
+   {
+    "label": "Java",
+    "keywords": [
+     "java",
+     "자바"
+    ]
+   },
+   {
+    "label": "React",
+    "keywords": [
+     "react",
+     "react.js",
+     "리액트"
+    ]
+   },
+   {
+    "label": "Node.js",
+    "keywords": [
+     "node.js",
+     "nodejs"
+    ]
+   },
+   {
+    "label": "HTML",
+    "keywords": [
+     "html"
+    ]
+   },
+   {
+    "label": "CSS",
+    "keywords": [
+     "css"
+    ]
+   },
+   {
+    "label": "SQL",
+    "keywords": [
+     "sql"
+    ]
+   },
+   {
+    "label": "GitHub",
+    "keywords": [
+     "github"
+    ]
+   },
+   {
+    "label": "Git",
+    "keywords": [
+     "git"
+    ]
+   },
+   {
+    "label": "Docker",
+    "keywords": [
+     "docker"
+    ]
+   },
+   {
+    "label": "AWS",
+    "keywords": [
+     "aws",
+     "아마존 웹 서비스"
+    ]
+   },
+   {
+    "label": "Firebase",
+    "keywords": [
+     "firebase",
+     "파이어베이스"
+    ]
+   },
+   {
+    "label": "Flutter",
+    "keywords": [
+     "flutter",
+     "플러터"
+    ]
+   },
+   {
+    "label": "Kotlin",
+    "keywords": [
+     "kotlin",
+     "코틀린"
+    ]
+   },
+   {
+    "label": "Swift",
+    "keywords": [
+     "swift"
+    ]
+   },
+   {
+    "label": "CAD",
+    "keywords": [
+     "autocad",
+     "cad",
+     "오토캐드",
+     "캐드"
+    ]
+   },
+   {
+    "label": "SolidWorks",
+    "keywords": [
+     "solidworks",
+     "솔리드웍스"
+    ]
+   },
+   {
+    "label": "MATLAB",
+    "keywords": [
+     "matlab",
+     "매트랩"
+    ]
+   },
+   {
+    "label": "Tableau",
+    "keywords": [
+     "tableau",
+     "태블로"
+    ]
+   },
+   {
+    "label": "Power BI",
+    "keywords": [
+     "power bi",
+     "powerbi"
+    ]
+   },
+   {
+    "label": "ERP",
+    "keywords": [
+     "erp"
+    ]
+   },
+   {
+    "label": "POS",
+    "keywords": [
+     "pos",
+     "포스기"
+    ]
+   },
+   {
+    "label": "SNS",
+    "keywords": [
+     "sns"
+    ]
+   }
   ]
  }
 }

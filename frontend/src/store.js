@@ -7,15 +7,15 @@ import { tr } from './text/index.js';
 export const fresh = (ui = 'ko', lang = 'ko') => ({
   ui, screen: 'start',
   /* 내 조건 */
-  agree: false, lang, visa: 'D-10', topik: 4, degree: '4년제 졸업', major: '경영학', school: '', cert: '', years: 0, langs: ['베트남어'], jobs: ['마케팅', '판매·상담'],
+  agree: false, lang, visa: 'D-10', topik: 4, kiip: 0, nationality: '', degree: '4년제 졸업', major: '경영학', school: '', cert: '', years: 0, langs: ['베트남어'], jobs: ['마케팅', '판매·상담'],
   /* 대화와 경험 */
   qa: [], draft: '', gloss: true, asking: false, facts: [],
   /* 공고 */
   rec: null, pick: null, job: null, text: '', warn: [], sheet: null,
-  /* 맞춰 보기와 서류 */
-  fit: null, main: [], questions: [], refit: false, qs: null, sents: [], res: [], sources: {}, tab: 'letter', filter: 'all', trans: true, copied: '',
-  /* made: 서류를 쓸 때의 경험(바뀌었는지 비교). doc: 경험이나 공고를 바꿔서 잠시 치워 둔 서류 한 벌 */
-  made: {}, doc: null, phone: '', email: '', survey: { use: '', why: '' },
+  /* 맞춰 보기와 서류. resumeProfile: 이력서를 쓸 때 서버가 돌려준 기본 칸(label, value) */
+  fit: null, main: [], questions: [], refit: false, qs: null, sents: [], res: [], port: [], resumeProfile: null, sources: {}, tab: 'letter', filter: 'all', trans: true, copied: '',
+  /* made: 서류를 쓸 때의 경험(바뀌었는지 비교). doc: 경험이나 공고를 바꿔서 잠시 치워 둔 서류 한 벌. 이름·연락처·이메일은 서버로 보내지 않고 화면에서만 넣는다 */
+  made: {}, doc: null, name: '', phone: '', email: '', survey: { use: '', why: '' },
   /* 서버 부르는 중 */
   busy: null, long: false, started: 0, err: null,
   /* 맨 위 알림. { kind: 'restored' | 'expired', screen } */
@@ -31,7 +31,7 @@ const box = (() => { try { const b = globalThis.sessionStorage; b.setItem(KEY + 
 /* 저장을 막아 둔 브라우저에서는 false. 화면 안내도 달라진다 */
 export const canKeep = !!box;
 /* 학생이 넣은 것이 있는지. 처음부터 들어 있는 가상 조건과 화면 언어는 세지 않는다 */
-const MINE = ['agree', 'visa', 'topik', 'degree', 'major', 'school', 'cert', 'years', 'langs', 'jobs', 'draft', 'qa', 'facts', 'text', 'phone', 'email'];
+const MINE = ['agree', 'visa', 'topik', 'kiip', 'nationality', 'degree', 'major', 'school', 'cert', 'years', 'langs', 'jobs', 'draft', 'qa', 'facts', 'text', 'name', 'phone', 'email'];
 const EMPTY = fresh();
 export const hasWork = s => MINE.some(k => JSON.stringify(s[k]) !== JSON.stringify(EMPTY[k]));
 function load() {

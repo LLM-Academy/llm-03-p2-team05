@@ -25,6 +25,8 @@ export default function Profile({ opt }) {
         {sel('lang', t('대화할 언어'), [...new Set([...Object.keys(opt.languages), S.lang])].map(k => [k, w(opt.languages[k] || k)]), changeLang)}
         {sel('visa', t('지금 비자'), opt.visas.map(x => [x, x]))}
         {sel('topik', t('한국어 수준'), [[0, t('없음')], ...[1, 2, 3, 4, 5, 6].map(n => [n, 'TOPIK ' + n + t('급')])], v => put('topik', Number(v)))}
+        {sel('kiip', t('사회통합프로그램 (선택)'), [[0, t('없음')], ...Array.from({ length: opt.kiipMax || 5 }, (_, i) => [i + 1, t((i + 1) + '단계')])], v => put('kiip', Number(v)))}
+        {sel('nationality', t('국적 (선택, 공고의 국적 조건 비교에만 씀)'), [['', t('선택 안 함')], ...(opt.nationalities || []).map(x => [x, w(x)])], v => put('nationality', v))}
         {sel('degree', t('학위'), opt.degrees.map(x => [x]))}
         {sel('years', t('회사에서 일한 기간'), [[0, t('없음 또는 1년 미만')], ...Array.from({ length: 10 }, (_, i) => [i + 1, t(i + 1 + '년' + (i === 9 ? ' 이상' : ''))])], v => put('years', Number(v)))}
         <Field id="major" label={t('전공')}><input id="major" value={S.major} onChange={e => put('major', e.target.value)} /></Field>

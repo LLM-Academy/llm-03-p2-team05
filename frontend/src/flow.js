@@ -2,6 +2,8 @@
 import { get, reset, set } from './store.js';
 import { api, ApiError } from './api.js';
 import { TEXT, tr } from './text/index.js';
+import { used, resumeText, portfolioText } from './docRender.js';
+export { used };
 
 let ctl = null, again = null, back = null, failed = null;
 export const fail = ko => set({ err: { code: 'local', message: ko } });
@@ -17,19 +19,19 @@ const step = f => async (...a) => {
 /* 실패한 뒤 다시 하다가 취소해도 처음 누르기 전으로 돌아간다 */
 export const retryLast = () => { if (back || !again) return; const at = failed || place(); back = at; return Promise.resolve(again()).finally(() => { failed = get().err ? at : null; back = null; }); };
 
-/* 학교와 이름은 보내지 않는다 */
-export const student = (S = get()) => ({ language: S.lang, visa: S.visa, topik: S.topik, degree: S.degree, major: S.major, skills: S.cert, workYears: S.years, languages: S.langs, wantedJobs: S.jobs });
+/* 학교와 이름은 보내지 않는다. 국적은 공고의 국적 조건을 비교할 때만 서버가 쓴다 */
+export const student = (S = get()) => ({ language: S.lang, visa: S.visa, topik: S.topik, kiip: S.kiip || 0, nationality: S.nationality || '', degree: S.degree, major: S.major, skills: S.cert, workYears: S.years, languages: S.langs, wantedJobs: S.jobs });
 export const answered = (S = get()) => S.qa.filter(x => x.answer).map(({ kind, question, answer, posting }) => ({ kind, question, answer, posting }));
 export const confirmed = (S = get()) => S.facts.filter(f => f.on).map(({ id, native, ko, answer, quote, posting }) => ({ id, native, ko, answer, quote, posting }));
 /* pick: 고른 공고 번호. 'own'은 붙여 넣었지만 아직 확인하지 않은 상태. job: 우리 표의 공고 */
 export const chosen = (S = get()) => !!S.pick && S.pick !== 'own';
 export const posting = (S = get()) => (!chosen(S) ? undefined : S.job ? { id: S.pick } : { id: S.pick, text: S.text });
-const noDocs = { fit: null, main: [], refit: false, qs: null, sents: [], res: [], made: {}, copied: '', filter: 'all' };
+const noDocs = { fit: null, main: [], refit: false, qs: null, sents: [], res: [], port: [], resumeProfile: null, made: {}, copied: '', filter: 'all' };
 
 /* ---------- 써 둔 서류 지키기 ---------- */
 /* 경험이나 공고를 바꾸면 맞춰 보기부터 다시 하지만, 써 둔 서류는 지우지 않고 doc에 치워 둔다. 공고까지 함께 두어야 그대로 되돌릴 수 있다 */
-const DOC = ['pick', 'job', 'text', 'questions', 'fit', 'qs', 'sents', 'res', 'sources', 'tab', 'made'];
-const hasDocs = S => S.sents.length > 0 || !!S.qs || S.res.length > 0;
+const DOC = ['pick', 'job', 'text', 'questions', 'fit', 'qs', 'sents', 'res', 'port', 'resumeProfile', 'sources', 'tab', 'made'];
+const hasDocs = S => S.sents.length > 0 || !!S.qs || S.res.length > 0 || S.port.length > 0;
 export const keptDocs = S => hasDocs(S) || !!S.doc;
 const pack = S => ({ ...Object.fromEntries(DOC.map(k => [k, S[k]])), facts: S.facts, mains: S.facts.filter(f => S.main.includes(f.id)).map(f => f.quote) });
 export const away = S => ({ ...noDocs, doc: hasDocs(S) ? pack(S) : S.doc });
@@ -158,18 +160,18 @@ const readQuestions = S => S.questions.filter(q => q.text.trim()).map(q => ({ te
 export const write = step(async type => {
   const S = get(), questions = type === 'letter' ? readQuestions(S) : undefined;
   if (questions?.some(q => q.limit !== null && !(Number.isInteger(q.limit) && q.limit >= 100 && q.limit <= 3000))) return fail('글자 수는 100부터 3000까지의 숫자로 적어 주세요. 제한이 없으면 비워 두세요.');
-  const label = type === 'letter' ? '자기소개서를 쓰고 있어요' : '이력서를 쓰고 있어요';
+  const label = type === 'letter' ? '자기소개서를 쓰고 있어요' : type === 'portfolio' ? '포트폴리오를 쓰고 있어요' : '이력서를 쓰고 있어요';
   const r = await call('documents', { type, facts: confirmed(), posting: posting(), main: S.main, questions }, label, () => write(type), true);
   if (!r) return;
   if (!r.sentences.length && !r.questions) return fail('글을 만들지 못했습니다. 다시 해 주세요.');
   const sents = r.sentences.map((s, i) => ({ ...s, key: type[0] + Date.now() + i }));
   set(s => ({ sources: { ...s.sources, ...r.sources }, copied: '', refit: false, filter: 'all', screen: 'documents', tab: type, made: { ...s.made, [type]: sig(s) },
-    ...(type === 'letter' ? { sents, qs: r.questions || null } : { res: sents }) }));
+    ...(type === 'letter' ? { sents, qs: r.questions || null } : type === 'portfolio' ? { port: sents } : { res: sents, resumeProfile: r.profile || null }) }));
 });
 /* 문장 하나 바꾸기 (key로 찾는다) */
 export function patchSentence(key, patch) {
   const f = x => (x.key === key ? { ...x, ...patch } : x);
-  set(s => ({ sents: s.sents.map(f), res: s.res.map(f), copied: '' }));
+  set(s => ({ sents: s.sents.map(f), res: s.res.map(f), port: s.port.map(f), copied: '' }));
 }
 /* 고친 문장은 확인한 경험 전체와 다시 대조한다. 서버가 돌려준 refs는 쓰지 않는다 */
 export const saveEdit = step(async (s, ko) => {
@@ -185,16 +187,15 @@ export const saveEdit = step(async (s, ko) => {
 
 /* ---------- 완성된 글 ---------- */
 /* keep: 학생이 직접 정한 것(true 넣기, false 빼기). 정하지 않았으면 ok만 넣는다 */
-export const used = s => s.keep ?? s.status === 'ok';
 export const waiting = s => s.status === 'ask' && s.keep === undefined;
 export const answerOf = (S, q) => S.sents.filter(s => s.section === q.section && used(s)).map(s => s.ko).join(' ');
 export const letter = S => (S.qs
   ? S.qs.map((q, i) => { const x = answerOf(S, q); return x && (i + 1) + '. ' + q.text + '\n' + x; })
   : [...new Set(S.sents.map(s => s.section))].map(sec => { const x = S.sents.filter(s => s.section === sec && used(s)).map(s => s.ko).join(' '); return x && sec + '\n' + x; })
 ).filter(Boolean).join('\n\n');
-/* 이력서는 한국어. 학교, 연락처, 이메일은 서버로 보내지 않고 여기서 넣는다. 이름은 학생이 직접 */
-export const resume = S => [['이름', '(직접 적으세요)'], ['연락처', S.phone.trim() || '(직접 적으세요)'], ['이메일', S.email.trim() || '(직접 적으세요)'], ['학력', [S.school, S.major, S.degree].map(x => x.trim()).filter(Boolean).join(' · ')], ['비자', S.visa], ['한국어', S.topik ? 'TOPIK ' + S.topik + '급' : 'TOPIK 없음'], ['언어', S.langs.join(', ')], ['자격과 도구', S.cert.trim()], ['회사 경력', S.years ? S.years + '년' : '']]
-  .filter(x => x[1]).map(x => x[0] + ': ' + x[1]).join('\n') + '\n\n경험\n' + S.res.filter(used).map(s => '- ' + s.ko + (s.period ? ' (' + s.period + ')' : '')).join('\n');
+/* 이력서·포트폴리오는 한국어. 학교, 연락처, 이메일은 서버로 보내지 않고 여기서 넣는다. 이름은 학생이 직접 */
+export const resume = S => resumeText(S);
+export const portfolio = S => portfolioText(S);
 
 /* 화면 이동이 되는지: 필요한 값이 없으면 갈 수 없다 */
 export function canGo(screen, S = get()) {

@@ -1,11 +1,12 @@
-/* S6 서류: 문장마다 근거를 보고 넣기/빼기/고치기. 완성본은 한국어로 복사한다 */
+/* S6 서류: 문장마다 근거를 보고 넣기/빼기/고치기. 완성본은 제출용 3종 양식으로 보고, 한국어 글로 복사하거나 PDF로 인쇄한다 */
 import { useEffect, useState } from 'react';
 import { set, useStore, useT } from '../store.js';
 import { written } from '../text/index.js';
-import { Bar, Btn, Marked, Page, Sheet, Status, Tag, useWide } from '../components/ui.jsx';
+import { Bar, Btn, Marked, Page, Sheet, Status, Tag } from '../components/ui.jsx';
+import { CoverPaper, PortfolioPaper, ResumePaper } from '../components/DocPaper.jsx';
 import { NeedCard, postName } from './Fit.jsx';
 import { copyText, selectAll } from '../copy.js';
-import { answerOf, backToDocs, go, letter, patchSentence, resume, saveEdit, showJobs, stale, tellMore, used, waiting, write } from '../flow.js';
+import { answerOf, backToDocs, go, letter, patchSentence, portfolio, resume, saveEdit, showJobs, stale, tellMore, used, waiting, write } from '../flow.js';
 
 function Sentence({ s, cv, onOpen, onEdit }) {
   const S = useStore(), t = useT(), on = used(s), mine = s.keep === true && s.status !== 'ok', refs = s.refs.filter(r => S.sources[r]);
@@ -14,6 +15,7 @@ function Sentence({ s, cv, onOpen, onEdit }) {
     <div className="head">
       <Tag kind={mine ? 'mine' : s.status} />
       {s.edited && <Tag kind="mine">{t('고친 문장')}</Tag>}
+      {s.part && <b className="part" lang="ko">{s.part}</b>}
       {!on && <span className="src">· {t('글에 안 들어감')}</span>}
     </div>
     <p className="txt" lang="ko">{s.ko}</p>
@@ -77,38 +79,60 @@ function Survey() {
   </section>;
 }
 
-export default function Documents() {
-  const S = useStore(), t = useT(), wide = useWide(), [ev, setEv] = useState(null), [ed, setEd] = useState(null), [tries, setTries] = useState(0);
-  const cv = S.tab === 'resume', items = cv ? S.res : S.sents, n = k => items.filter(s => s.status === k).length, left = items.filter(waiting).length;
-  const decided = items.length - left, out = cv ? resume(S) : letter(S);
-  const SHOW = { all: () => true, ask: waiting, bad: s => s.status === 'bad' }, shown = items.filter(SHOW[S.filter]);
+export default function Documents({ schema }) {
+  const S = useStore(), t = useT(), [ev, setEv] = useState(null), [ed, setEd] = useState(null), [tries, setTries] = useState(0), [plainOpen, setPlainOpen] = useState(false);
+  const tab = S.tab, cv = tab === 'resume', pf = tab === 'portfolio';
+  const items = cv ? S.res : pf ? S.port : S.sents, n = k => items.filter(s => s.status === k).length, left = items.filter(waiting).length;
+  const decided = items.length - left, out = cv ? resume(S) : pf ? portfolio(S) : letter(S);
+  const SHOW = { all: () => true, ask: waiting, bad: s => s.status === 'bad' }, shown = items.filter(SHOW[S.filter] || SHOW.all);
   const copy = async () => {
     const ok = await copyText(out);
-    set({ copied: ok ? 'ok' : 'manual' }); if (!ok) setTries(n => n + 1);
+    set({ copied: ok ? 'ok' : 'manual' });
+    if (!ok) { setTries(x => x + 1); setPlainOpen(true); }
   };
-  useEffect(() => { if (tries && S.copied === 'manual') selectAll(document.getElementById('final')); }, [tries]);
+  /* 자동 복사가 막히면 복사용 글자를 펼쳐 전체를 선택해 둔다 */
+  useEffect(() => { if (tries && S.copied === 'manual' && plainOpen) { const el = document.getElementById('final'); if (el) selectAll(el); } }, [tries, plainOpen]);
   const card = s => <Sentence key={s.key} s={s} cv={cv} onOpen={setEv} onEdit={setEd} />;
+  const TABS = [['letter', t('자기소개서')], ['resume', t('이력서')], ['portfolio', t('포트폴리오')]];
+  const HINT = cv ? t('표준 이력서 양식입니다. 기간을 바꾸면 미리보기에 바로 반영됩니다. PDF 인쇄/저장으로 제출용 파일을 만드세요.')
+    : pf ? t('지원 직무 트랙에 맞춘 카드형입니다. 빈 결과물 자리는 지원 전에 직접 채우세요.')
+      : t('지원 동기 · 직무 관련 경험 · 입사 후 포부 세 부분의 문단형 자기소개서입니다.');
   let sec = '';
-  const preview = items.length > 0 && <div className="previewbody">
-      <h3>{cv ? t('완성된 이력서 (한국어)') : t('완성된 자기소개서 (한국어)')}</h3>
-      {left > 0 && <p className="note">{t('확인하지 않은 문장 ' + left + '개는 아직 빠져 있어요.')}</p>}
-      <div className={'final' + (S.copied === 'manual' ? ' whole' : '')} id="final" lang="ko" tabIndex={0}>{out || t('(넣은 문장이 없어요)')}</div>
-      {cv && <p className="src">{t('이름은 복사한 뒤 직접 적으세요.')}</p>}
-      {!wide && <div className="row"><Btn main off={!out} onClick={copy}>{t('글 복사하기')}</Btn></div>}
-      {S.copied && <p className={S.copied === 'ok' ? 'src' : 'note'} role="status">{S.copied === 'ok' ? t('복사했습니다. 내기 전에 한 번 더 읽어 보세요.')
-        : matchMedia('(pointer: coarse)').matches ? t('자동 복사가 막혀서 글 전체를 선택해 두었어요. 선택된 글을 길게 누르고 "복사"를 눌러 주세요.')
-          : t('자동 복사가 막혀서 글 전체를 선택해 두었어요. Ctrl+C(맥은 ⌘C)를 눌러 주세요.')}</p>}
-  </div>;
   return <Page wide title={t('문장마다 근거를 확인하세요')} sub={<span lang="ko">{postName(S)}</span>}>
-    <div className="tabs" role="group">{[['letter', t('자기소개서')], ['resume', t('이력서')]].map(([k, l]) =>
-      <button key={k} type="button" aria-pressed={S.tab === k} onClick={() => set({ tab: k, filter: 'all', copied: '', err: null })}>{l}</button>)}</div>
+    <div className="doc-toolbar no-print">
+      <div className="tabs" role="group" aria-label={t('서류 종류')}>{TABS.map(([k, l]) =>
+        <button key={k} type="button" aria-pressed={tab === k} onClick={() => { set({ tab: k, filter: 'all', copied: '', err: null }); setPlainOpen(false); }}>{l}</button>)}</div>
+      <div className="doc-actions">
+        {items.length > 0 && <Btn small className="doc-print" onClick={() => window.print()}>{t('PDF 인쇄/저장')}</Btn>}
+        {items.length > 0 && <Btn main off={!out} onClick={copy}>{t('글 복사하기')}</Btn>}
+      </div>
+    </div>
+
+    {items.length > 0 && stale(S) && <p className="note no-print">{t('서류를 쓴 뒤에 경험이 바뀌었어요. 바뀐 내용을 넣으려면 "다시 쓰기"를 눌러 주세요.')}</p>}
+    {cv && items.length > 0 && <div className="doc-name-field no-print">
+      <label htmlFor="res-name-input">{t('이력서에 표시할 이름 (선택, 서버로 보내지 않습니다)')}</label>
+      <input id="res-name-input" value={S.name} maxLength={40} placeholder={t('비워 두면 “이름” 자리로 남습니다')} onChange={e => set({ name: e.target.value })} />
+    </div>}
 
     {cv && !items.length && <div className="card"><p>{t('확인한 경험을 짧은 이력서 항목으로 바꿉니다. 학교는 AI로 보내지 않고 화면에서 넣습니다.')}</p><Btn main onClick={() => write('resume')}>{t('이력서 만들기')}</Btn><Status /></div>}
+    {pf && !items.length && <div className="card"><p>{t('경험 하나를 사례 하나로, 상황과 한 일, 결과, 이 공고와 이어지는 점 순서로 정리합니다. 근거가 없는 문장은 빠집니다.')}</p><Btn main onClick={() => write('portfolio')}>{t('포트폴리오 만들기')}</Btn><Status /></div>}
+    {!cv && !pf && !items.length && <div className="card"><p>{t('아직 자기소개서가 없습니다.')}</p><Btn main onClick={() => write('letter')}>{t('자기소개서 쓰기')}</Btn><Status /></div>}
 
-    {items.length > 0 && stale(S) && <p className="note">{t('서류를 쓴 뒤에 경험이 바뀌었어요. 바뀐 내용을 넣으려면 "다시 쓰기"를 눌러 주세요.')}</p>}
+    {items.length > 0 && <div className="doc-stage">
+      {cv ? <ResumePaper S={S} schema={schema} /> : pf ? <PortfolioPaper S={S} schema={schema} /> : <CoverPaper S={S} schema={schema} />}
+      <p className="doc-hint no-print">{HINT}</p>
+    </div>}
+
+    {items.length > 0 && <details className="plaincopy no-print" open={plainOpen} onToggle={e => setPlainOpen(e.target.open)}>
+      <summary>{t('복사용 글자 보기')}</summary>
+      <div className={'final' + (S.copied === 'manual' ? ' whole' : '')} id="final" lang="ko" tabIndex={0}>{out || t('(넣은 문장이 없어요)')}</div>
+    </details>}
+    {S.copied && <p className={S.copied === 'ok' ? 'src no-print' : 'note no-print'} role="status">{S.copied === 'ok' ? t('복사했습니다. 내기 전에 한 번 더 읽어 보세요.')
+      : matchMedia('(pointer: coarse)').matches ? t('자동 복사가 막혀서 글 전체를 선택해 두었어요. 선택된 글을 길게 누르고 "복사"를 눌러 주세요.')
+        : t('자동 복사가 막혀서 글 전체를 선택해 두었어요. Ctrl+C(맥은 ⌘C)를 눌러 주세요.')}</p>}
+
+    <div className="doc-check no-print">
     {cv && items.length > 0 && <Contact />}
-
-    <div className="split docs"><div className="col">
     {items.length > 0 && <>
       <div className="card progress">
         <p className="sum">{left ? t('확인할 문장 ' + left + '개가 남았어요') : t('모든 문장을 확인했어요')}</p>
@@ -119,8 +143,8 @@ export default function Documents() {
         <button key={k} type="button" aria-pressed={S.filter === k} onClick={() => set({ filter: k })}>{l} {c}</button>)}</div>
       {S.lang !== 'ko' && <label className="tick small" htmlFor="trans"><input type="checkbox" id="trans" checked={S.trans} onChange={e => set({ trans: e.target.checked })} /><span>{t('문장 번역도 보기')}</span></label>}
       {!shown.length && <p className="mute">{t('여기에 해당하는 문장이 없어요.')}</p>}
-      {(cv || !S.qs) && <ul className="sents">{shown.flatMap(s => [!cv && s.section !== sec ? <li key={'h' + s.key} className="sec">{t(sec = s.section)}</li> : null, card(s)])}</ul>}
-      {!cv && S.qs && S.qs.map((q, i) => {
+      {(cv || pf || !S.qs) && <ul className="sents">{shown.flatMap(s => [s.section !== sec ? <li key={'h' + s.key} className="sec">{t(sec = s.section)}</li> : null, card(s)])}</ul>}
+      {!cv && !pf && S.qs && S.qs.map((q, i) => {
         const txt = answerOf(S, q), size = [...txt].length, over = q.limit && size > q.limit, mine = shown.filter(s => s.section === q.section), all = items.filter(s => s.section === q.section);
         return <section key={i} className="qsec">
           <div className="qhead"><h3 lang="ko">{i + 1}. {q.text}</h3><Tag kind={over ? 'bad' : 'ok'}>{size}{q.limit ? ' / ' + q.limit : ''}{t('자')}</Tag></div>
@@ -131,18 +155,17 @@ export default function Documents() {
         </section>;
       })}
     </>}
-    </div>{wide && items.length > 0 && <aside className="side"><section className="inspector preview">{preview}<div className="sheetfoot"><Btn main off={!out} onClick={copy}>{t('글 복사하기')}</Btn></div></section></aside>}</div>
-    {!wide && preview}
     <div className="row">
       {S.fit && <Btn small onClick={() => set({ refit: true, screen: 'fit' })}>{t('중심 경험·문항 바꾸기')}</Btn>}
-      {items.length > 0 && <Btn small onClick={() => write(S.tab)}>{t('다시 쓰기')}</Btn>}
+      {items.length > 0 && <Btn small onClick={() => write(tab)}>{t('다시 쓰기')}</Btn>}
       {S.doc && <Btn small onClick={backToDocs}>{t('전에 쓴 서류 보기')}</Btn>}
       <Btn small onClick={() => (S.rec ? go('jobs') : showJobs())}>{t('다른 공고 고르기')}</Btn>
     </div>
-    {!(cv && !items.length) && <Status />}
+    {items.length > 0 && <Status />}
     {S.fit && <details className="card"><summary>{t('공고와 맞춰 본 결과')}</summary><ul className="needs">{S.fit.needs.map((x, i) => <NeedCard key={i} n={x} />)}</ul></details>}
     {items.length > 0 && <Survey />}
     <p className="note">{t('비자가 궁금하면 외국인종합안내센터(국번 없이 1345)에 물어보세요. 이 서비스는 비자 허가를 보장하지 않아요.')}</p>
+    </div>
     {ev && <EvidenceSheet s={ev} onClose={() => setEv(null)} />}
     {ed && <EditSheet s={ed} onClose={() => setEd(null)} />}
     <Bar>{items.length > 0 ? null : <Btn onClick={() => go('fit')}>{t('맞춰 보기로')}</Btn>}</Bar>

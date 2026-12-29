@@ -26,13 +26,15 @@ npm run build    # dist/에 올릴 파일
 
 | 화면 | 파일 | 서버 |
 |---|---|---|
-| #start 시작 | screens/Start.jsx | options, health |
+| #start 시작 | screens/Start.jsx | options, health, doc-schema(부팅 시 한 번) |
 | #profile 내 조건 | screens/Profile.jsx | 없음 (학교는 안 보냄) |
 | #chat 경험 대화 | screens/Chat.jsx | interview/next |
 | #experience 경험 확인 | screens/Experience.jsx | facts |
 | #jobs 공고 (상세·붙여넣기는 위에 뜨는 창) | screens/Jobs.jsx | jobs/recommend, postings/check |
 | #fit 맞춰 보기 | screens/Fit.jsx | fit |
-| #documents 서류와 근거 확인 | screens/Documents.jsx | documents, documents/verify |
+| #documents 서류와 근거 확인 | screens/Documents.jsx | documents(letter·resume·portfolio), documents/verify |
+
+서류 화면은 제출용 3종 양식(자기소개서·이력서·포트폴리오)으로 보여 주고 `PDF 인쇄/저장`(window.print)으로 A4로 인쇄한다. 직무 프리셋·도구 목록은 `GET /api/doc-schema`에서 받고, 없으면 공통 양식으로 그린다.
 
 ## 디자인
 
@@ -40,6 +42,6 @@ npm run build    # dist/에 올릴 파일
 
 ## 파일
 
-- `src/store.js` 상태(이 탭의 sessionStorage에만 적음. 탭을 닫거나, 1시간 동안 쓰지 않거나, "모두 지우기"를 누르면 지워짐), `src/flow.js` 버튼이 하는 일과 서버 규칙, `src/api.js` 서버 부르기, `src/text/` 언어별 문구(베트남어 `vi.js`, 중국어 간체 `zh.js`, 영어 `en.js`. 한국어 문구로 찾고, 빠진 것은 `npm run check:text`로 확인), `src/mock/` 가짜 서버.
+- `src/store.js` 상태(이 탭의 sessionStorage에만 적음. 탭을 닫거나, 1시간 동안 쓰지 않거나, "모두 지우기"를 누르면 지워짐), `src/flow.js` 버튼이 하는 일과 서버 규칙, `src/api.js` 서버 부르기, `src/docRender.js` 서류 3종 양식 계산(문단 묶기·직무 트랙·도구 찾기·복사용 글자), `src/components/DocPaper.jsx` 서류 종이 미리보기, `src/text/` 언어별 문구(베트남어 `vi.js`, 중국어 간체 `zh.js`, 영어 `en.js`. 한국어 문구로 찾고, 빠진 것은 `npm run check:text`로 확인), `src/mock/` 가짜 서버.
 - 서버 응답 형식이 바뀌면 `node scripts/make-mock.js`로 가짜 서버 답을 다시 만든다.
 - 베트남어 문구는 원어민 확인 필요.
