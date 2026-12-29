@@ -11,7 +11,7 @@ const TAG = { ok: '근거 있음', ask: '직접 확인', bad: '근거 없음', m
 const LEVEL = { have: ['ok', '있음'], near: ['ask', '비슷한 경험'], none: ['bad', '아직 없음'] };
 let OPT = null, MODE = '';
 const fresh = () => ({ step: 0, agree: false, gloss: true, lang: '', visa: 'D-10', topik: 4, kiip: 0, nat: '', degree: '4년제 졸업', major: '경영학', school: '', cert: '', years: 0, langs: ['베트남어'], jobs: ['마케팅', '판매·상담'],
-  qa: [], draft: '', facts: [], rec: null, job: null, pick: null, text: '', warn: [], fit: null, main: [], refit: false, questions: [], qs: null, sents: [], res: [], port: [], sources: {}, tab: 'letter', test: '무역회사에서 6개월 동안 인턴으로 일하며 매출을 30% 높였습니다.', tested: null, copied: '' });
+  qa: [], draft: '', facts: [], rec: null, job: null, pick: null, text: '', warn: [], fit: null, main: [], refit: false, questions: [], qs: null, sents: [], res: [], port: [], sources: {}, tab: 'letter', test: '무역회사에서 6개월 동안 인턴으로 일하며 매출을 30% 높였습니다.', tested: null, copied: '', extOpen: false, extUrl: '', extText: '', extBusy: false, extErr: '', extRes: null, extCopied: '' });
 let S = fresh(), busy = '', err = '', ctl = null, retry = null;
 
 const $ = i => document.getElementById(i);
@@ -98,6 +98,46 @@ async function checkPost() {
   render();
 }
 async function askForPost() { S.asking = true; S.step = 1; await next(); }
+/* ---------- 다른 사이트 공고 확인 ---------- */
+const EXT_BADGE = { green: ['ok', '🟢 비자 지원 명시'], yellow: ['ask', '🟡 비자 확인 필요'], red: ['bad', '🔴 지원 전 제외'] };
+const EXT_DISCLAIMER = '※ 출입국 확정 판정이 아니며 최종 확인은 회사·1345에 문의하세요.';
+const COMPANY_REASON = { missing_key: '공공데이터 API 키 없음', missing_identifier: '사업자번호·회사명 없음', timeout: '응답 시간 초과', api_error: 'API 오류', auth_error: 'API 인증 오류', bad_response: '응답 형식 오류', empty_response: '응답 없음', not_registered: '국세청에 등록되지 않은 사업자', not_found: '국민연금 검색 결과 없음', subscriber_count_unavailable: '가입자 수 미제공' };
+const FETCH_REASON = { http_error: '공고 페이지가 자동 수집을 막았거나 오류를 냈습니다.', timeout: '공고 페이지 응답이 늦어 불러오지 못했습니다.', fetch_failed: '공고 페이지를 불러오지 못했습니다.', unsupported_type: '공고 페이지가 글 형식이 아니라 읽지 못했습니다.', too_large: '공고 페이지가 너무 커서 읽지 못했습니다.', empty: '공고 페이지에서 글을 찾지 못했습니다.', blocked_url: '이 주소는 불러올 수 없습니다.' };
+const bizNoText = n => { const s = String(n ?? '').replace(/\D/g, ''); return s.length === 10 ? s.slice(0, 3) + '-' + s.slice(3, 5) + '-' + s.slice(5) : String(n ?? ''); };
+function companyLine(c) {
+  if (!c) return '미확인 (응답 없음)';
+  if (c.status !== 'verified') return '미확인 (' + (COMPANY_REASON[c.reason] || c.reason || '사유 없음') + ')';
+  const nts = c.nts || {}, nps = c.nps || {};
+  const ntsText = ['active', 'suspended', 'closed'].includes(nts.status) ? nts.label : nts.status === 'not_registered' ? '국세청에 등록되지 않은 사업자' : '미확인';
+  const hasCount = nps.subscriberCount !== null && nps.subscriberCount !== undefined && ['enrolled', 'withdrawn'].includes(nps.status);
+  const npsWhy = nps.status === 'not_found' ? '검색 결과 없음' : (COMPANY_REASON[nps.reason] || '사유 없음');
+  const npsText = hasCount
+    ? '가입자 ' + Number(nps.subscriberCount).toLocaleString('ko-KR') + '명' + (nps.asOf ? ' (' + nps.asOf + ' 기준)' : '') + (nps.status === 'withdrawn' ? ', 탈퇴 사업장' : '')
+    : '미확인 (' + npsWhy + ')';
+  return '국세청 ' + ntsText + ' · 국민연금 ' + npsText;
+}
+async function analyzeExternal() {
+  const url = S.extUrl.trim(), rawText = S.extText.trim();
+  if (!url && !rawText) { S.extErr = '공고 링크(URL)나 공고 본문 중 하나는 넣어 주세요.'; S.extRes = null; S.extOpen = true; return render(); }
+  S.extOpen = true; S.extBusy = true; S.extErr = ''; S.extRes = null; S.extCopied = ''; render();
+  try {
+    const r = await fetch('api/jobs/analyze-external', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url, rawText }) });
+    const v = await r.json().catch(() => null);
+    if (!r.ok) S.extErr = v?.error?.message || '공고를 확인하지 못했습니다. 다시 해 주세요.';
+    else S.extRes = v;
+  } catch { S.extErr = '서버에 연결하지 못했습니다. 인터넷 연결을 확인하고 다시 해 주세요.'; }
+  S.extBusy = false; render();
+}
+async function copyInquiry(t) {
+  try { await navigator.clipboard.writeText(t); S.extCopied = '복사됨'; }
+  catch {
+    S.extCopied = '자동 복사가 막혔습니다. 문구를 선택해 직접 복사해 주세요.'; render();
+    const e = $('extInq'); if (e) { const r = document.createRange(); r.selectNodeContents(e); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); }
+    return;
+  }
+  render();
+  setTimeout(() => { if (S.extCopied === '복사됨') { S.extCopied = ''; render(); } }, 2000);
+}
 const hasLetter = () => S.sents.length > 0 || !!S.qs;
 /* 서류를 쓰기 전에 공고가 원하는 것과 내 경험을 맞춰 본다 */
 async function compare() {
@@ -198,6 +238,46 @@ function fitView() {
     h('div', { class: 'row' }, btn('자기소개서 쓰기', () => write('letter'), true, facts.length > 0 && !S.main.length), S.refit && btn('쓰던 서류로 돌아가기', () => { S.refit = false; render(true); }), btn('경험 확인으로 돌아가기', go(2)))];
 }
 
+function extResult(r) {
+  if (!r.ok) {
+    const why = FETCH_REASON[r.fetchError] || '공고 페이지를 자동으로 불러오지 못했습니다.';
+    return h('div', { class: 'err', role: 'alert' }, why + ' 페이지 내용을 복사해 위의 ‘공고 본문 붙여넣기’ 칸에 붙여넣고 다시 확인해 주세요.');
+  }
+  const x = r.extracted || {}, v = r.visaSignal || {}, [cls, badge] = EXT_BADGE[v.level] || EXT_BADGE.yellow;
+  const rows = [];
+  if (x.companyName) rows.push(['회사', x.companyName + (x.bizNo ? ' (사업자 ' + bizNoText(x.bizNo) + ')' : '')]);
+  if (x.title) rows.push(['제목', x.title]);
+  if (x.role) rows.push(['직무', x.role]);
+  if (x.region) rows.push(['지역', x.region]);
+  return h('div', { class: 'ext-result', role: 'status' },
+    rows.length ? h('dl', { class: 'ext-rows' }, ...rows.flatMap(([k, val]) => [h('dt', {}, k), h('dd', {}, val)])) : h('p', { class: 'mute' }, '공고에서 회사명·직무·지역을 찾지 못했습니다. 공고 본문을 조금 더 자세히 붙여넣어 보세요.'),
+    h('span', { class: 'ext-badge ' + cls }, badge),
+    v.reasons && v.reasons.length > 0 && h('ul', { class: 'ext-reasons' }, v.reasons.map(t => h('li', {}, t))),
+    h('p', { class: 'ext-line' }, h('b', {}, '회사 확인: '), companyLine(r.company)),
+    v.level === 'yellow' && v.inquiryText && h('div', { class: 'ext-inq' },
+      h('p', { class: 'lab' }, '인사팀 문의 문구'),
+      h('p', { id: 'extInq', lang: 'ko' }, v.inquiryText),
+      h('div', { class: 'row', style: 'margin:0' },
+        h('button', { type: 'button', class: 'small', id: 'extCopy', onclick: () => copyInquiry(v.inquiryText) }, '복사'),
+        S.extCopied && h('span', { role: 'status', style: 'align-self:center' }, S.extCopied))),
+    h('p', { class: 'ext-disc' }, EXT_DISCLAIMER));
+}
+function extCard() {
+  const done = !!(S.extRes && S.extRes.ok);
+  return h('details', { class: 'ext', open: !!S.extOpen, ontoggle: e => { S.extOpen = e.target.open; } },
+    h('summary', {}, '🔗 다른 사이트 공고 링크·본문 붙여넣기'),
+    h('div', { class: 'ext-body' },
+      !done && [h('p', { class: 'mute', style: 'margin:0 0 10px' }, '채용 사이트 공고 주소를 넣거나 공고 본문을 복사해 붙여넣으면 비자 신호와 회사 확인을 함께 보여 드립니다. (AI로 보내지 않습니다)'),
+        h('label', { for: 'extUrl' }, '공고 링크 (URL, 선택)'),
+        h('input', { id: 'extUrl', type: 'url', value: S.extUrl, maxLength: 2000, placeholder: 'https://...', inputMode: 'url', oninput: e => { S.extUrl = e.target.value; }, onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); analyzeExternal(); } } }),
+        h('label', { for: 'extText', style: 'margin-top:10px' }, '공고 본문 붙여넣기'),
+        h('textarea', { id: 'extText', rows: 5, value: S.extText, maxLength: 15000, placeholder: '공고 글을 그대로 복사해 붙여넣으세요. 링크만으로 불러오지 못하는 사이트도 본문이 있으면 확인할 수 있습니다.', oninput: e => { S.extText = e.target.value; } }),
+        h('div', { class: 'row', style: 'margin:12px 0 0' }, h('button', { type: 'button', class: 'main', id: 'extGo', disabled: S.extBusy || !!busy, onclick: analyzeExternal }, S.extBusy ? '확인하고 있습니다…' : '확인하기'))],
+      S.extErr && h('p', { class: 'err', role: 'alert' }, S.extErr),
+      S.extRes && extResult(S.extRes),
+      done && h('div', { class: 'row', style: 'margin:12px 0 0' }, small('다른 공고 확인하기', () => { S.extRes = null; S.extCopied = ''; render(); }))));
+}
+
 const VIEW = [
   () => [h('h2', {}, '내 조건을 알려 주세요'),
     h('p', { class: 'mute' }, '바로 시험할 수 있게 가상의 학생 조건을 넣어 두었습니다. 내 조건으로 바꿔도 됩니다.'),
@@ -238,9 +318,10 @@ const VIEW = [
     h('div', { class: 'row' }, chosen() && btn('고른 공고와 맞춰 보기', compare, true, !confirmed().length), btn('맞는 부산 공고 보기', showJobs, !chosen(), !confirmed().length), btn('더 말하기', () => tellMore()))],
   () => {
     const r = S.rec;
-    if (!r) return [h('h2', {}, '맞는 부산 공고'), status(), !busy && h('div', { class: 'row' }, btn('공고 다시 찾기', showJobs, true), btn('경험 확인으로 돌아가기', go(2)))];
+    if (!r) return [h('h2', {}, '맞는 부산 공고'), extCard(), status(), !busy && h('div', { class: 'row' }, btn('공고 다시 찾기', showJobs, true), btn('경험 확인으로 돌아가기', go(2)))];
     const listed = !!S.job;
     return [h('h2', {}, r.jobs.length ? '조건에 맞는 부산 공고 ' + r.jobs.length + '개를 골랐습니다' : '지금 조건에 맞는 공고가 없습니다'),
+      extCard(),
       h('p', { class: 'mute' }, '모아 둔 공고 ' + r.total + '건 중 ' + r.fit + '건이 조건과 부딪치지 않습니다. 합격이나 비자 허가를 뜻하지 않습니다.'),
       r.jobs.map(m => [card(m), listed && S.pick === m.job.id && h('div', { id: 'picked' }, h('p', { class: 'note' }, '이 공고에 맞는 질문을 몇 개 더 받으면 지원 이유와 하고 싶은 일이 글에 들어갑니다.'), status(), postButtons())]),
       r.near.length > 0 && h('details', {}, h('summary', {}, '조건 하나가 달라 빠진 공고 ' + r.near.length + '개'), h('ul', {}, r.near.map(m => h('li', {}, m.company + ' ' + m.title + ': ' + m.reason)))),
@@ -303,7 +384,8 @@ function sentence(s, i, cv) {
 }
 function render(top) {
   const f = document.activeElement?.id;
-  $('steps').replaceChildren(...STEPS.map((t, i) => h('li', { class: i === S.step ? 'on' : i < S.step ? 'done' : '', ...(i === S.step ? { 'aria-current': 'step' } : {}) }, t)));
+  $('steps').replaceChildren(...STEPS.map((t, i) => h('li', { class: i === S.step ? 'on' : i < S.step ? 'done' : '', ...(i === S.step ? { 'aria-current': 'step' } : {}) },
+    i === 3 && S.step === 0 ? h('button', { type: 'button', class: 'steplink', 'aria-label': '공고 화면으로 바로 가기', onclick: go(3) }, t) : t)));
   $('app').replaceChildren(...[MODE === 'fake' && h('p', { class: 'note' }, '가짜 AI로 연결되어 있습니다. 질문과 글은 정해진 예시입니다.'), VIEW[S.step]()].flat(9).filter(Boolean));
   if (top === true) { const t = $('app').querySelector('h2'); t.tabIndex = -1; t.style.outline = 'none'; t.focus({ preventScroll: true }); $('steps').scrollIntoView(); }
   else if (f && $(f)) $(f).focus({ preventScroll: true });

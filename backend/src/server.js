@@ -18,5 +18,10 @@ if (mode === 'claude') {
   ai = withDailyLimit(claudeAI(new sdk.default(), { model: env.AI_MODEL || undefined }), Number(env.AI_DAILY_LIMIT) || 500);
 } else if (mode !== 'fake') stop('AI는 fake나 claude여야 합니다.');
 
-createApp({ ai, jobs, mode, stale, origins: (env.ALLOW_ORIGIN || '').split(',').map(x => x.trim()).filter(Boolean) })
+const externalLimit = days('EXTERNAL_FETCH_DAILY_LIMIT', 100);
+
+createApp({
+  ai, jobs, mode, stale, origins: (env.ALLOW_ORIGIN || '').split(',').map(x => x.trim()).filter(Boolean),
+  publicDataApiKey: env.PUBLIC_DATA_API_KEY || '', externalFetchLimit: externalLimit
+})
   .listen(port, env.HOST || 'localhost', () => console.log(`서버 준비됨: http://localhost:${port} (AI: ${mode}, 공고 ${jobs().length}건)`));
