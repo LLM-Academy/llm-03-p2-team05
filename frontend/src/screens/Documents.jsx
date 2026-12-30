@@ -1,7 +1,7 @@
 /* S6 서류: PC에서는 왼쪽에 완성본 종이를 고정해 두고 오른쪽에서 문장을 확인·고친다. 모바일은 [완성본 | 문장 확인] 두 탭.
    종이는 제출용 3종 양식으로 보고, 아래 고정 바에서 글로 복사하거나 PDF로 인쇄한다 */
 import { useEffect, useRef, useState } from 'react';
-import { Columns2, Copy, FileText, IdCard, LayoutGrid, Printer } from 'lucide-react';
+import { Check, Columns2, Copy, FileText, IdCard, LayoutGrid, Printer } from 'lucide-react';
 import { set, useStore, useT } from '../store.js';
 import { written } from '../text/index.js';
 import { Bar, Btn, Marked, Page, Sheet, Status, Tag } from '../components/ui.jsx';
@@ -94,7 +94,7 @@ export default function Documents({ schema }) {
   const S = useStore(), t = useT(), [ev, setEv] = useState(null), [mobTab, setMobTab] = useState('edit');
   const tab = S.tab, cv = tab === 'resume', pf = tab === 'portfolio';
   const items = cv ? S.res : pf ? S.port : S.sents, n = k => items.filter(s => s.status === k).length, left = items.filter(waiting).length;
-  const decided = items.length - left, out = cv ? resume(S) : pf ? portfolio(S) : letter(S);
+  const decided = items.length - left, out = cv ? resume(S) : pf ? portfolio(S) : letter(S), pct = items.length ? Math.round(decided / items.length * 100) : 0;
   const SHOW = { all: () => true, ask: waiting, bad: s => s.status === 'bad' }, shown = items.filter(SHOW[S.filter] || SHOW.all);
   const copy = async () => { const ok = await copyText(out); set({ copied: ok ? 'ok' : 'manual' }); };
   /* 자동 복사가 막히면 복사용 글자를 창에 펼쳐 전체를 선택해 둔다 */
@@ -134,11 +134,20 @@ export default function Documents({ schema }) {
       <div className="doc-check no-print">
         <VnTip />
         {cv && <Contact />}
-        <div className="card progress">
-          <p className="sum">{left ? t('확인할 문장 ' + left + '개가 남았어요') : t('모든 문장을 확인했어요 — PDF로 저장하세요')}</p>
-          <div className="pbar" role="progressbar" aria-valuemin={0} aria-valuemax={items.length} aria-valuenow={decided}><i style={{ width: Math.round(decided / items.length * 100) + '%' }} /></div>
+        <div className={'card progress' + (left === 0 ? ' done' : '')}>
+          <div className="prog-head">
+            <p className="sum">{left ? t('확인할 문장 ' + left + '개가 남았어요') : t('모든 문장을 확인했어요 — PDF로 저장하세요')}</p>
+            <b className="pct" aria-hidden="true">{pct}%</b>
+          </div>
+          <div className={'pbar' + (left === 0 ? ' done' : '')} role="progressbar" aria-valuemin={0} aria-valuemax={items.length} aria-valuenow={decided} aria-label={t('확인 진행')}><i style={{ width: pct + '%' }} /></div>
           <p className="src">{t('근거 있음 ')}{n('ok')} · {t('직접 확인 ')}{n('ask')} · {t('근거 없음 ')}{n('bad')}</p>
         </div>
+        {left === 0 && <section className="donecard no-print" role="status">
+          <span className="donecard-spark" aria-hidden="true"><i /><i /><i /><i /></span>
+          <div className="donecard-head"><span className="donecard-badge" aria-hidden="true"><Check size={18} strokeWidth={3} /></span><b>{t('다 확인했어요!')}</b></div>
+          <p>{t('이제 바로 내도 되는 진짜 내 서류예요 — 면접에서도 그대로 읽어 보세요!')}</p>
+          <button type="button" className="pill main tc donecard-cta" onClick={() => window.print()}><Printer size={18} aria-hidden="true" />{t('PDF 저장하기')}</button>
+        </section>}
         <div className="filters" role="group">{[['ask', t('확인할 것'), left], ['bad', t('근거 없음'), n('bad')], ['all', t('전체'), items.length]].map(([k, l, c]) =>
           <button key={k} type="button" aria-pressed={S.filter === k} onClick={() => set({ filter: k })}>{l} {c}</button>)}
         </div>
@@ -175,7 +184,7 @@ export default function Documents({ schema }) {
         <p className="doc-left" role="status">{left ? t('확인할 것 ' + left + '개') : t('모두 확인됨')}</p>
         <div className="doc-bar-btns">
           <button type="button" className="pill sm" disabled={!!S.busy || !out} onClick={copy}><Copy size={16} aria-hidden="true" />{t('글 복사')}</button>
-          <button type="button" className="pill main sm doc-print" onClick={() => window.print()}><Printer size={16} aria-hidden="true" />{t('PDF 저장')}</button>
+          <button type="button" className="pill main sm doc-print tc" onClick={() => window.print()}><Printer size={16} aria-hidden="true" />{t('PDF 저장')}</button>
         </div>
       </div>
     </div>}
