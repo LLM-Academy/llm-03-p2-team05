@@ -88,7 +88,7 @@ fieldset{border:0;padding:0;margin:0 0 22px}fieldset:last-child{margin:0}legend{
 .chips input:checked{border-color:var(--onsel);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.4l3 3 6-6.6'/%3E%3C/svg%3E") center/100% no-repeat}
 .bar{margin-top:26px}.barin{display:flex;flex-wrap:wrap;gap:10px}.barin>button{min-height:56px;padding-inline:26px}.barin>.main{font-size:18px}
 .consent{font-size:15px;margin-bottom:16px;padding:0}
-.bar.stick{position:sticky;bottom:0;z-index:4;background:var(--bg);border-top:1px solid var(--line);padding-block:14px calc(14px + env(safe-area-inset-bottom))}
+.bar.stick{position:sticky;bottom:0;z-index:4;background:#fff;border-top:1px solid var(--line);box-shadow:0 -8px 20px -12px rgba(15,29,36,.18);padding-block:14px calc(14px + env(safe-area-inset-bottom))}
 .barnote{margin:0 0 10px}
 @media(min-width:861px){.bar.stick{margin-inline:-14px;padding-inline:14px;display:flex;align-items:center;justify-content:space-between;gap:24px}.bar.stick .bartop{flex:1}.barnote{margin:0}.bar.stick .barin{flex-wrap:nowrap;flex:none}}
 @media(max-width:860px){.bar.stick{margin-inline:-20px;padding-inline:20px}.barnote{font-size:14px;line-height:1.45}}
@@ -824,7 +824,7 @@ html[data-screen=documents] main.in{max-width:1340px}
   .doc-2col .doc-paper{margin-top:10px}
 }
 /* 아래에 붙는 내보내기 바: 남은 개수 + 글 복사(보조) + PDF 저장(주) */
-.doc-bar{position:sticky;bottom:0;z-index:6;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);margin:14px -24px 0;padding:10px 24px calc(10px + env(safe-area-inset-bottom))}
+.doc-bar{position:sticky;bottom:0;z-index:6;background:#fff;border-top:1px solid var(--line);box-shadow:0 -8px 20px -12px rgba(15,29,36,.18);margin:14px -24px 0;padding:10px 24px calc(10px + env(safe-area-inset-bottom))}
 .doc-bar-in{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1292px;margin:0 auto}
 .doc-left{margin:0;font-size:14.5px;font-weight:700;color:var(--pth);white-space:nowrap}
 .doc-bar-btns{display:flex;gap:8px;align-items:center;flex:none}
