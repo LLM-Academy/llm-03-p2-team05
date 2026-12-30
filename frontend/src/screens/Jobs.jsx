@@ -5,11 +5,12 @@ import { Bar, Btn, Page, Status, Tag, TwoLang, useWide } from '../components/ui.
 import { JobSheet, More, PasteSheet, useEnds, useJobs } from '../components/jobparts.jsx';
 import { KeptDocs } from '../components/KeptDocs.jsx';
 import { on } from '../trial.js';
-import { askForPost, askedPost, chosen, compare, go, linkUp, openCompare, showJobs } from '../flow.js';
+import { askForPost, askedPost, chosen, compare, go, jobHints, linkUp, openCompare, showJobs } from '../flow.js';
 
 /* 조건, 목록, 상세가 나란히. 좁은 화면에서는 상세가 창으로 뜬다 */
-function Board() {
+function Board({ opt, hints }) {
   const S = useStore(), t = useT(), ends = useEnds(), wide = useWide(), top5 = on(5) && !wide, { r, sheetJob, shown, pasting } = useJobs();
+  const addJobs = () => { set(s => ({ jobs: [...new Set([...s.jobs, ...hints.map(h => h.job)])] })); showJobs(); };
   return <>
     <div className="aj">
       <aside className="cond" aria-label={t('내 조건')}>
@@ -22,6 +23,10 @@ function Board() {
         <Btn plain onClick={() => go('profile')}>{t('바꾸기')}</Btn>
       </aside>
       <div className="col">
+        {hints.length > 0 && <div className="syncbar" role="status">
+          <p>{t("채팅에서 말한 '{job}' 공고도 같이 볼까요?").replace('{job}', t(hints[0].label))}</p>
+          <Btn small main onClick={addJobs}>{t('추가하고 다시 찾기')}</Btn>
+        </div>}
         {top5 && r.jobs.length > 0 && r.link !== 'done' && <div className="linkrow"><Btn small plain onClick={linkUp}>{t('내 경험과 이어지는 점 보기')} ›</Btn></div>}
         <ul className="rows">{r.jobs.map(m => { const p = m.job, on = wide && !pasting && shown?.job.id === p.id; return <li key={p.id}>
           <button type="button" className={'ro' + (on ? ' on' : '')} aria-pressed={wide ? on : undefined} onClick={() => set({ sheet: 'job:' + p.id })}>
@@ -42,8 +47,9 @@ function Board() {
   </>;
 }
 
-export default function Jobs() {
+export default function Jobs({ opt }) {
   const S = useStore(), t = useT(), r = S.rec, done = askedPost(S), wide = useWide(), top5 = on(5) && !wide;
+  const hints = jobHints(S).filter(h => (opt?.categories || []).includes(h.job));
   if (!r) return <Page wide title={t('맞는 부산 공고')}><Status />
     <Bar>{!S.busy && <><Btn onClick={() => go('experience')}>{t('경험 확인으로')}</Btn><Btn main onClick={showJobs}>{t('공고 다시 찾기')}</Btn></>}</Bar></Page>;
   const n = r.jobs.length;
@@ -55,9 +61,10 @@ export default function Jobs() {
       <Btn small onClick={() => go('experience')}>{t('경험 확인')}</Btn></div>}>
     <KeptDocs />
     {!chosen(S) && S.sheet !== 'paste' && <Status />}
-    <Board />
-    {chosen(S) && <Bar stick top={(S.busy || S.err) && S.sheet !== 'paste' ? <Status /> : <p className="barnote">{done ? t('공고 질문에 답했습니다. 이제 맞춰 볼 수 있어요.') : t('공고 질문 몇 개에 답하면 지원 이유와 하고 싶은 일이 서류에 들어갑니다.')}</p>}>
-      {!done && <Btn onClick={askForPost}>{t('공고 질문 받기')}</Btn>}<Btn main onClick={compare}>{t('이 공고와 맞춰 보기')}</Btn>
+    <Board opt={opt} hints={hints} />
+    {chosen(S) && <Bar stick top={(S.busy || S.err) && S.sheet !== 'paste' ? <Status /> : done ? <p className="barnote">{t('공고 질문에 답했습니다. 이제 맞춰 볼 수 있어요.')}</p> : null}>
+      <Btn main onClick={compare}>{t('이 공고와 맞춰 보기')}</Btn>
+      {!done && <Btn className="qlink" onClick={askForPost}>{t('공고 질문 받기')}</Btn>}
     </Bar>}
   </Page>;
 }

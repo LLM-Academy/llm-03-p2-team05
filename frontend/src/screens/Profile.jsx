@@ -11,7 +11,7 @@ export default function Profile({ opt }) {
   const S = useStore(), t = useT(), w = t;
   /* 조건이 바뀌면 추천을 다시 받아야 한다 */
   const put = (k, v) => set({ [k]: v, rec: null });
-  const sel = (id, label, opts, onPick) => <Field id={id} label={label}>
+  const sel = (id, label, opts, onPick, hint) => <Field id={id} label={label} hint={hint}>
     <select id={id} value={String(S[id])} onChange={e => (onPick ? onPick(e.target.value) : put(id, e.target.value))}>{opts.map(([v, n]) => <option key={v} value={String(v)}>{n ?? w(v)}</option>)}</select>
   </Field>;
   const chips = (key, label, opts) => <fieldset><legend>{label}</legend><div className="chips">{opts.map(o => <label key={o}>
@@ -26,7 +26,7 @@ export default function Profile({ opt }) {
         {sel('visa', t('지금 비자'), opt.visas.map(x => [x, x]))}
         {sel('topik', t('한국어 수준'), [[0, t('없음')], ...[1, 2, 3, 4, 5, 6].map(n => [n, 'TOPIK ' + n + t('급')])], v => put('topik', Number(v)))}
         {sel('kiip', t('사회통합프로그램 (선택)'), [[0, t('없음')], ...Array.from({ length: opt.kiipMax || 5 }, (_, i) => [i + 1, t((i + 1) + '단계')])], v => put('kiip', Number(v)))}
-        {sel('nationality', t('국적 (선택, 공고의 국적 조건 비교에만 씀)'), [['', t('선택 안 함')], ...(opt.nationalities || []).map(x => [x, w(x)])], v => put('nationality', v))}
+        {sel('nationality', t('국적 (선택)'), [['', t('선택 안 함')], ...(opt.nationalities || []).map(x => [x, w(x)])], v => put('nationality', v), t('공고의 국적 조건 비교에만 씀'))}
         {sel('degree', t('학위'), opt.degrees.map(x => [x]))}
         {sel('years', t('회사에서 일한 기간'), [[0, t('없음 또는 1년 미만')], ...Array.from({ length: 10 }, (_, i) => [i + 1, t(i + 1 + '년' + (i === 9 ? ' 이상' : ''))])], v => put('years', Number(v)))}
         <Field id="major" label={t('전공')}><input id="major" value={S.major} onChange={e => put('major', e.target.value)} /></Field>
@@ -45,7 +45,7 @@ export default function Profile({ opt }) {
       </div>
     </section>
     <Status />
-    <Bar top={<label className="tick consent" htmlFor="agree">
+    <Bar stick top={<label className="tick consent" htmlFor="agree">
       <input type="checkbox" id="agree" checked={S.agree} onChange={e => set({ agree: e.target.checked, err: null })} />
       <span>{t('글을 만들기 위해 내 조건과 답변, 고른 공고가 외부 AI로 전송되고 AI 회사가 일정 기간 보관할 수 있다는 데 동의합니다. 이름, 연락처, 외국인등록번호는 적지 않겠습니다.')}</span>
     </label>}>

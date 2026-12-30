@@ -3,10 +3,18 @@ import { useState } from 'react';
 import { set, useStore, useT } from '../store.js';
 import { LEVEL } from '../words.js';
 import { Bar, Btn, Status, Tag, TwoLang, Page } from '../components/ui.jsx';
-import { confirmed, go, tellMore, write } from '../flow.js';
+import { addNeedExperience, confirmed, go, write } from '../flow.js';
 
+/* need 카드 하나. more면 "비슷한 경험 말하기"를 누른 자리에서 1줄 입력칸이 펼쳐지고, 추가하면 이 화면 그대로 다시 맞춰 본다 */
 export function NeedCard({ n, more }) {
   const S = useStore(), t = useT(), [cls, ko] = LEVEL[n.level], src = S.fit.sources;
+  const [open, setOpen] = useState(false), [v, setV] = useState(''), [added, setAdded] = useState(false);
+  const submit = async e => {
+    e.preventDefault();
+    if (!v.trim() || S.busy) return;
+    const ok = await addNeedExperience(n, v);
+    if (ok) { setOpen(false); setV(''); setAdded(true); }
+  };
   return <li className={'need ' + cls}>
     <div className="head"><Tag kind={cls}>{t(ko)}</Tag></div>
     <p className="txt"><TwoLang native={n.needNative} ko={n.need} /></p>
@@ -14,7 +22,19 @@ export function NeedCard({ n, more }) {
     <details><summary>{t('근거 보기')}</summary><ul className="refs">
       {[n.source, ...n.refs].filter(k => src[k]).map(k => <li key={k}><b>{t(src[k].label)}</b><span lang={k[0] === 'F' ? S.lang : 'ko'}>“{src[k].text}”</span></li>)}
     </ul></details>
-    {more && n.level !== 'have' && <Btn small onClick={() => tellMore(n)}>{t('비슷한 경험 말하기')}</Btn>}
+    {more && n.level !== 'have' && (open
+      ? <form className="needadd" onSubmit={submit}>
+          <input value={v} maxLength={500} aria-label={t('비슷한 경험 말하기')} placeholder={t('예: 카페에서 손님 주문을 정리했어요')}
+            onChange={e => { setV(e.target.value); if (added) setAdded(false); }} autoFocus />
+          <div className="acts">
+            <Btn small main type="submit" off={!v.trim()}>{t('추가하기')}</Btn>
+            <Btn small plain type="button" onClick={() => { setOpen(false); setV(''); }}>{t('취소')}</Btn>
+          </div>
+        </form>
+      : <div className="acts">
+          <Btn small onClick={() => { setOpen(true); setAdded(false); }}>{t('비슷한 경험 말하기')}</Btn>
+          {added && <span className="src" role="status">{t('추가했어요. 다시 맞춰 봤어요.')}</span>}
+        </div>)}
   </li>;
 }
 export const postName = S => (S.job ? S.job.company + ' ' + S.job.title : S.text.split('\n')[0]);
