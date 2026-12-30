@@ -472,6 +472,7 @@ export default {
   '눌러서 바꾸기': 'Press to swap',
   '내 경험 #개 모두 이 공고와 이어져요': 'All $1 of your experiences connect to this job',
   '내 경험 #개 중 #개가 이 공고와 이어져요': '$2 of your $1 experiences connect to this job',
+  '예시 결과물 미리보기': 'Sample output preview',
   '결과물 미리보기 · 예시 데이터': 'Output preview · Sample data',
   '답한 경험만으로, 문장마다 근거를 답니다': 'Only from what you answered, with evidence on every sentence',
   '모국어로 말해도 제출용 한국어 양식으로 정리해요. 근거가 없는 숫자와 역할은 넣지 않습니다.': 'Speak in your own language and we format it as a Korean submission document. We never add numbers or roles without evidence.',

@@ -472,6 +472,7 @@ export default {
   '눌러서 바꾸기': 'Bấm để đổi chỗ',
   '내 경험 #개 모두 이 공고와 이어져요': 'Cả $1 kinh nghiệm của bạn đều liên quan đến việc này',
   '내 경험 #개 중 #개가 이 공고와 이어져요': 'Trong $1 kinh nghiệm, $2 kinh nghiệm liên quan đến việc này',
+  '예시 결과물 미리보기': 'Xem trước kết quả ví dụ',
   '결과물 미리보기 · 예시 데이터': 'Xem trước kết quả · Dữ liệu ví dụ',
   '답한 경험만으로, 문장마다 근거를 답니다': 'Chỉ từ kinh nghiệm bạn đã kể, mỗi câu đều có căn cứ',
   '모국어로 말해도 제출용 한국어 양식으로 정리해요. 근거가 없는 숫자와 역할은 넣지 않습니다.': 'Nói bằng tiếng mẹ đẻ vẫn được xếp theo mẫu tiếng Hàn để nộp. Không thêm số liệu hay vai trò không có căn cứ.',
