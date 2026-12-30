@@ -804,3 +804,95 @@ button.ask-input:hover:not(:disabled){background:#fff;border-color:var(--pt)}
   .pf-timeline .tl-row dd{font-size:9pt!important;line-height:1.62!important}
   .pf-timeline .tl-row-fit{background:#F3F9F9!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+
+/* ========== Bundle A: 서류 2단 고정 편집 · 모바일 [완성본|문장 확인] · 아래 고정 내보내기 바 / 카드 안 경험 추가 / 대화-직무 배너 / 베트남 통계 ========== */
+/* 서류 화면은 두 단을 쓸 수 있게 조금 넓게 (1440 화면 기준 양옆 50px) */
+html[data-screen=documents] main.in{max-width:1340px}
+.doctab{display:none}
+.doc-2col .doc-stage{max-width:none;margin:0}
+.doc-2col .doc-check{max-width:none;margin:0}
+@media(max-width:1023px){
+  .doctab{display:inline-flex;width:100%}
+  .doctab button{flex:1;justify-content:center}
+  .doc-2col.mtab-paper .doc-check{display:none}
+  .doc-2col.mtab-edit .doc-stage{display:none}
+}
+@media(min-width:1024px){
+  .doc-toolbar{justify-content:flex-start}
+  .doc-2col{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:36px;align-items:start}
+  .doc-2col .doc-stage{position:sticky;top:16px;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain;padding:2px 8px 14px 2px;scrollbar-width:thin}
+  .doc-2col .doc-paper{margin-top:10px}
+}
+/* 아래에 붙는 내보내기 바: 남은 개수 + 글 복사(보조) + PDF 저장(주) */
+.doc-bar{position:sticky;bottom:0;z-index:6;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);margin:14px -24px 0;padding:10px 24px calc(10px + env(safe-area-inset-bottom))}
+.doc-bar-in{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1292px;margin:0 auto}
+.doc-left{margin:0;font-size:14.5px;font-weight:700;color:var(--pth);white-space:nowrap}
+.doc-bar-btns{display:flex;gap:8px;align-items:center;flex:none}
+.doc-bar-btns .pill{min-height:46px}
+.doc-bar-btns .pill.main{background:var(--pt);border-color:var(--pt);color:#fff}
+@media(max-width:860px){.doc-bar{margin-inline:-20px;padding-inline:20px}.doc-left{font-size:13.5px}}
+@media(max-width:560px){.doc-bar-btns .pill{padding-inline:14px;font-size:15px}}
+/* 문장 고치기: 카드 안에서 펼쳐진다 */
+.editbox{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+.editbox textarea{width:100%}
+/* #fit 카드 안 비슷한 경험 추가 */
+.needadd{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+.needadd .acts{margin-top:10px}
+/* #jobs: 대화에서 나온 직무 한 번에 추가 배너 */
+.syncbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;margin:0 0 12px;padding:12px 16px;border-radius:16px;background:var(--tint);border:1px solid #bfdbde}
+.syncbar p{margin:0;font-size:15px;font-weight:700;color:var(--pth);flex:1 1 220px;line-height:1.45}
+.syncbar button{flex:none}
+/* 공고 질문 받기는 보조 링크로 낮춘다 */
+.barin .qlink{flex:0 0 auto;min-height:44px;padding:6px 12px;font-size:14.5px;font-weight:600;color:var(--mute);background:transparent;border-color:transparent;text-decoration:underline;text-underline-offset:3px}
+.barin .qlink:hover:not(:disabled){background:transparent;color:var(--ink)}
+@media(max-width:560px){.stick .barin>.qlink{flex:0 0 auto!important;font-size:14px;padding-inline:8px}}
+/* 내 조건: 아래에 붙는 동의 + 시작 버튼 */
+.bar.stick .consent{font-size:14px;line-height:1.45;margin-bottom:10px}
+@media(min-width:861px){.bar.stick .consent{margin-bottom:0;max-width:560px}}
+@media(max-width:560px){.bar.stick .consent{font-size:13.5px;line-height:1.4}}
+/* 시작 화면: 부산 베트남 유학생 근거 숫자 3개 */
+.vn-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:760px;margin:30px auto 0;padding:0;border:1px solid var(--line);border-radius:18px;background:#fff;text-align:left;overflow:hidden;width:100%}
+.vn-stats>div{padding:16px 20px;border-left:1px solid var(--line)}
+.vn-stats>div:first-child{border-left:0}
+.vn-stats dt{margin:0;font-size:26px;font-weight:800;letter-spacing:-.03em;color:var(--pt);line-height:1.15;font-variant-numeric:tabular-nums}
+.vn-stats dd{margin:4px 0 0;font-size:13.5px;font-weight:700;color:var(--ink);line-height:1.45}
+.vn-stats dd span{display:block;margin-top:2px;font-size:12px;font-weight:500;color:var(--mute)}
+@media(max-width:640px){
+  .vn-stats{grid-template-columns:minmax(0,1fr);margin-top:24px}
+  .vn-stats>div{display:flex;align-items:baseline;gap:12px;padding:12px 16px;border-left:0;border-top:1px solid var(--line)}
+  .vn-stats>div:first-child{border-top:0}
+  .vn-stats dt{flex:none;min-width:82px;font-size:22px}
+  .vn-stats dd{margin:0;font-size:13px}
+}
+/* 서류 화면: 베트남 CV와 다른 점 접힌 칩 */
+.vntip{margin:0 0 14px;border:1px solid var(--line);border-radius:14px;background:var(--soft);padding:0 14px}
+.vntip summary{display:flex;align-items:center;gap:6px;min-height:46px;font-size:14.5px;font-weight:700;color:var(--pth)}
+.vntip ul{margin:0 0 12px;padding:0;list-style:none;display:grid;gap:6px}
+.vntip li{position:relative;padding-left:14px;font-size:14px;line-height:1.55;color:var(--ink)}
+.vntip li::before{content:"";position:absolute;left:0;top:.62em;width:5px;height:5px;border-radius:50%;background:var(--pt)}
+/* 인쇄·PDF: 두 단을 풀고 종이만 A4로 */
+@media print{
+  html[data-screen=documents] main.in{max-width:none!important}
+  .doc-2col{display:block!important}
+  .doctab,.doc-bar,.vntip,.editbox{display:none!important}
+  .doc-2col .doc-stage{position:static!important;max-height:none!important;overflow:visible!important;padding:0!important}
+}
+/* ---------- Bundle A 다듬기: 서류 화면 첫 화면에 확인 카드까지 보이게 위쪽을 조인다 · 모바일 히어로 숫자까지 한 화면에 ---------- */
+html[data-screen=documents] .page{padding-block:22px 10px}
+html[data-screen=documents] .pwide>.lead{margin-bottom:12px}
+@media(min-width:1024px){html[data-screen=documents] .lead h1{font-size:30px;margin-bottom:6px}}
+html[data-screen=documents] .doc-toolbar{margin:2px 0 10px}
+.doc-2col .card.progress{border-top:0;padding:8px 0 12px}
+.doc-2col .vntip{margin-bottom:10px}
+.doc-2col .filters{margin:8px 0 4px}
+.doc-2col .tick.small{min-height:38px;padding-block:2px}
+.doc-2col .sec{margin:16px 0 6px}
+@media(max-width:560px){
+  .hero2{padding:34px 0 26px}
+  .hero2-eyebrow{margin-bottom:14px}
+  .hero2 h1{margin-bottom:14px}
+  .hero2-sub{margin-bottom:24px}
+  .hero-trust{margin-top:14px}
+}
+/* 고른 세그먼트 탭에 마우스를 올리거나 누르고 있어도 청록이 유지되게(흰 배경에 흰 글자가 되지 않게) */
+.seg button[aria-pressed=true]:hover:not(:disabled),.seg button[aria-pressed=true]:active:not(:disabled){background:var(--pt);color:#fff}

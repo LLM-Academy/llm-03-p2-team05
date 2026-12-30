@@ -2,6 +2,7 @@
 import { get, reset, set } from './store.js';
 import { api, ApiError } from './api.js';
 import { TEXT, tr } from './text/index.js';
+import { JOB_HINTS } from './words.js';
 import { used, resumeText, portfolioText } from './docRender.js';
 export { used };
 
@@ -26,7 +27,7 @@ export const confirmed = (S = get()) => S.facts.filter(f => f.on).map(({ id, nat
 /* pick: 고른 공고 번호. 'own'은 붙여 넣었지만 아직 확인하지 않은 상태. job: 우리 표의 공고 */
 export const chosen = (S = get()) => !!S.pick && S.pick !== 'own';
 export const posting = (S = get()) => (!chosen(S) ? undefined : S.job ? { id: S.pick } : { id: S.pick, text: S.text });
-const noDocs = { fit: null, main: [], refit: false, qs: null, sents: [], res: [], port: [], resumeProfile: null, made: {}, copied: '', filter: 'all' };
+const noDocs = { fit: null, main: [], refit: false, qs: null, sents: [], res: [], port: [], resumeProfile: null, made: {}, copied: '', filter: 'ask' };
 
 /* ---------- 써 둔 서류 지키기 ---------- */
 /* 경험이나 공고를 바꾸면 맞춰 보기부터 다시 하지만, 써 둔 서류는 지우지 않고 doc에 치워 둔다. 공고까지 함께 두어야 그대로 되돌릴 수 있다 */
@@ -109,7 +110,27 @@ export const finish = step(async () => {
   await organize();
   if (v && get().err?.code === 'private_info' && get().qa.length === n) set(s => ({ qa: s.qa.map((x, i) => (i === n - 1 ? { ...x, answer: '' } : x)), draft: v }));
 });
-/* 더 말하기. need가 있으면 공고가 원하는 것, q가 있으면 회사 문항에 대해 묻는다 */
+/* #fit 카드 안에서 비슷한 경험을 바로 말한다: 대화 화면으로 보내지 않고, 답을 qa에 넣어 경험만 다시 정리한 뒤 같은 화면에서 다시 맞춰 본다.
+   실패하면 err에 남고 화면은 fit 그대로다 */
+export const addNeedExperience = step(async (need, text) => {
+  const v = String(text || '').trim();
+  if (!v) return false;
+  const S = get();
+  const ask = lang => tr(lang === 'ko' || TEXT[lang] ? lang : 'en', '공고에서 원하는 것: {need}. 이것과 비슷한 경험이 있나요? 언제, 무엇을 했는지 말해 주세요. 없으면 없다고 해도 됩니다.')
+    .replace('{need}', () => (lang !== 'ko' && need.needNative) || need.need);
+  const qa = S.qa.at(-1) && !S.qa.at(-1).answer ? S.qa.slice(0, -1) : S.qa;
+  set({ qa: [...qa, { kind: 'basic', question: ask(S.lang), ko: ask('ko'), about: need.need || '', posting: '', answer: v, extra: true }], asking: false, err: null });
+  const r = await call('facts', { qa: answered() }, '말한 경험을 정리하고 있습니다', () => addNeedExperience(need, text));
+  if (!r) return false;
+  if (!r.facts.length) { set({ qa }); fail('정리할 경험을 찾지 못했습니다. 조금 더 자세히 말해 주세요.'); return false; }
+  heard(r.lang);
+  /* 전에 꺼 둔 경험과 고친 문장은 그대로 지킨다 */
+  const prev = get().facts, off = new Set(prev.filter(f => !f.on).map(f => f.quote)), fixed = new Map(prev.filter(f => f.edited).map(f => [f.quote, f.ko]));
+  set({ facts: r.facts.map(f => ({ ...f, on: f.found && !off.has(f.quote), ...(fixed.has(f.quote) ? { ko: fixed.get(f.quote), native: '', edited: true } : {}) })), asking: false });
+  /* 같은 화면(#fit)에서 새 경험으로 다시 맞춰 본다. 경험·서류는 지우지 않는다 */
+  await compare();
+  return !get().err;
+});
 export function tellMore(need, q) {
   const S = get(), ask = lang => tr(lang === 'ko' || TEXT[lang] ? lang : 'en', need ? '공고에서 원하는 것: {need}. 이것과 비슷한 경험이 있나요? 언제, 무엇을 했는지 말해 주세요. 없으면 없다고 해도 됩니다.' : '더 말하거나 고치고 싶은 내용이 있나요?')
     .replace('{need}', () => (lang !== 'ko' && need.needNative) || need.need);
@@ -124,6 +145,11 @@ export const startChat = step(async () => {
 });
 
 /* ---------- 공고 ---------- */
+/* 대화 답변에 나온 직무 낱말(개발·React·SNS …)로, 아직 희망 직무에 없는 분야를 찾는다. #jobs의 한 번에 추가 배너에 쓴다 */
+export const jobHints = (S = get()) => {
+  const said = S.qa.filter(x => x.answer).map(x => x.answer).join(' ');
+  return said ? JOB_HINTS.filter(h => h.re.test(said) && !S.jobs.includes(h.job)) : [];
+};
 /* 규칙으로 고른 공고를 먼저 보여 주고, 경험과 이어지는 점은 학생이 누르면 채운다 */
 export const showJobs = step(async () => {
   const r = await call('jobs/recommend', { facts: [] }, '맞는 공고를 찾고 있습니다', showJobs);
@@ -181,7 +207,7 @@ export const write = step(async type => {
   if (!r) return;
   if (!r.sentences.length && !r.questions) return fail('글을 만들지 못했습니다. 다시 해 주세요.');
   const sents = r.sentences.map((s, i) => ({ ...s, key: type[0] + Date.now() + i }));
-  set(s => ({ sources: { ...s.sources, ...r.sources }, copied: '', refit: false, filter: 'all', screen: 'documents', tab: type, made: { ...s.made, [type]: sig(s) },
+  set(s => ({ sources: { ...s.sources, ...r.sources }, copied: '', refit: false, filter: 'ask', screen: 'documents', tab: type, made: { ...s.made, [type]: sig(s) },
     ...(type === 'letter' ? { sents, qs: r.questions || null } : type === 'portfolio' ? { port: sents } : { res: sents, resumeProfile: r.profile || null }) }));
 });
 /* 문장 하나 바꾸기 (key로 찾는다) */

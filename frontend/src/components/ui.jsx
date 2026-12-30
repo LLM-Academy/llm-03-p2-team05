@@ -29,9 +29,9 @@ export function Marked({ text, against }) {
   if (!keys.size) return <>{text}</>;
   return <>{text.split(/([\p{L}\p{N}]+)/u).map((part, i) => { const k = stem(part.toLowerCase()); return k.length >= 2 && keys.has(k) ? <mark key={i}>{part}</mark> : part; })}</>;
 }
-export function Btn({ main, small, plain, off, onClick, children, ...p }) {
+export function Btn({ main, small, plain, off, onClick, children, className, ...p }) {
   const { busy } = useStore();
-  return <button type="button" className={[main && 'main', small && 'small', plain && 'plain'].filter(Boolean).join(' ')} disabled={!!busy || !!off} onClick={onClick} {...p}>{children}</button>;
+  return <button type="button" className={[main && 'main', small && 'small', plain && 'plain', className].filter(Boolean).join(' ')} disabled={!!busy || !!off} onClick={onClick} {...p}>{children}</button>;
 }
 /* 데이터의 두 언어: 베트남어 대화면 native를 위에, 한국어를 아래에 */
 export function TwoLang({ native, ko }) {
@@ -51,9 +51,9 @@ function useSeconds() {
 }
 /* 서버를 부르는 동안과 오류. 보던 화면에 그대로 있으면서 누른 버튼 가까이에 보여 준다. 화면 밖이면 보이는 곳까지만 움직인다.
    서버가 진행 정도를 알려 주지 않으므로 얼마나 됐는지는 표시하지 않고, 지난 시간만 센다 */
-export function Status() {
+export function Status({ stay }) {
   const { busy, long, err, ui } = useStore(), t = useT(), sec = useSeconds(), box = useRef(null);
-  useEffect(() => { if (busy || err) box.current?.scrollIntoView({ block: 'nearest' }); }, [busy, err]);
+  useEffect(() => { if (!stay && (busy || err)) box.current?.scrollIntoView({ block: 'nearest' }); }, [busy, err, stay]);
   const say = !long ? sec >= 10 && t('조금 오래 걸리고 있어요. 그대로 기다려 주세요.')
     : sec < 45 ? t('보통 20~40초 걸려요. 이 화면을 그대로 켜 두세요.')
       : sec < 100 ? t('평소보다 오래 걸리고 있어요. 조금만 더 기다려 주세요.')
