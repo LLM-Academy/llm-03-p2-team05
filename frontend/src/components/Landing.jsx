@@ -140,11 +140,7 @@ export function OutputPreview() {
   const pdf = () => setNote(t('예시 데이터라 저장되지 않아요. 내 경험으로 시작하면 내 서류에서 PDF로 저장하고 글을 복사할 수 있어요.'));
   return <section className="outp" aria-labelledby="out-title">
     <div className="in">
-      <div className="out-head">
-        <p className="out-eyebrow"><FileText size={15} aria-hidden="true" />{t('결과물 미리보기 · 예시 데이터')}</p>
-        <h2 id="out-title">{t('답한 경험만으로, 문장마다 근거를 답니다')}</h2>
-        <p className="out-sub">{t('모국어로 말해도 제출용 한국어 양식으로 정리해요. 근거가 없는 숫자와 역할은 넣지 않습니다.')}</p>
-      </div>
+      <p className="out-label" id="out-title">{t('예시 결과물 미리보기')}</p>
       <div className="out-card">
         <div className="out-bar">
           <div className="out-tabs" role="tablist" aria-label={t('결과물 미리보기 · 예시 데이터')}>
