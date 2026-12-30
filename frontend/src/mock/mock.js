@@ -28,7 +28,7 @@ export async function mockFetch(url, init = {}) {
   if (p === 'options') return reply(200, E.options);
   if (p === 'doc-schema') return reply(200, E.docSchema);
   if (p === 'health') return reply(200, { ok: true, ai: 'mock', jobs: E.rec.total, recheck: [] });
-  await wait(p === 'documents' ? 3500 : 500, sig);
+  await wait(p === 'documents' ? 3500 : p === 'documents/one-pager' ? 900 : 500, sig);
   if (p !== 'postings/check' && p !== 'jobs/recommend' && b.consent !== true) return fail(403, 'no_consent', 'AI로 보내는 데 먼저 동의해야 합니다.');
   if (PRIVATE.test(JSON.stringify(b.qa || []))) return fail(422, 'private_info', '전화번호로 보이는 내용이 있습니다. 지우고 다시 보내 주세요.');
   const ko = b.student?.language === 'ko', Q = q => (ko ? { ...q, text: q.ko } : q), facts = b.facts || [], first = facts.find(f => !f.posting)?.id || 'F1';
@@ -76,6 +76,34 @@ export async function mockFetch(url, init = {}) {
         return reply(200, { type: 'letter', sentences: E.qs.sentences.map(fix), questions, sources: src });
       }
       return reply(200, { type: 'letter', sentences: E.letter.sentences.map(fix), sources: src });
+    }
+    case 'documents/one-pager': {
+      /* 회사별 '입사 전 제안 · 아이디어 1장'. 실제 서버(fakeAI)와 같은 모양으로, 지어낸 숫자·직함 없이 돌려준다 */
+      const src = sources(E.fit.sources, facts), fs = facts.filter(x => !x.posting).map(x => x.id), f1 = fs[0] || 'F1', f2 = fs[1] || f1, f3 = fs[2] || f1;
+      const rec = E.rec.jobs.find(j => j.job.id === b.job?.id)?.job || {};
+      const company = b.job?.company || rec.company || '가상회사', role = b.job?.title || rec.title || '지원 직무';
+      const where = (b.profile?.languages || []).join(' ') + ' ' + (b.profile?.nationality || '') + ' ' + (rec.preferredLanguages || []).join(' ');
+      const lang = b.lang && b.lang !== 'ko' ? b.lang : /베트남/.test(where) ? 'vi' : '';
+      const eg = lang === 'vi'
+        ? { ko: '안녕하세요. 저희 제품을 소개해 드리겠습니다. 피부에 편안하게 쓰는 화장품이에요.', native: 'Xin chào. Tôi xin giới thiệu sản phẩm của chúng tôi. Đây là mỹ phẩm dùng thoải mái cho da.' }
+        : lang ? { ko: '안녕하세요. 저희 제품을 소개해 드리겠습니다.', native: '(' + lang + ' 예시 초안) 안녕하세요. 저희 제품을 소개해 드리겠습니다.' } : null;
+      return reply(200, {
+        badge: '입사 전 제안 · 아이디어 1장',
+        title: company + ' ' + role + ' 입사 전 아이디어 제안',
+        whyMe: [
+          { ko: '아르바이트에서 손님에게 메뉴를 직접 설명한 경험을 살려, 고객에게 제품을 소개하는 일을 해 보고 싶습니다.', refs: [f1] },
+          { ko: '손님 질문을 정리해 전달한 경험은 고객 문의를 정리해 팀에 전달하는 이 공고의 업무와 이어집니다.', refs: [f2, 'P2'] },
+          { ko: '행사 일정을 안내한 경험으로 콘텐츠를 꾸준히 올리는 일정 관리도 차분히 해낼 수 있습니다.', refs: [f3, 'P2'] }
+        ],
+        ideas: [
+          { step: '1주차', title: '회사 제품과 고객 질문 정리', what: '공고에 적힌 업무를 기준으로 회사 제품의 특징과 고객이 자주 묻는 질문을 하나씩 정리해 봅니다.', output: '자주 묻는 질문 정리 노트 한 장' },
+          { step: '2주차', title: '고객에게 보여 줄 예시 초안 만들기', what: '제품을 소개하는 짧은 SNS 게시물을 한국어와 상대 언어로 한 편씩 써 보고, 댓글에 답하는 문장도 함께 연습합니다.', output: '게시물 예시 초안 두 편' },
+          { step: '3~4주차', title: '피드백 반영해 다시 다듬기', what: '만든 초안을 주변 사람이나 현직자에게 보여 주고 고칠 점을 반영해 다시 정리한 뒤, 고객 의견을 팀에 전달하는 한 장 보고서를 씁니다.', output: '고친 초안과 짧은 회고' }
+        ],
+        bilingualSample: eg ? { label: '예시 초안', language: lang, ...eg } : null,
+        disclaimer: '실제 경력이 아니라 지원 회사를 위해 미리 구상해 본 입사 전 아이디어입니다.',
+        sources: src
+      });
     }
     case 'documents/verify': {
       const s = b.sentences[0], said = JSON.stringify(facts), num = (s.ko.match(/\d+/g) || []).find(n => !said.includes(n));

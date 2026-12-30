@@ -2,7 +2,7 @@
    미리보기의 글은 모두 앱 안의 예시 자료와 그 예시로 지어낸 결과물이다(실제 학생 자료가 아니다).
    첫 화면이 답답하지 않도록 2 공고 비교 미리보기 카드와 일반 AI 챗봇 비교표는 두지 않는다 */
 import { Fragment, useRef, useState } from 'react';
-import { ArrowRight, BadgeCheck, Briefcase, Check, Columns2, Copy, Download, FileText, Link2, MessagesSquare, Mic, PenLine, Plus, ShieldCheck } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Briefcase, Check, Columns2, Copy, Download, FileText, Link2, MessagesSquare, Mic, PenLine, Play, Plus, ShieldCheck } from 'lucide-react';
 import { set, useStore, useT } from '../store.js';
 import { canGo, go } from '../flow.js';
 import { copyText } from '../copy.js';
@@ -116,13 +116,16 @@ function ExamplePortfolio() {
   </article>;
 }
 
-const OUT_TABS = [['letter', '자기소개서'], ['resume', '이력서'], ['portfolio', '포트폴리오']];
+const OUT_TABS = [['letter', '자기소개서'], ['resume', '이력서'], ['portfolio', '포트폴리오'], ['demo', '10초 데모']];
+/* 10초 데모 영상(무음·자동 반복). public/에 두어 vite가 dist 루트로 그대로 복사한다 */
+const DEMO_SRC = import.meta.env.BASE_URL + 'demo-10s.mp4', DEMO_POSTER = import.meta.env.BASE_URL + 'demo-poster.jpg';
 /* 되묻기 패널의 작은 제목과 맨 아래 안내는 지금 보고 있는 서류 이름이 들어간다 */
 const ASK_TITLE = { letter: '되묻기 질문 · 자기소개서', resume: '되묻기 질문 · 이력서', portfolio: '되묻기 질문 · 포트폴리오' };
 const OUT_FOOT = {
   letter: '예시 데이터로 만든 자기소개서예요. 내 경험을 말하면 이 자리에 내 서류가 나옵니다.',
   resume: '예시 데이터로 만든 이력서예요. 내 경험을 말하면 이 자리에 내 서류가 나옵니다.',
-  portfolio: '예시 데이터로 만든 포트폴리오예요. 내 경험을 말하면 이 자리에 내 서류가 나옵니다.'
+  portfolio: '예시 데이터로 만든 포트폴리오예요. 내 경험을 말하면 이 자리에 내 서류가 나옵니다.',
+  demo: '10초 동안 화면 흐름을 보여 주는 데모 영상이에요. 소리 없이 반복 재생됩니다.'
 };
 
 export function OutputPreview() {
@@ -144,16 +147,20 @@ export function OutputPreview() {
       <div className="out-card">
         <div className="out-bar">
           <div className="out-tabs" role="tablist" aria-label={t('결과물 미리보기 · 예시 데이터')}>
-            {OUT_TABS.map(([k, label]) => <button key={k} type="button" role="tab" id={'outt-' + k} aria-selected={tab === k} aria-controls="out-panel" tabIndex={tab === k ? 0 : -1} className="out-tab" onClick={() => { setTab(k); setNote(''); }}>{t(label)}</button>)}
+            {OUT_TABS.map(([k, label]) => <button key={k} type="button" role="tab" id={'outt-' + k} aria-selected={tab === k} aria-controls="out-panel" tabIndex={tab === k ? 0 : -1} className="out-tab" onClick={() => { setTab(k); setNote(''); }}>{k === 'demo' && <Play size={15} aria-hidden="true" />}{t(label)}</button>)}
           </div>
-          <div className="out-actions">
+          {tab !== 'demo' && <div className="out-actions">
             <span className="legend"><Link2 size={13} aria-hidden="true" />{t('근거 연결 = 내 답변 · 공고 원문')}</span>
             <button type="button" className="pill sm" onClick={pdf}><Download size={15} aria-hidden="true" />{t('PDF로 저장')}</button>
             <button type="button" className="pill sm" onClick={copy}><Copy size={15} aria-hidden="true" />{t('글 복사')}</button>
-          </div>
+          </div>}
         </div>
         <div className="out-body" id="out-panel" role="tabpanel" aria-labelledby={'outt-' + tab}>
-          <div ref={docRef}>{tab === 'resume' ? <ExampleResume /> : tab === 'portfolio' ? <ExamplePortfolio /> : <ExampleLetter />}</div>
+          {tab === 'demo'
+            ? <div className="out-demo">
+                <video className="out-video" src={DEMO_SRC} poster={DEMO_POSTER} autoPlay loop muted playsInline controls={false} preload="auto" aria-label={t('10초 데모')} />
+              </div>
+            : <><div ref={docRef}>{tab === 'resume' ? <ExampleResume /> : tab === 'portfolio' ? <ExamplePortfolio /> : <ExampleLetter />}</div>
           <aside className="askp">
             <div className="askp-head">
               <span className="askp-ic" aria-hidden="true"><MessagesSquare size={20} /></span>
@@ -170,12 +177,12 @@ export function OutputPreview() {
             </div>
             <button type="button" className="ask-input" onClick={ask}><span>{t('직접 입력하거나 말해요 · 모국어도 돼요')}</span><span className="ask-send" aria-hidden="true"><Mic size={16} /></span></button>
             <p className="askp-note"><ShieldCheck size={13} aria-hidden="true" />{t('근거가 없는 숫자와 역할은 넣지 않아요')}</p>
-          </aside>
+          </aside></>}
         </div>
         {note && <p className="out-note" role="status">{note}</p>}
         <div className="out-foot">
           <span>{t(OUT_FOOT[tab])}</span>
-          <span>{t('문장을 눌러 고치고, 빼거나 다시 넣을 수 있어요')}</span>
+          {tab !== 'demo' && <span>{t('문장을 눌러 고치고, 빼거나 다시 넣을 수 있어요')}</span>}
         </div>
       </div>
     </div>

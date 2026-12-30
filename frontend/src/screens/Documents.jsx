@@ -1,14 +1,16 @@
 /* S6 서류: PC에서는 왼쪽에 완성본 종이를 고정해 두고 오른쪽에서 문장을 확인·고친다. 모바일은 [완성본 | 문장 확인] 두 탭.
    종이는 제출용 3종 양식으로 보고, 아래 고정 바에서 글로 복사하거나 PDF로 인쇄한다 */
 import { useEffect, useRef, useState } from 'react';
-import { Check, Columns2, Copy, FileText, IdCard, LayoutGrid, Printer } from 'lucide-react';
+import { Check, Columns2, Copy, FileText, IdCard, LayoutGrid, Lightbulb, Printer } from 'lucide-react';
 import { set, useStore, useT } from '../store.js';
 import { written } from '../text/index.js';
 import { Bar, Btn, Marked, Page, Sheet, Status, Tag } from '../components/ui.jsx';
-import { CoverPaper, PortfolioPaper, ResumePaper } from '../components/DocPaper.jsx';
+import { CoverPaper, OnePagerPaper, PortfolioPaper, ResumePaper } from '../components/DocPaper.jsx';
 import { NeedCard, postName } from './Fit.jsx';
 import { copyText, selectAll } from '../copy.js';
-import { answerOf, backToDocs, go, letter, openCompare, patchSentence, portfolio, resume, saveEdit, showJobs, stale, tellMore, used, waiting, write } from '../flow.js';
+import { onePagerText } from '../docRender.js';
+import { cheerFor } from '../words.js';
+import { answerOf, backToDocs, go, letter, openCompare, patchSentence, portfolio, resume, saveEdit, showJobs, stale, tellMore, used, waiting, write, writeOnePager } from '../flow.js';
 
 /* 문장 하나. 고치기를 누르면 그 자리에서 입력칸이 펼쳐지고, 저장하면 왼쪽 종이가 바로 바뀐다 */
 function Sentence({ s, cv, onOpen }) {
@@ -76,40 +78,58 @@ function Contact() {
     <p className="src">{t('서버와 AI로 보내지 않습니다. 이력서에만 넣습니다.')}</p>
   </section>;
 }
-/* 베트남 CV와 한국 지원서의 차이. 접힌 한 줄 칩이라 누를 때만 펼쳐진다 */
-const VTIP = [
-  '생년월일·결혼 여부·가족사항은 생략해요. 한국 신입 지원서는 블라인드 채용이라 이런 항목을 적지 않아요.',
-  '장황한 성격 나열 대신 상황 → 한 일 → 결과 순서로 근거 있는 문장을 써요.',
-  'TOPIK · D-10 같은 핵심 조건은 상단 표에 깔끔하게 정리돼요.'
+/* 나라별 한국 서류 문화 차이. 화면 언어에 맞는 나라를 기본으로 보여 주고, 펼친 안의 작은 칸으로 다른 나라도 볼 수 있다.
+   접힌 한 줄 칩이라 누를 때만 펼쳐진다 */
+const CULTURE = [
+  { key: 'vi', flag: '🇻🇳', title: '베트남 CV와 다른 점', tips: [
+    '생년월일·결혼 여부·가족사항은 생략해요. 한국 신입 지원서는 블라인드 채용이라 이런 항목을 적지 않아요.',
+    '겸손하게 돌리지 말고 "제가 직접 맡아 했습니다"처럼 맡은 일을 또박또박 적어요.',
+    'TOPIK · D-10 같은 핵심 조건은 상단 표에 깔끔하게 정리돼요.'
+  ] },
+  { key: 'zh', flag: '🇨🇳', title: '중국 이력서(简历)와 다른 점', tips: [
+    '사진·정치성향·희망연봉처럼 한국에서 보지 않는 항목은 과하게 적지 않아요.',
+    '단순한 직무 나열 대신 상황 → 한 일 → 결과 순서의 근거 있는 문장으로 써요.',
+    '1장 안팎의 짧은 호흡으로, 겸손함과 근거의 균형을 맞춰요.'
+  ] },
+  { key: 'en', flag: '🇺🇸', title: '영문 Resume와 다른 점', tips: [
+    'I 중심의 액션 동사 대신 한국 신입다운 차분한 존댓말(~했습니다)로 써요.',
+    '수치 과장과 추상어(synergy, passionate)는 빼고 검증된 사실만 적어요.',
+    '지원 동기와 입사 후 계획을 짧은 문단으로 분명하게 보여 줘요.'
+  ] }
 ];
-function VnTip() {
-  const t = useT();
+function CultureTip() {
+  const S = useStore(), t = useT(), auto = S.ui === 'zh' ? 'zh' : S.ui === 'en' ? 'en' : 'vi', [pick, setPick] = useState(null);
+  useEffect(() => setPick(null), [S.ui]);
+  const cur = CULTURE.find(c => c.key === (pick || auto)) || CULTURE[0];
   return <details className="vntip no-print">
-    <summary><span aria-hidden="true">🇻🇳</span> {t('베트남 CV와 다른 점 보기')}</summary>
-    <ul>{VTIP.map(x => <li key={x}>{t(x)}</li>)}</ul>
+    <summary><span aria-hidden="true">{cur.flag}</span> {t(cur.title)}</summary>
+    <div className="vt-pick" role="group" aria-label={t('어느 나라 이력서와 비교할까요')}>
+      {CULTURE.map(c => <button key={c.key} type="button" aria-pressed={cur.key === c.key} onClick={() => setPick(c.key)}>{t(c.key === 'vi' ? '베트남' : c.key === 'zh' ? '중국' : '영어권')}</button>)}
+    </div>
+    <ul>{cur.tips.map(x => <li key={x}>{t(x)}</li>)}</ul>
   </details>;
 }
 
 export default function Documents({ schema }) {
   const S = useStore(), t = useT(), [ev, setEv] = useState(null), [mobTab, setMobTab] = useState('edit');
-  const tab = S.tab, cv = tab === 'resume', pf = tab === 'portfolio';
-  const items = cv ? S.res : pf ? S.port : S.sents, n = k => items.filter(s => s.status === k).length, left = items.filter(waiting).length;
-  const decided = items.length - left, out = cv ? resume(S) : pf ? portfolio(S) : letter(S), pct = items.length ? Math.round(decided / items.length * 100) : 0;
+  const tab = S.tab, cv = tab === 'resume', pf = tab === 'portfolio', op = tab === 'onepager', cheer = cheerFor(S);
+  const items = op ? [] : cv ? S.res : pf ? S.port : S.sents, n = k => items.filter(s => s.status === k).length, left = items.filter(waiting).length;
+  const decided = items.length - left, out = op ? onePagerText(S) : cv ? resume(S) : pf ? portfolio(S) : letter(S), pct = items.length ? Math.round(decided / items.length * 100) : 0;
   const SHOW = { all: () => true, ask: waiting, bad: s => s.status === 'bad' }, shown = items.filter(SHOW[S.filter] || SHOW.all);
   const copy = async () => { const ok = await copyText(out); set({ copied: ok ? 'ok' : 'manual' }); };
   /* 자동 복사가 막히면 복사용 글자를 창에 펼쳐 전체를 선택해 둔다 */
   useEffect(() => { if (S.copied === 'manual') { const el = document.getElementById('final'); if (el) selectAll(el); } }, [S.copied]);
   const card = s => <Sentence key={s.key} s={s} cv={cv} onOpen={setEv} />;
-  const TABS = [['letter', t('자기소개서'), FileText], ['resume', t('이력서'), IdCard], ['portfolio', t('포트폴리오'), LayoutGrid]];
+  const TABS = [['letter', t('자기소개서'), FileText], ['resume', t('이력서'), IdCard], ['portfolio', t('포트폴리오'), LayoutGrid], ['onepager', t('1장 제안'), Lightbulb]];
   const HINT = cv ? t('표준 이력서 양식이에요. 기간을 바꾸면 미리보기에 바로 반영돼요.')
     : pf ? t('지원 직무 분야에 따라 양식이 달라져요. 결과물 링크·이미지는 이 브라우저에만 저장돼요.')
       : t('지원 동기 · 직무 관련 경험 · 입사 후 포부 세 부분의 문단형 자기소개서예요.');
   let sec = '';
-  return <Page wide title={t('문장마다 근거를 확인하세요')} sub={<span lang="ko">{postName(S)}</span>}>
+  return <Page wide title={op ? t('회사별 입사 전 제안') : t('문장마다 근거를 확인하세요')} sub={<span lang="ko">{postName(S)}</span>}>
     <div className="doc-toolbar no-print">
       <div className="seg" role="group" aria-label={t('서류 종류')}>{TABS.map(([k, l, Icon]) =>
         <button key={k} type="button" aria-pressed={tab === k} onClick={() => set({ tab: k, filter: 'ask', copied: '', err: null })}><Icon size={16} aria-hidden="true" />{l}</button>)}</div>
-      {items.length > 0 && <div className="seg doctab" role="group" aria-label={t('보기 방식')}>
+      {!op && items.length > 0 && <div className="seg doctab" role="group" aria-label={t('보기 방식')}>
         <button type="button" aria-pressed={mobTab === 'paper'} onClick={() => setMobTab('paper')}>{t('완성본')}</button>
         <button type="button" aria-pressed={mobTab === 'edit'} onClick={() => setMobTab('edit')}>{t('문장 확인')}</button>
       </div>}
@@ -119,7 +139,29 @@ export default function Documents({ schema }) {
 
     {cv && !items.length && <div className="card"><p>{t('확인한 경험을 짧은 이력서 항목으로 바꿉니다. 학교는 AI로 보내지 않고 화면에서 넣습니다.')}</p><Btn main onClick={() => write('resume')}>{t('이력서 만들기')}</Btn><Status /></div>}
     {pf && !items.length && <div className="card"><p>{t('경험 하나를 사례 하나로, 상황과 한 일, 결과, 이 공고와 이어지는 점 순서로 정리합니다. 근거가 없는 문장은 빠집니다.')}</p><Btn main onClick={() => write('portfolio')}>{t('포트폴리오 만들기')}</Btn><Status /></div>}
-    {!cv && !pf && !items.length && <div className="card"><p>{t('아직 자기소개서가 없습니다.')}</p><Btn main onClick={() => write('letter')}>{t('자기소개서 쓰기')}</Btn><Status /></div>}
+    {!cv && !pf && !op && !items.length && <div className="card"><p>{t('아직 자기소개서가 없습니다.')}</p><Btn main onClick={() => write('letter')}>{t('자기소개서 쓰기')}</Btn><Status /></div>}
+
+    {/* ④ 1장 제안: 누르기 전에는 AI를 부르지 않는다(한도 아끼기). 누르면 그때 만들어 종이로 보여 준다 */}
+    {op && !S.onePager && <div className="card op-empty">
+      <p>{t('지원 회사에 미리 건네는 입사 전 아이디어 한 장이에요. 실제 경력이 아니라 입사 후 첫 4주에 해 볼 작은 일을 제안합니다.')}</p>
+      <p className="src">{t('지원 공고와 확인한 경험만으로 만듭니다. 버튼을 누르기 전에는 AI를 부르지 않아요.')}</p>
+      <Btn main onClick={writeOnePager}>{t('1장 제안 만들기')}</Btn>
+      <Status />
+    </div>}
+    {op && S.onePager && <div className="doc-2col op-2col">
+      <div className="doc-stage">
+        <OnePagerPaper data={S.onePager} sources={S.sources} />
+        <p className="doc-hint no-print">{t('입사 전 제안은 미리 구상해 본 아이디어예요. 내기 전에 직접 읽어 보세요.')}</p>
+      </div>
+      <div className="doc-check op-side no-print">
+        <section className="card op-panel">
+          <p className="op-lead">{t('지원 공고와 확인한 경험으로 회사에 미리 건네는 입사 전 아이디어 한 장을 만듭니다. 지어낸 경력·숫자는 넣지 않아요.')}</p>
+          <p className="src">{t('마음에 안 드는 부분이 있으면 다시 만들 수 있어요.')}</p>
+          <Btn onClick={writeOnePager}>{t('다시 만들기')}</Btn>
+          <Status stay />
+        </section>
+      </div>
+    </div>}
 
     {items.length > 0 && <div className={'doc-2col mtab-' + mobTab}>
       <div className="doc-stage">
@@ -132,7 +174,7 @@ export default function Documents({ schema }) {
       </div>
 
       <div className="doc-check no-print">
-        <VnTip />
+        <CultureTip />
         {cv && <Contact />}
         <div className={'card progress' + (left === 0 ? ' done' : '')}>
           <div className="prog-head">
@@ -146,6 +188,7 @@ export default function Documents({ schema }) {
           <span className="donecard-spark" aria-hidden="true"><i /><i /><i /><i /></span>
           <div className="donecard-head"><span className="donecard-badge" aria-hidden="true"><Check size={18} strokeWidth={3} /></span><b>{t('다 확인했어요!')}</b></div>
           <p>{t('이제 바로 내도 되는 진짜 내 서류예요 — 면접에서도 그대로 읽어 보세요!')}</p>
+          <p className="donecard-cheer" lang={cheer.lang}>{cheer.text}</p>
           <button type="button" className="pill main tc donecard-cta" onClick={() => window.print()}><Printer size={18} aria-hidden="true" />{t('PDF 저장하기')}</button>
         </section>}
         <div className="filters" role="group">{[['ask', t('확인할 것'), left], ['bad', t('근거 없음'), n('bad')], ['all', t('전체'), items.length]].map(([k, l, c]) =>
@@ -179,9 +222,9 @@ export default function Documents({ schema }) {
 
     {S.copied === 'ok' && <p className="src no-print" role="status">{t('복사했습니다. 내기 전에 한 번 더 읽어 보세요.')}</p>}
 
-    {items.length > 0 && <div className="doc-bar no-print" role="region" aria-label={t('서류 내보내기')}>
+    {(items.length > 0 || (op && S.onePager)) && <div className="doc-bar no-print" role="region" aria-label={t('서류 내보내기')}>
       <div className="doc-bar-in">
-        <p className="doc-left" role="status">{left ? t('확인할 것 ' + left + '개') : t('모두 확인됨')}</p>
+        <p className="doc-left" role="status">{op ? t('1장 제안 완성') : left ? t('확인할 것 ' + left + '개') : t('모두 확인됨')}</p>
         <div className="doc-bar-btns">
           <button type="button" className="pill sm" disabled={!!S.busy || !out} onClick={copy}><Copy size={16} aria-hidden="true" />{t('글 복사')}</button>
           <button type="button" className="pill main sm doc-print tc" onClick={() => window.print()}><Printer size={16} aria-hidden="true" />{t('PDF 저장')}</button>
@@ -195,6 +238,6 @@ export default function Documents({ schema }) {
     </Sheet>}
 
     {ev && <EvidenceSheet s={ev} onClose={() => setEv(null)} />}
-    {items.length === 0 && <Bar><Btn onClick={() => go('fit')}>{t('맞춰 보기로')}</Btn></Bar>}
+    {!op && items.length === 0 && <Bar><Btn onClick={() => go('fit')}>{t('맞춰 보기로')}</Btn></Bar>}
   </Page>;
 }

@@ -2,7 +2,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { set, useStore, useT } from '../store.js';
 import { Bar, Btn, Status, Page } from '../components/ui.jsx';
-import { RETRY } from '../words.js';
+import { RETRY, cheerFor } from '../words.js';
 import { tr, written } from '../text/index.js';
 import { on } from '../trial.js';
 import { answer, answered, finish, go, next, organize, retryLast } from '../flow.js';
@@ -15,7 +15,7 @@ const order = (qa, i) => { const x = qa[i]; if (x.extra) return 0; const n = qa.
 const counted = qa => { const last = qa.at(-1); if (!last) return 0; const cur = last.posting || null; return Math.min(MAX, qa.filter(x => x.answer && !x.extra && (cur ? x.posting === cur : !x.posting)).length); };
 
 export default function Chat({ opt }) {
-  const S = useStore(), t = useT(), end = useRef(null), box = useRef(null);
+  const S = useStore(), t = useT(), end = useRef(null), box = useRef(null), cheer = cheerFor(S);
   const last = S.qa.at(-1), open = last && !last.answer, n = answered(S).length, forPost = S.pick && (S.asking || last?.posting), done = counted(S.qa);
   /* 화면이 바뀔 때 App이 맨 위로 올린 다음에 내려가도록 한 박자 늦춘다 */
   useEffect(() => {
@@ -66,7 +66,7 @@ export default function Chat({ opt }) {
       <button type="button" onClick={send} className="main send" disabled={!S.draft.trim()} aria-label={t('답변 보내기')}>↑</button>
       <p className="src">{[...S.draft].length} / 2000 · {t('이름, 전화번호, 이메일, 외국인등록번호는 적지 마세요.')}</p>
     </form>
-    <p className="cheer">{t('짧게 말해도 다 괜찮아요 · 1분이면 끝!')}</p></div>}
+    <p className="cheer">{t('짧게 말해도 다 괜찮아요 · 1분이면 끝!')}<span className="cheer-n" lang={cheer.lang}> {cheer.text}</span></p></div>}
     {/* 아래에 붙는 입력칸 밖에 두어, 키보드가 올라와도 자리를 차지하지 않는다 */}
     {on(3) && open && !S.busy && n > 0 && <div className="finish"><button type="button" className="small" onClick={finish}>{t('그만 답하고 경험 정리하기')}</button></div>}
     {on(3) && <div ref={end} className="end last" />}
