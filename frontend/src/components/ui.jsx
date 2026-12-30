@@ -71,11 +71,31 @@ export function Status({ stay }) {
 /* 위에 뜨는 창 */
 export function Sheet({ title, name, onClose, children, foot }) {
   const ref = useRef(null), t = useT();
+  /* 시트가 DOM에 붙기 전(첫 렌더)에 열기 전 포커스를 기억해 둔다. 자식의 autoFocus가 먼저 포커스를 가져가도 돌려줄 곳을 잃지 않는다 */
+  const [back] = useState(() => document.activeElement);
   useEffect(() => {
-    const prev = document.activeElement; ref.current?.focus();
-    const key = e => e.key === 'Escape' && onClose();
-    addEventListener('keydown', key); document.body.classList.add('locked');
-    return () => { removeEventListener('keydown', key); document.body.classList.remove('locked'); prev?.focus?.(); };
+    const el = ref.current;
+    /* 자식이 autoFocus로 이미 포커스를 잡았으면 그대로 두고, 아니면 대화상자로 받는다 */
+    if (el && !el.contains(document.activeElement)) el.focus();
+    const focusable = () => el ? [...el.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])')].filter(x => x.getClientRects().length > 0) : [];
+    const key = e => {
+      if (e.key === 'Escape') { onClose(); return; }
+      if (e.key !== 'Tab' || !el) return;
+      const list = focusable();
+      if (!list.length) { e.preventDefault(); el.focus(); return; }
+      const first = list[0], last = list[list.length - 1], cur = document.activeElement;
+      /* 시트 안 첫 요소에서 거꾸로 가거나 마지막 요소에서 앞으로 가면 시트 안에서 돌게 한다 */
+      if (e.shiftKey && (cur === first || !el.contains(cur))) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && (cur === last || !el.contains(cur))) { e.preventDefault(); first.focus(); }
+    };
+    /* 포커스가 시트 밖으로 새면 대화상자로 되돌린다 */
+    const guard = e => { if (el && !el.contains(e.target)) el.focus(); };
+    addEventListener('keydown', key); addEventListener('focusin', guard); document.body.classList.add('locked');
+    return () => {
+      removeEventListener('keydown', key); removeEventListener('focusin', guard); document.body.classList.remove('locked');
+      /* 시트가 닫힌 뒤(같은 렌더에서 버튼이 사라질 수 있어 다음 프레임에) 열기 전 요소로 포커스를 돌려준다 */
+      requestAnimationFrame(() => { if (back && back !== document.body && back.isConnected) back.focus(); });
+    };
   }, []);
   return createPortal(<div className="sheetwrap" onClick={e => e.target === e.currentTarget && onClose()}>
     <div className="sheet" role="dialog" aria-modal="true" aria-label={name || title} tabIndex={-1} ref={ref}>
