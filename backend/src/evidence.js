@@ -16,6 +16,16 @@ export function quantities(s) {
 const TITLES = /팀장|부장|과장|(?<!주)차장|실장|사장|점장|회장|대표(?!적)|총괄|리더(?!십)|매니저|책임자|관리자|주임|대리(?!석)/g;
 export const titles = s => [...new Set(String(s).split(/\s+/).flatMap(w => w.match(TITLES) || []))];
 export const quoteFound = (quote, answer) => { const q = norm(quote); return q.length > 1 && norm(answer).includes(q); };
+/* 사실 문장이 아닌 제안 글(제목·아이디어·예시 초안)에도 근거에 없는 숫자와 직함이 있으면 이유를 돌려준다.
+   있으면 "숫자 20%" 나 "직함 팀장" 처럼, 없으면 빈 글이다. 지어낸 성과 수치(매출 20% 상승, CTR, 팔로워)도 숫자 대조에서 걸린다 */
+export function ungrounded(s, src) {
+  const ev = Object.values(src).map(v => v.all || v.text).join(' ');
+  const have = quantities(ev), missing = quantities(s).filter(q => !have.some(h => h.n === q.n && (!q.unit || h.unit === q.unit))).map(q => q.text);
+  if (missing.length) return '숫자 ' + [...new Set(missing)].join(', ');
+  const said = new Set(titles(ev)), made = titles(s).filter(t => !said.has(t));
+  if (made.length) return '직함 ' + made.join(', ');
+  return '';
+}
 
 export function privateInfo(s) {
   if (/\d{6}\s*-?\s*[1-8]\d{6}/.test(s)) return '외국인등록번호';

@@ -19,6 +19,26 @@ npm install && npm start
 
 키는 `.env`에만 적는다. 화면 코드나 저장소에 올리지 않는다. 키가 비어 있으면 서버는 시작할 때 이유를 알려 주고 멈춘다. 하루 AI 호출은 `AI_DAILY_LIMIT`(기본 500, `.env.example`·`render.yaml` 200), 같은 IP는 1분 `AI_IP_LIMIT_PER_MIN`(20)·하루 `AI_IP_DAILY_LIMIT`(60)번까지다.
 
+## 회사별 한 장 작업물 (`POST /api/documents/one-pager`)
+
+지원 회사를 위해 학생이 입사 전에 미리 구상해 본 **"입사 전 제안 · 아이디어 1장"**을 만든다. 이미 한 경력·성과를 요약하는 포트폴리오가 아니므로 응답에 `badge`와 `disclaimer`를 함께 돌려준다.
+
+- 보내기: `{ consent: true, profile, job, facts, lang }`
+  - `profile`: `nationality`, `language`, `languages`, `major`, `skills` (이름·학교는 보내도 버린다)
+  - `job`: 공고 표의 `{ "id": "ex01" }` 또는 화면이 가진 `{ company, title, duties }` (표에 없는 번호여도 내용이 있으면 그 내용으로 만든다)
+  - `facts`: 확인한 경험 `[{ "id": "F1", "ko": "..." }]` (최대 30개, `quote`·`native`·`answer`·`posting`은 선택)
+  - `lang`: 상대 언어 코드(선택, `vi`·`zh`·`en` 등). 없으면 프로필 국적·언어, 공고에 적힌 언어·나라로 정한다
+- 받기:
+  - `badge`: `"입사 전 제안 · 아이디어 1장"`
+  - `title`: 회사·직무가 드러나는 한 줄 제안 제목
+  - `whyMe`: `[{ ko, refs }]` 2~3문장. 학생이 실제로 한 경험(F)만 근거로 단다
+  - `ideas`: 정확히 3개 `[{ step: "1주차" | "2주차" | "3~4주차", title, what, output }]`
+  - `bilingualSample`: `{ label: "예시 초안", language: "vi", ko, native }` — 공고·학생 언어가 한국어가 아닌 언어와 이어질 때만, 아니면 `null`
+  - `disclaimer`: `"실제 경력이 아니라 지원 회사를 위해 미리 구상해 본 입사 전 아이디어입니다."`
+  - `sources`: 근거 번호(F, S, P)의 공개 내용
+- 지어낸 숫자·직함 차단: 제목·아이디어·예시 초안에 근거(`facts`·`profile`·`job`)에 없는 숫자(매출 20%, CTR, 팔로워 등)나 직함(팀장·관리자 등)이 있으면 그 자리를 기본 문구로 바꾸고, `whyMe`에서 근거에 없는 문장은 뺀다. AI가 실패해도 기본 문구로 형식을 갖춘다.
+- AI 호출은 다른 서류처럼 서버 전역 하루 제한(`AI_DAILY_LIMIT`)과 IP 제한(`AI_IP_LIMIT_PER_MIN`·`AI_IP_DAILY_LIMIT`)을 그대로 쓴다. `AI=fake`면 비용 없이 같은 형식으로 답한다.
+
 ## 외부 공고 확인 (`POST /api/jobs/analyze-external`)
 
 보완 기획안에서 제외한 기능이라 기본으로 닫혀 있다. 로컬에서 볼 때만 `ENABLE_EXTERNAL_ANALYZE=true`를 넣는다. 열면 `{ "url": "...", "rawText": "..." }` 중 하나 이상을 보내 공고 글에서 회사명·사업자등록번호·직무·지역·자격 요건을 규칙으로 뽑고, 국세청·국민연금 확인(`company`)과 비자 신호등(`visaSignal`)을 함께 돌려준다. `rawText`가 있으면 주소를 부르지 않고 그것을 먼저 쓴다. 주소만 보낼 때는 http/https만 허용하고 localhost·사설 IP·`file:` 등은 막으며, 불러오지 못하면 `rawText`로 붙여넣으라고 안내한다. 외부 주소 불러오기는 하루 `EXTERNAL_FETCH_DAILY_LIMIT`(기본 100)번으로 제한한다.

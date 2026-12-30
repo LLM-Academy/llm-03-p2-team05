@@ -56,6 +56,25 @@ export async function fakeAI(task, { input }) {
   /* 빠진 문장 뒤의 "이 경험을"을 근거에 있는 말로 바꾼 것처럼 돌려준다 */
   if (task === 'repair') return { results: input.idx.map(i => { const x = input.sentences[i]; return { i, drop: false, ko: x.ko.replace(/^이 경험을/, '맡은 일을 끝까지 한 경험을'), native: x.native, refs: x.refs }; }) };
   if (task === 'quality') return { docs: input.docs.map(d => ({ type: d.type, natural: 3, posting_match: 3, awkward: [], comment: '가짜 AI 점수라 의미 없음' })) };
+  /* 회사별 한 장 작업물: 숫자·성과 수치 없이, 학생이 실제로 한 경험(facts)을 공고 업무와 잇는다 */
+  if (task === 'onepager') {
+    const f = input.facts.map(x => x.id), p = Object.keys(input.src || {}).filter(k => k[0] === 'P');
+    const job = input.job || {}, company = job.company || '지원 회사', role = job.title || '', target = input.targetLang || '';
+    const ko = '안녕하세요. 저희 제품을 소개해 드리겠습니다.';
+    return {
+      title: [company, role, '입사 전 아이디어 제안'].filter(Boolean).join(' '),
+      whyMe: [
+        { ko: '말한 경험에서 맡은 일을 끝까지 했습니다.', refs: [f[0]] },
+        { ko: '이 경험을 공고의 업무에 이어서 해 보고 싶습니다.', refs: [f[0], p[0]].filter(Boolean) }
+      ],
+      ideas: [
+        { title: '회사와 공고 업무 정리', what: '공고에 적힌 업무를 기준으로 회사 제품과 고객을 정리해 봅니다.', output: '업무 정리 노트 한 장' },
+        { title: '고객에게 보여 줄 예시 초안 만들기', what: '말한 경험을 살려 고객에게 제품을 소개하는 예시 초안을 써 봅니다.', output: '소개 예시 초안 한 장' },
+        { title: '피드백 반영해 다시 다듬기', what: '만든 초안을 보여 주고 고칠 점을 반영해 다시 정리합니다.', output: '고친 초안과 회고 한 장' }
+      ],
+      bilingualSample: target ? { ko, native: '(' + target + ' 예시 초안) ' + ko } : { ko: '', native: '' }
+    };
+  }
   const f = input.facts.map(x => x.id), p = Object.keys(input.src).filter(k => k[0] === 'P');
   if (task === 'fit') return { needs: [['have', '맡은 업무', p[1] || p[0]], ['near', '고객 의견 정리', p[1] || p[0]], ['none', '사무 프로그램 쓰기', p[0]]].map(([level, need, source], i) => ({ need, need_native: ko(need).native, source, level, refs: level === 'none' ? [] : [f[i] || f[0]], ...(level === 'none' ? { ko: '', native: '' } : ko('말한 경험이 이 일과 이어집니다.')) })), main: [f[0]] };
   if (task === 'answers') return { answers: input.questions.map((q, i) => ({ n: i + 1, sentences: i === 1 ? [] : [{ ...ko('이 일을 하고 싶어 지원했습니다.'), kind: 'fact', refs: [f.at(-1), p[0]] }, { ...ko('경험에서 맡은 일을 끝까지 했습니다.'), kind: 'fact', refs: [f[0]] }], ...(i === 1 ? { ask: '다른 사람과 의견이 달랐던 때가 있나요?', ask_native: ko('다른 사람과 의견이 달랐던 때가 있나요?').native } : { ask: '', ask_native: '' }) })) };

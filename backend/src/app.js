@@ -31,6 +31,48 @@ function noPrivate(v) { const p = privateInfo(v); if (p) throw new HttpError(422
 const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 
 function readLang(v) { const x = str(v, 'student.language', 20); if (x && !validLang(x)) throw bad('student.language는 vi, en 같은 언어 코드여야 합니다. 모르면 비워 두세요.'); return validLang(x); }
+const readLangField = (v, name) => { const x = str(v, name, 20); if (x && !validLang(x)) throw bad(name + '은(는) vi, en 같은 언어 코드여야 합니다. 모르면 비워 두세요.'); return validLang(x); };
+/* 회사별 한 장 작업물: 학생 정보(profile)에서 국적·언어·전공·기술만 받는다. 이름·학교처럼 여기 없는 항목은 버린다 */
+function readProfile(v) {
+  v = obj(v);
+  return {
+    nationality: noPrivate(str(v.nationality, 'profile.nationality', 30)),
+    language: readLangField(v.language, 'profile.language'),
+    languages: array(v.languages ?? [], 'profile.languages', 10).map((x, i) => noPrivate(str(x, `profile.languages[${i}]`, 30))),
+    major: noPrivate(str(v.major, 'profile.major', 50)),
+    skills: noPrivate(str(v.skills, 'profile.skills', 200))
+  };
+}
+/* 한 장 작업물의 확인한 경험: documents와 같은 F 번호를 쓰되, ko만 있으면 되고 quote는 없으면 ko를 쓴다 */
+function readOneFacts(v) {
+  const seen = new Set(), facts = array(v ?? [], 'facts', 30).map((x, i) => {
+    x = obj(x);
+    if (!/^F\d{1,2}$/.test(x.id) || seen.has(x.id)) throw bad(`facts[${i}].id는 겹치지 않는 F1, F2 같은 번호여야 합니다.`);
+    seen.add(x.id);
+    const ko = noPrivate(str(x.ko, `facts[${i}].ko`, 1000, true));
+    return { id: x.id, posting: str(x.posting, `facts[${i}].posting`, 60), answer: Number(x.answer) || 1, ko, native: noPrivate(str(x.native, `facts[${i}].native`, 1000)), quote: noPrivate(str(x.quote ?? ko, `facts[${i}].quote`, 2000)) };
+  });
+  if (!facts.length) throw bad('확인한 경험이 하나 이상 있어야 합니다.');
+  return facts;
+}
+/* 지원 공고: 공고 표의 번호(id)나 화면이 가진 공고 내용(company, title, duties/text)으로 보낸다 */
+function readJob(v, jobs) {
+  if (v === undefined || v === null) throw bad('job이(가) 비어 있습니다.');
+  if (typeof v !== 'object' || Array.isArray(v)) throw bad('job은 공고 정보를 담은 객체여야 합니다.');
+  const id = str(v.id, 'job.id', 60);
+  if (id) {
+    const job = jobs.find(j => j.id === id);
+    if (job) return { id: job.id, company: job.company || '', title: job.title || '', duties: job.duties || '', text: jobText(job) };
+  }
+  const company = mask(str(v.company, 'job.company', 100));
+  const title = mask(str(v.title, 'job.title', 100));
+  const duties = mask(str(v.duties !== undefined ? v.duties : v.text, 'job.duties', 3000));
+  if (!title && !duties) {
+    if (id) throw new HttpError(404, 'not_found', '이 공고는 목록에서 빠졌습니다. 다른 공고를 고르거나 job.company·title·duties를 보내 주세요.');
+    throw bad('job에 회사·직무·업무 내용이 있어야 합니다.');
+  }
+  return { id, company, title, duties, text: [[company, title].filter(Boolean).join(' '), duties ? '업무: ' + duties : ''].filter(Boolean).join('\n') };
+}
 /* 여기 없는 항목(학교, 이름 등)은 보내도 버린다. AI로 가지 않는다 */
 function readStudent(v) {
   v = obj(v);
@@ -165,6 +207,7 @@ export function createApp({
     },
     '/api/fit': (b, sig) => { const x = { student: readStudent(b.student), facts: readFacts(b.facts, true), posting: readPosting(b.posting, jobs(), true) }; consent(b); return agent.fit(x, sig); },
     '/api/documents': (b, sig) => { const x = { type: pick(b.type, ['letter', 'resume', 'portfolio'], 'type'), student: readStudent(b.student), facts: readFacts(b.facts, true), posting: readPosting(b.posting, jobs(), true) }; x.main = readMain(b.main, x.facts); x.questions = readQuestions(b.questions, x.type); consent(b); return agent.write(x, sig); },
+    '/api/documents/one-pager': (b, sig) => { const x = { profile: readProfile(b.profile), job: readJob(b.job, jobs()), facts: readOneFacts(b.facts), lang: readLangField(b.lang, 'lang') }; consent(b); return agent.onePager(x, sig); },
     '/api/documents/verify': (b, sig) => { const x = { student: readStudent(b.student), facts: readFacts(b.facts, true), posting: readPosting(b.posting, jobs()), sentences: readSentences(b.sentences) }; consent(b); return agent.verifySentences(x, sig); }
   };
 
