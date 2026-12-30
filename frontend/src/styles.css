@@ -962,3 +962,40 @@ html[data-screen=documents] .doc-toolbar{margin:2px 0 10px}
 /* 응원 한 마디: 작고 차분하게 청록 글자 하나 */
 .cheer-n{margin-left:4px;font-weight:800;color:var(--pt)}
 .donecard p.donecard-cheer{margin-top:8px;font-size:14px;font-weight:800;color:var(--pt);letter-spacing:.01em}
+
+/* ---------- 공고: 한국어 실력 구체화(점 3개) + 헷갈리는 표현 풀기 ---------- */
+.kb-row{display:flex;flex-wrap:wrap;align-items:center;gap:3px 10px;margin-top:2px;font-size:14px;font-weight:600;line-height:1.5;color:var(--mute)}
+.kb-lvl{display:inline-block;border-radius:8px;padding:1px 8px;background:var(--tint);color:var(--tink);font-size:13px;font-weight:700;white-space:nowrap}
+.kb-item{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.kb-item b{font-weight:600}
+.kb-dots{display:inline-flex;align-items:center;gap:3px}
+.kb-dots i{display:block;width:8px;height:8px;border-radius:50%;background:#D1DFE0}
+.kb-dots i.on{background:#0B6E75}
+.kb-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.kb-box{margin:14px 0 4px;padding:14px 16px;border:1px solid var(--line);border-radius:var(--rb);background:var(--soft)}
+.kb-head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.kb-head h4{margin:0;font-size:16px;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
+.kb-tag{display:inline-block;font-size:12.5px;font-weight:700;color:var(--mute);background:#fff;border:1px solid var(--line);border-radius:999px;padding:1px 8px;white-space:nowrap}
+.kb-note{margin:4px 0 10px;font-size:13px;line-height:1.5;color:var(--mute)}
+.kb-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.kb-list li{display:block}
+.kb-skill{display:flex;align-items:center;gap:5px;font-size:15px;color:var(--ink);white-space:nowrap}
+.kb-skill b{font-weight:700}
+.kb-desc{display:block;min-width:0;margin-top:1px;font-size:15px;line-height:1.5;color:var(--ink)}
+.kb-ev{margin-top:6px;font-size:14px;color:var(--mute)}
+.kb-ev summary{display:flex;align-items:center;font-weight:600}
+.kb-ev ul{margin:0 0 2px;padding-left:18px;list-style:disc}
+.kb-ev li{margin:3px 0;line-height:1.5}
+.kb-ev li b{color:var(--ink);font-weight:600;margin-right:4px}
+.terms{margin:10px 0 4px;border-top:1px solid var(--line)}
+.terms>summary{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:15px;font-weight:700;color:var(--ink)}
+.terms>summary::marker{color:var(--pt)}
+.terms-n{display:inline-block;font-size:12.5px;font-weight:700;line-height:1.6;color:var(--tink);background:var(--tint);border-radius:999px;padding:0 7px}
+.term-group{margin:2px 0 10px}
+.term-group h4{margin:0 0 4px;font-size:14px;font-weight:800;color:var(--tink);letter-spacing:-.01em}
+.term-group ul{list-style:disc;margin:0;padding-left:18px}
+.term-group li{margin:3px 0;font-size:14.5px;line-height:1.55;color:var(--ink)}
+@media(max-width:560px){.kb-box{padding:12px 14px}}
+/* 접히는 토글 표시(작은 화살표). summary가 flex가 되면 브라우저 기본 화살표가 사라져서 직접 그린다 */
+.kb-ev summary::after,.terms>summary::after{content:"";flex:none;width:7px;height:7px;margin-left:2px;border-right:2px solid var(--pt);border-bottom:2px solid var(--pt);transform:rotate(45deg);transition:transform .15s}
+.kb-ev[open] summary::after,.terms[open]>summary::after{transform:rotate(-135deg)}
