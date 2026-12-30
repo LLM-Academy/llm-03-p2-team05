@@ -1,0 +1,6 @@
+/demo-10s.mp4
+  Accept-Ranges: bytes
+  Cache-Control: public, max-age=86400
+
+/demo-poster.jpg
+  Cache-Control: public, max-age=86400
