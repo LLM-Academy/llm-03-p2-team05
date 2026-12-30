@@ -567,4 +567,17 @@ export default {
   '어느 나라 이력서와 비교할까요': 'Which country\'s résumé should we compare with?',
   '10초 데모': '10-sec demo',
   '10초 동안 화면 흐름을 보여 주는 데모 영상이에요. 소리 없이 반복 재생됩니다.': 'A 10-second demo showing the screen flow. It loops silently.',
+  /* ---------- #start 최종: 2단 카피·10초 영상 · 이렇게 진행돼요 알약 쇼케이스 ---------- */
+  '말은 편하게 하세요.\n검증은 짝꿍이 합니다.': 'Speak comfortably.\nWe handle the proof.',
+  '생각나는 대로 모국어로 말하면, 근거 없는 과장은 거르고 면접에서 읽히는 내 말투로 정리해요.': 'Say it in your own language, just as it comes to mind. We filter out claims you cannot back up and polish it in your own voice for interviews.',
+  '편하게 말하면 경험 문장이 돼요': 'Speak comfortably, and it becomes an experience sentence',
+  '내 조건에 맞는 공고를 먼저 골라요': 'We pick the jobs that fit your conditions first',
+  '두 공고를 나란히 놓고 비교해요': 'Put two jobs side by side and compare',
+  '네 가지 서류, 제출 양식 그대로': 'Four documents, just as the application asks',
+  '서류 4종·PDF': '4 documents·PDF',
+  '자기소개서·이력서·포트폴리오·1장 제안을 제출 양식으로 만들고 PDF로 저장해요.': 'Build a cover letter, resume, portfolio and one-page proposal in submission format and save them as PDF.',
+  '경험 대화 화면 예시': 'Experience chat screen example',
+  '공고 매칭 화면 예시': 'Job matching screen example',
+  '두 공고 비교 화면 예시': 'Compare two jobs screen example',
+  '서류 4종·PDF 화면 예시': 'Four documents · PDF screen example',
 };
