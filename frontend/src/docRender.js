@@ -143,11 +143,16 @@ export function buildBundle(S, schema) {
   for (const s of S.port.filter(used)) { const t = String(s.section || '').trim() || '경험'; if (!pGroups.has(t)) pGroups.set(t, []); pGroups.get(t).push(s); }
   const cases = [];
   for (const [title, rows] of pGroups) {
-    const take = k => rows.filter(r => (PART[String(r.part || '').trim()] || 'actions') === k).map(r => String(r.ko || '').trim()).filter(Boolean);
+    const partOf = r => PART[String(r.part || '').trim()] || 'actions';
+    const take = k => rows.filter(r => partOf(r) === k).map(r => String(r.ko || '').trim()).filter(Boolean);
     const situation = take('situation'), actions = take('actions'), outcome = take('outcome'), relevance = take('relevance');
     if (!situation.length && !actions.length && !outcome.length && !relevance.length) continue;
     const refs = refsOf(rows);
-    const sourceText = [...new Set([...rows.map(r => String(r.ko || '').trim()), ...refs.filter(k => /^[FS]/.test(k)).map(k => String(S.sources?.[k]?.text || '').trim())])].filter(Boolean).join('\n');
+    /* 도구는 이 경험에서 실제로 한 일(상황·한 일·결과)의 글과 그 근거에서만 찾는다.
+       이어지는 점(직무 연결)·wish 와 공고(P)에만 있는 도구 이름은 이 경험에서 쓴 도구가 아니다 */
+    const workRows = rows.filter(r => partOf(r) !== 'relevance' && r.kind !== 'wish');
+    const workRefs = refsOf(workRows).filter(k => /^[FS]/.test(k));
+    const sourceText = [...new Set([...workRows.map(r => String(r.ko || '').trim()), ...workRefs.map(k => String(S.sources?.[k]?.text || '').trim())])].filter(Boolean).join('\n');
     cases.push({
       id: 'case-' + (cases.length + 1), title, period: null, role: null, summary: null,
       situation: situation.join(' ') || null, actions, outcome: outcome.join(' ') || null, relevance: relevance.join(' ') || null,
