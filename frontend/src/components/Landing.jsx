@@ -1,72 +1,11 @@
-/* 시작 화면(#start)의 네 부분: 직접 눌러 보는 2 공고 비교 미리보기 카드(Billow식), 결과물 미리보기(Outlina식),
-   01~04 단계 탭, 일반 AI 챗봇과 비교표.
-   미리보기의 글은 모두 앱 안의 예시 자료(SAMPLE)와 그 예시로 지어낸 결과물이다(실제 학생 자료가 아니다) */
+/* 시작 화면(#start)의 두 부분: 결과물 미리보기(Outlina식), 01~04 단계 탭.
+   미리보기의 글은 모두 앱 안의 예시 자료와 그 예시로 지어낸 결과물이다(실제 학생 자료가 아니다).
+   첫 화면이 답답하지 않도록 2 공고 비교 미리보기 카드와 일반 AI 챗봇 비교표는 두지 않는다 */
 import { Fragment, useRef, useState } from 'react';
-import { ArrowLeftRight, ArrowRight, BadgeCheck, Briefcase, Check, Columns2, Copy, Download, FileText, Link2, MessagesSquare, Mic, Minus, PenLine, Plus, ShieldCheck, Sparkles, WandSparkles } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Briefcase, Check, Columns2, Copy, Download, FileText, Link2, MessagesSquare, Mic, PenLine, Plus, ShieldCheck } from 'lucide-react';
 import { set, useStore, useT } from '../store.js';
-import { canGo, go, openCompare } from '../flow.js';
-import { SAMPLE, compareData } from '../compare.js';
-import { ShiftBadge } from './ShiftBadge.jsx';
+import { canGo, go } from '../flow.js';
 import { copyText } from '../copy.js';
-
-/* 미리보기는 늘 같은 예시 자료(SAMPLE)라 한 번만 계산한다 */
-const PV = compareData(SAMPLE.facts, SAMPLE.jobs, '', '');
-
-/* 공고 한 장. side: 공고 이름표(A/B), slot: 놓인 자리(a=왼쪽·강조, b=오른쪽) */
-function PvJob({ side, slot, m, rows, total, onMake }) {
-  const t = useT(), all = rows.length === total;
-  return <div className={'pv-job pv-job-' + slot}>
-    <p className="pv-kicker"><span className={'side-badge ' + side}>{side.toUpperCase()}</span>{t(side === 'a' ? '공고 A' : '공고 B')} · {t(m.job.category)}</p>
-    <h3 className="pv-title" lang="ko">{m.job.title}</h3>
-    <p className="pv-co" lang="ko">{m.job.company} · {m.job.area}</p>
-    <ol className="pv-rows">{rows.map(r => <li key={r.id} className={'pv-row' + (r.rank === 1 ? ' top' : '')}>
-      <span className="pv-no" aria-hidden="true">{r.rank}</span>
-      <span className="pv-exp" lang="ko"><span className="sr">{t('순위')} {r.rank} </span>{r.fact.ko}</span>
-      <ShiftBadge shift={r.shift} />
-    </li>)}</ol>
-    <p className="pv-meta"><Check size={14} strokeWidth={2.4} aria-hidden="true" />{all
-      ? t('내 경험 ' + total + '개 모두 이 공고와 이어져요')
-      : t('내 경험 ' + total + '개 중 ' + rows.length + '개가 이 공고와 이어져요')}</p>
-    <div className="pv-cta"><button type="button" className={'pill' + (slot === 'a' ? ' main' : '')} onClick={onMake}>{t('이 공고로 서류 만들기')} <ArrowRight size={17} aria-hidden="true" /></button></div>
-  </div>;
-}
-
-export function PreviewCard() {
-  const t = useT(), [flip, setFlip] = useState(false);
-  /* flip이면 공고 B를 왼쪽(강조) 자리로 바꾼다. 경험 순위와 순위 변화 배지는 공고마다 그대로 따라간다 */
-  const cards = flip
-    ? [{ side: 'b', slot: 'a', m: PV.b, rows: PV.rowsB }, { side: 'a', slot: 'b', m: PV.a, rows: PV.rowsA }]
-    : [{ side: 'a', slot: 'a', m: PV.a, rows: PV.rowsA }, { side: 'b', slot: 'b', m: PV.b, rows: PV.rowsB }];
-  return <section className="pv" aria-labelledby="pv-title">
-    <div className="in">
-      <div className="pv-wrap">
-        <div className="play-chip"><WandSparkles size={17} aria-hidden="true" />{t('직접 눌러 보세요')} <span>{t('(가입 없음)')}</span></div>
-        <div className="pv-card">
-          <div className="pv-head">
-            <h2 id="pv-title" className="mini-badge" tabIndex={-1}><Sparkles size={14} aria-hidden="true" />{t('1 학생 × 2 공고 비교 미리보기')}</h2>
-            <div className="pv-tools">
-              <div className="seg pv-seg" role="group" aria-label={t('A와 B 바꾸기')}>
-                <button type="button" aria-pressed={!flip} onClick={() => setFlip(false)}><b>A</b> · {t('해외 마케팅')}</button>
-                <button type="button" aria-pressed={flip} onClick={() => setFlip(true)}><b>B</b> · {t('면세점 판매')}</button>
-              </div>
-              <button type="button" className="linkbtn" onClick={openCompare}>{t('비교 화면 열기')} <ArrowRight size={16} aria-hidden="true" /></button>
-            </div>
-          </div>
-          <div className="pv-grid">
-            <PvJob side={cards[0].side} slot={cards[0].slot} m={cards[0].m} rows={cards[0].rows} total={SAMPLE.facts.length} onMake={openCompare} />
-            <div className="pv-mid">
-              <span className="rankbadge"><ArrowLeftRight size={12} strokeWidth={2.4} aria-hidden="true" />{t('1순위 변동')}</span>
-              <button type="button" className="swap" aria-label={t('A와 B 바꾸기')} aria-pressed={flip} onClick={() => setFlip(v => !v)}><ArrowLeftRight size={20} strokeWidth={2.4} aria-hidden="true" /></button>
-              <span className="swap-hint">{t('눌러서 바꾸기')}</span>
-            </div>
-            <PvJob side={cards[1].side} slot={cards[1].slot} m={cards[1].m} rows={cards[1].rows} total={SAMPLE.facts.length} onMake={openCompare} />
-          </div>
-          <p className="pv-foot"><b>{t('같은 경험인데 공고에 따라 1순위가 바뀌어요.')}</b> {t('미리보기 데이터는 예시예요. 내 경험으로 바꿔 보려면 모국어로 시작하세요.')}</p>
-        </div>
-      </div>
-    </div>
-  </section>;
-}
 
 /* ---------- 결과물 미리보기: 예시 데이터로 만든 서류 3종과 근거 표시 ---------- */
 
@@ -278,31 +217,6 @@ export function StepTabs() {
         <p>{steps[at].desc}</p>
         <ul className="s4-list">{steps[at].points.map(p => <li key={p}><Check size={18} aria-hidden="true" /><span>{p}</span></li>)}</ul>
       </div>
-    </div>
-  </section>;
-}
-
-/* 왜 일반 AI 챗봇 대신 부산취업짝꿍인가? 4줄 비교표 */
-export function WhyTable() {
-  const t = useT();
-  const rows = [
-    [t('근거 원문 연결 & 과장 차단'), t('문장마다 내 답변과 공고 원문을 붙이고, 근거 없는 숫자와 역할은 걸러요.'), t('출처를 알 수 없는 그럴듯한 문장을 만들어요.')],
-    [t('부산 장면 되묻기'), t('부산 공고의 업무와 조건을 하나씩 되물어요.'), t('일반적인 취업 조언에서 멈추기 쉬워요.')],
-    [t('제출용 3종 + PDF'), t('자기소개서·이력서·포트폴리오를 제출 양식으로 만들고 A4 PDF로 저장해요.'), t('질문마다 답을 따로 주고, 제출 양식은 없어요.')],
-    [t('가입·결제 없는 무료'), t('회원가입·결제 없이 무료예요. 이름과 연락처는 서버로 보내지 않아요.'), t('가입이나 유료 결제가 필요할 수 있어요.')]
-  ];
-  const us = t('부산취업짝꿍'), them = t('일반 AI 챗봇');
-  return <section className="why2" aria-labelledby="why2-title">
-    <div className="in">
-      <h2 id="why2-title">{t('왜 일반 AI 챗봇 대신 부산취업짝꿍인가?')}</h2>
-      <table className="why-table">
-        <thead><tr><td /><th scope="col">{us}</th><th scope="col">{them}</th></tr></thead>
-        <tbody>{rows.map(([k, a, b]) => <tr key={k}>
-          <th scope="row">{k}</th>
-          <td data-label={us}><span className="why-us"><Check size={18} strokeWidth={2.6} aria-hidden="true" />{a}</span></td>
-          <td data-label={them}><span className="why-them"><Minus size={18} aria-hidden="true" />{b}</span></td>
-        </tr>)}</tbody>
-      </table>
     </div>
   </section>;
 }
