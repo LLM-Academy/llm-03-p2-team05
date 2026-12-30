@@ -519,6 +519,8 @@ export default {
   '추가하고 다시 찾기': 'Add and search again',
   'IT·개발': 'IT & Development',
   '부산 베트남 유학생 맞춤 · 무료': 'For Vietnamese students in Busan · Free',
+  '인턴십 · 신입 지원 가능 · 없는 경력은 지어내지 않아요': 'Internships · entry-level roles welcome · we never invent experience you don’t have',
+  '두 공고 나란히 비교': 'Compare two jobs side by side',
   '인턴십 · 첫 실무 지원도 가능해요. 모국어로 경험을 말하면, 자기소개서·이력서·포트폴리오를\n내 답변에 있는 내용만으로 문장마다 근거를 붙여 만듭니다.': 'Works for internships and first jobs too. Tell your experience in your own language, and we build a cover letter, resume and portfolio\nusing only what you answered, with evidence for every sentence.',
   '부산 유학생 중 베트남 비중 1위': 'Vietnamese students rank #1 among international students in Busan',
   '한겨레 2026': 'Hankyoreh 2026',
