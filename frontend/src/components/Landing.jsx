@@ -44,10 +44,10 @@ export function StepTabs() {
   const secRef = useRef(null), pillsRef = useRef(null), btns = useRef([]);
   const [inView, setInView] = useState(false), [hover, setHover] = useState(false), [focus, setFocus] = useState(false), [manual, setManual] = useState(false);
   const steps = [
-    { no: '01', label: t('경험 대화'), head: t('편하게 말하면 경험 문장이 돼요'), sub: t('메신저처럼 편하게 답하면, 모국어 답변을 한국어 경험 문장으로 정리해요.'), img: STEP_BASE + 'step-01.webp', alt: t('경험 대화 화면 예시') },
-    { no: '02', label: t('공고 매칭'), head: t('내 조건에 맞는 공고를 먼저 골라요'), sub: t('내 조건과 경험으로 부산 공고 최대 3개를 이유와 함께 골라요.'), img: STEP_BASE + 'step-02.webp', alt: t('공고 매칭 화면 예시') },
-    { no: '03', label: t('두 공고 비교'), head: t('두 공고를 나란히 놓고 비교해요'), sub: t('같은 경험으로 두 공고를 나란히 놓고, 무엇이 1순위를 바꾸는지 봐요.'), img: STEP_BASE + 'step-03.webp', alt: t('두 공고 비교 화면 예시') },
-    { no: '04', label: t('서류 4종·PDF'), head: t('네 가지 서류, 제출 양식 그대로'), sub: t('자기소개서·이력서·포트폴리오·1장 제안을 제출 양식으로 만들고 PDF로 저장해요.'), img: STEP_BASE + 'step-04.webp', alt: t('서류 4종·PDF 화면 예시') }
+    { no: '01', label: t('경험 대화'), img: STEP_BASE + 'step-01.webp', alt: t('경험 대화 화면 예시') },
+    { no: '02', label: t('공고 매칭'), img: STEP_BASE + 'step-02.webp', alt: t('공고 매칭 화면 예시') },
+    { no: '03', label: t('두 공고 비교'), img: STEP_BASE + 'step-03.webp', alt: t('두 공고 비교 화면 예시') },
+    { no: '04', label: t('서류 4종·PDF'), img: STEP_BASE + 'step-04.webp', alt: t('서류 4종·PDF 화면 예시') }
   ];
   const pick = i => { setAt(i); setManual(true); };
   const key = e => {
@@ -91,11 +91,7 @@ export function StepTabs() {
           </button>)}
         </div>
       </Reveal>
-      <Reveal className="s4-copy" delay={140} id="s4p" role="tabpanel" aria-labelledby={'s4t' + at}>
-        <p className="s4-head" key={'h' + at}>{steps[at].head}</p>
-        <p className="s4-sub" key={'s' + at}>{steps[at].sub}</p>
-      </Reveal>
-      <Reveal className="s4-stage" delay={200}>
+      <Reveal className="s4-stage" delay={140} id="s4p" role="tabpanel" aria-labelledby={'s4t' + at}>
         <div className="s4-shot">
           {steps.map((s, i) => <img key={s.no} src={s.img} alt={s.alt} width="1960" height="1225" loading={i === 0 ? 'eager' : 'lazy'} decoding="async" draggable="false" className={i === at ? 'on' : ''} aria-hidden={i !== at} />)}
         </div>
