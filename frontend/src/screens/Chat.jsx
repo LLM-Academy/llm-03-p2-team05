@@ -11,10 +11,12 @@ import { answer, answered, finish, go, next, organize, retryLast } from '../flow
    학생이 "더 말하기"로 연 질문은 세지 않는다 */
 const MAX = 4;
 const order = (qa, i) => { const x = qa[i]; if (x.extra) return 0; const n = qa.slice(0, i + 1).filter(y => (x.posting ? y.posting === x.posting : !y.posting)).length; return n <= MAX ? n : 0; };
+/* 지금 대화 갈래에서 답한 질문 수(최대 4). '더 말하기'로 연 질문은 세지 않고, 공고 질문은 그 공고의 질문만 센다 */
+const counted = qa => { const last = qa.at(-1); if (!last) return 0; const cur = last.posting || null; return Math.min(MAX, qa.filter(x => x.answer && !x.extra && (cur ? x.posting === cur : !x.posting)).length); };
 
 export default function Chat({ opt }) {
   const S = useStore(), t = useT(), end = useRef(null), box = useRef(null);
-  const last = S.qa.at(-1), open = last && !last.answer, n = answered(S).length, forPost = S.pick && (S.asking || last?.posting);
+  const last = S.qa.at(-1), open = last && !last.answer, n = answered(S).length, forPost = S.pick && (S.asking || last?.posting), done = counted(S.qa);
   /* 화면이 바뀔 때 App이 맨 위로 올린 다음에 내려가도록 한 박자 늦춘다 */
   useEffect(() => {
     if (open && !S.busy) box.current?.focus({ preventScroll: true });
@@ -32,6 +34,10 @@ export default function Chat({ opt }) {
     const y = scrollY; e.style.height = 'auto'; e.style.height = e.scrollHeight + e.offsetHeight - e.clientHeight + 'px'; if (scrollY !== y) scrollTo(0, y);
   }, [S.draft, open, S.busy]);
   return <Page title={forPost ? t('고른 공고에 맞춰 더 물어볼게요') : t('경험을 편하게 말해 주세요')} sub={<>{t('짧게 답해도 됩니다. 없거나 모르면 그렇게 말해 주세요.')} {forPost ? t('공고 질문은 최대 4개입니다.') : t('최대 4개를 묻습니다.')}</>}>
+    <div className="qprog-row">
+      <div className="qprog" role="progressbar" aria-valuemin={0} aria-valuemax={MAX} aria-valuenow={done} aria-label={t('질문 진행')}><i style={{ width: Math.round(done / MAX * 100) + '%' }} /></div>
+      <span className="qprog-n" aria-hidden="true">{done} / {MAX}</span>
+    </div>
     {S.lang !== 'ko' && <label className="tick small" htmlFor="gloss"><input type="checkbox" id="gloss" checked={S.gloss} onChange={e => set({ gloss: e.target.checked })} /><span>{t('질문의 한국어 뜻도 보기')}</span></label>}
     <div className="chat" aria-live="polite">
       {S.qa.map((x, i) => <div key={i} className="pair">
@@ -59,7 +65,8 @@ export default function Chat({ opt }) {
         onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send(e); }} />
       <button type="button" onClick={send} className="main send" disabled={!S.draft.trim()} aria-label={t('답변 보내기')}>↑</button>
       <p className="src">{[...S.draft].length} / 2000 · {t('이름, 전화번호, 이메일, 외국인등록번호는 적지 마세요.')}</p>
-    </form></div>}
+    </form>
+    <p className="cheer">{t('짧게 말해도 다 괜찮아요 · 1분이면 끝!')}</p></div>}
     {/* 아래에 붙는 입력칸 밖에 두어, 키보드가 올라와도 자리를 차지하지 않는다 */}
     {on(3) && open && !S.busy && n > 0 && <div className="finish"><button type="button" className="small" onClick={finish}>{t('그만 답하고 경험 정리하기')}</button></div>}
     {on(3) && <div ref={end} className="end last" />}
