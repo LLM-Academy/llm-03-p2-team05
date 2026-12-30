@@ -598,4 +598,7 @@ export default {
   '원어민': 'Native',
   'TOPIK 4급': 'TOPIK 4',
   'TOPIK 5급': 'TOPIK 5',
+  '단어·짧은 확인': 'Words · short check-ins',
+  '정해진 업무 설명·이메일': 'Set task instructions · email',
+  '돌발 대응·서류 작성': 'Unexpected situations · writing documents',
 };

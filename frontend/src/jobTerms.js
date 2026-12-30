@@ -1,8 +1,8 @@
 /* 이 공고에서 헷갈리는 표현 풀어 보기 — 공고에 실제로 적힌 말만 보고 풀어 주는 규칙.
    AI를 부르지 않고 문자열만 대조한다. 공고에 없는 내용은 절대 지어내지 않는다.
    - 지금 서버가 보내 주는 칸: salary(급여), employment(고용 형태), deadline(마감일), documents(제출 서류),
-     career, degree, korean, visas, duties …
-   - 나중에 공고에 복리 후생·채용 절차·근무 시간 칸(benefits, process, workDays)이 생기면 그 칸도 자동으로 본다.
+     benefits(복리 후생), process(채용 절차), workDays(근무 요일·시간), career, degree, korean, visas, duties …
+     (benefits·process·workDays는 공고 표의 '복리 후생'·'채용 절차'·'근무 요일·시간' 칸에서 온다)
    맞는 규칙이 없는 묶음은 보여 주지 않고, 한 묶음에 최대 3개, 묶음도 최대 3개까지만 보여 준다. */
 
 const MAX_ITEMS = 3, MAX_GROUPS = 3;
@@ -258,6 +258,14 @@ export const TERM_GROUPS = [
         vi: 'Có thể có làm ca, làm đêm hoặc cuối tuần. Hãy xem giờ làm và ngày nghỉ.',
         zh: '可能有轮班、夜班或周末上班。要确认工作时间和休息日。',
         en: 'There may be shifts, night work, or weekends. Check the hours and days off.',
+      },
+      /* 사진을 넣으라고 한 공고. 실제 공고 조사본의 "얼굴 사진 포함" 같은 문구를 본다 */
+      {
+        id: 'photo', test: f => has(/얼굴\s*사진|증명\s*사진|사진\s*(?:포함|부착|첨부)/, f.docs),
+        ko: '이력서에 얼굴 사진을 넣으라고 했어요. 꼭 필요한 사진인지 회사에 물어보고, 넣기 싫으면 빼도 되는지 확인하세요.',
+        vi: 'Tin tuyển dụng yêu cầu gắn ảnh mặt vào sơ yếu lý lịch. Hãy hỏi công ty xem ảnh có bắt buộc không và có thể bỏ ảnh nếu bạn không muốn không.',
+        zh: '招聘要求简历贴本人照片。请问清照片是否必须，不想贴的话能不能不放。',
+        en: 'The job post asks for a face photo on your resume. Ask the company whether the photo is required and whether you can leave it out.',
       },
       /* 가장 흔한 '필수 서류' 안내는 맨 뒤에 둔다. 더 구체적인 규칙이 먼저 보이게 */
       {

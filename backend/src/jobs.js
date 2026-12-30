@@ -6,6 +6,10 @@ export const NATIONALITY_ONLY = '국적 제한';
 /* 없어도 되는 칸. 첫 줄에 없으면 빈 값으로 읽는다. 여기에도 COLUMNS에도 없는 칸은 읽지 않고 그대로 둔다 */
 export const OPTIONAL_COLUMNS = ['필수 국적', '우대 국적'];
 export const COLUMNS = ['번호', '회사', '직무', '직무 분야', '업무 내용', '근무 지역', '고용 형태', '학력', '경력', '한국어', '필수 언어', '우대 언어', '연봉', '비자', '제출 서류', '마감일', '원문 링크', '확인 날짜', '확인한 사람'];
+/* 실제 공고 조사본(backend/data/real-busan-jobs-*.csv)에 더 붙는 칸. 첫 줄에 없으면 null로 두고, 있으면 API 응답에 그대로 싣는다.
+   benefits·process·workDays는 화면의 '헷갈리는 표현 풀어 보기'(frontend/src/jobTerms.js)가 바로 쓴다.
+   근무 형태·자격 요건·우대 사항은 아직 화면에 쓰지 않지만 실제 자료가 그대로 들어오도록 미리 맞춰 둔다 */
+export const DETAIL_COLUMNS = { '복리 후생': 'benefits', '채용 절차': 'process', '근무 요일·시간': 'workDays', '근무 형태': 'workType', '자격 요건': 'requirements', '우대 사항': 'preferences' };
 
 export function parseCSV(text) {
   const rows = [[]];
@@ -41,11 +45,112 @@ export function parseKorean(text) {
   const t = String(text || '').trim();
   if (!t) return null;
   const topik = Number(/TOPIK\s*([1-6])\s*급/i.exec(t)?.[1] || 0);
-  const k = /(?:사회통합프로그램|KIIP)\s*([0-5])\s*단계/i.exec(t), kiip = k ? Number(k[1]) : null;
+  const k = /(?:사회통합프로그램|KIIP)\s*([0-5])\s*(?:단계|급)/i.exec(t), kiip = k ? Number(k[1]) : null;
   if (topik || kiip !== null) return { text: t, topik, kiip, level: null, guessed: false };
   if (KOREAN[t]) return { text: t, topik: 0, kiip: null, level: t, guessed: false };
   const w = KOREAN_WORDS.find(([re]) => re.test(t));
   return { text: t, topik: 0, kiip: null, level: w ? w[1] : null, guessed: !!w };
+}
+
+/* ---------- 실제 공고 원문의 자유로운 표기를 팀 표의 값으로 옮기기 ----------
+   조사한 실제 공고는 "영업 (일반영업)", "학력무관 (졸업 예정자 지원 가능)", "2027-01-14 (인크루트 공고 기준)"처럼
+   한 칸에 덧붙인 말이 많다. 줄을 빼지 않고, 괄호 밖의 쉼표·빗금으로만 나눠 읽은 뒤 팀 표의 정한 값으로 옮긴다.
+   옮길 수 없으면 null로 두고 알려만 준다(직무 분야처럼 추천에 꼭 필요한 칸만 옛 규칙대로 줄을 뺀다) */
+
+/* 괄호 안의 쉼표·빗금은 자르지 않는다. 예: "사무·총무 (사무보조, 무역사무), 마케팅·광고" -> ["사무·총무 (사무보조, 무역사무)", "마케팅·광고"] */
+function splitTop(s) {
+  const out = []; let depth = 0, cur = '';
+  for (const c of String(s || '')) {
+    if (c === '(' || c === '（') depth++;
+    else if ((c === ')' || c === '）') && depth) depth--;
+    if (!depth && (c === ',' || c === '/')) { out.push(cur); cur = ''; }
+    else cur += c;
+  }
+  out.push(cur);
+  return out.map(x => x.trim()).filter(Boolean);
+}
+/* 괄호 안의 덧붙인 설명을 뗀다. 예: "영어 (Fluent)" -> "영어" */
+const stripParen = s => String(s || '').replace(/\([^()]*\)/g, ' ').replace(/（[^（）]*）/g, ' ').replace(/\s+/g, ' ').trim();
+
+/* 직무 분야: 실제 공고의 갈래 이름을 화면·매칭이 쓰는 8개 갈래(CATEGORIES)로 옮긴다. 앞에 적힌 갈래부터 본다 */
+const CATEGORY_WORDS = [
+  [/통역|번역/, '통역'],
+  [/마케팅|광고|홍보/, '마케팅'],
+  [/(?:^|[^A-Za-z])IT(?:$|[^A-Za-z])|소프트웨어|컴퓨터|데이터|웹\s*개발|앱\s*개발|개발자/i, 'IT'],
+  [/교육|강사|교사|교수|보육/, '교육'],
+  [/제조|생산|정비|조작|품질|가공|포장/, '생산'],
+  [/기술|설계|엔지니어|연구|R&D/i, '기술·설계'],
+  [/사무|총무|인사|행정|회계|금융|경리|비서|무역/, '사무·인사'],
+  [/영업|판매|상담|서비스|호텔|관광|MICE|매장|식음/i, '판매·상담'],
+];
+export function normCategory(text) {
+  const raw = String(text || '').trim();
+  if (!raw) return null;
+  for (const part of splitTop(stripParen(raw))) {
+    if (CATEGORIES.includes(part)) return part;
+    const hit = CATEGORY_WORDS.find(([re]) => re.test(part));
+    if (hit) return hit[1];
+  }
+  return null;
+}
+
+/* 학력: 여러 학력 중 하나만 되면 되는 공고는 가장 낮은 학력으로 본다. "학력무관"이 있으면 무관 */
+const DEGREE_RANK = { 무관: 0, 고졸: 1, 전문학사: 2, 학사: 3, 석사: 4 };
+const degreeToken = t => {
+  const s = t.replace(/\s/g, '');
+  if (/학력무관|^무관$/.test(s)) return '무관';
+  if (/전문대|초대졸|전문학사|2\/3년제|2~3년|3년제/.test(s)) return '전문학사';
+  if (/4년제|학사|학부/.test(s)) return '학사';
+  if (/석사|박사|대학원/.test(s)) return '석사';
+  if (/대학교|대학(?!원)/.test(s)) return '학사';
+  if (/고졸|고등학교/.test(s)) return '고졸';
+  return null;
+};
+export function normDegree(text) {
+  const raw = String(text || '').trim();
+  if (!raw) return null;
+  if (/학력\s*무관/.test(raw)) return '무관';
+  const mapped = splitTop(raw).map(degreeToken).filter(Boolean);
+  if (!mapped.length) return null;
+  return mapped.sort((a, b) => DEGREE_RANK[a] - DEGREE_RANK[b])[0];
+}
+
+/* 경력: "경력무관 (신입 가능)"은 무관, "신입 가능 (승선 경험자 우대)"는 신입, "경력 3년 이상"은 경력 */
+export function normCareer(text) {
+  const raw = String(text || '').trim();
+  if (!raw) return null;
+  if (CAREERS.includes(raw)) return raw;
+  const s = raw.replace(/\s+/g, '');
+  if (/무관/.test(s)) return '무관';
+  if (/신입/.test(s) && /경력/.test(s)) return '신입·경력';
+  if (/신입/.test(s)) return '신입';
+  if (/경력/.test(s)) return '경력';
+  return null;
+}
+
+/* 마감일: 앞에 적힌 날짜를 쓴다. "2027-01-14 (인크루트 공고 기준...)" -> 2027-01-14.
+   날짜로 읽을 수 없으면 null (부르는 곳에서 잘못 적힌 줄로 알린다) */
+export function normDeadline(text) {
+  const raw = String(text || '').trim();
+  if (!raw) return null;
+  if (raw === '상시') return '상시';
+  if (isDate(raw)) return raw;
+  const m = /^(\d{4}-\d{2}-\d{2})(?=$|[\s(（])/.exec(raw);
+  return m && isDate(m[1]) ? m[1] : null;
+}
+
+/* 언어 칸: "영어 (Fluent, Toeic...)"처럼 괄호 안 설명을 떼고 학생이 고를 수 있는 언어만 남긴다.
+   한국어는 '한국어' 칸(TOPIK·KIIP)에서 따로 보므로 언어 목록에서는 뺀다 */
+function parseLangs(column, text, notes) {
+  const out = [];
+  for (const part of splitTop(text)) {
+    const name = stripParen(part).replace(/\s+/g, '');
+    if (!name) continue;
+    if (name === '한국어') { notes.push(`${column}의 "한국어"는 '한국어' 칸에서 따로 봅니다`); continue; }
+    if (!LANGUAGES.includes(name)) notes.push(`${column} "${name}"은(는) 학생이 고를 수 있는 언어(${LANGUAGES.join(' / ')})가 아닙니다`);
+    if (!out.includes(name)) out.push(name);
+  }
+  return out;
 }
 
 /* 잘못 적힌 줄은 추천에 쓰지 않고, 어느 줄의 무엇이 틀렸는지 알려 준다 */
@@ -55,25 +160,36 @@ export function loadJobs(text) {
   if (missing.length) return { jobs, problems: ['첫 줄에 없는 항목: ' + missing.join(', ')], warnings };
   rows.forEach((r, i) => {
     const bad = [], note = [], get = c => { const v = r[head.indexOf(c)] || ''; return v === NONE ? '' : v; };
-    const oneOf = (c, all) => { const v = get(c); if (v && !all.includes(v)) bad.push(`${c} "${v}"은(는) ${all.join(' / ')} 중 하나여야 합니다`); return v || null; };
     for (const c of ['번호', '회사', '직무', '직무 분야', '원문 링크', '확인 날짜']) if (!get(c)) bad.push(c + '이(가) 비어 있습니다');
     if (seen.has(get('번호'))) bad.push('번호 "' + get('번호') + '"이(가) 겹칩니다');
     seen.add(get('번호'));
     if (get('원문 링크') && !/^https?:\/\//.test(get('원문 링크'))) bad.push('원문 링크는 http로 시작해야 합니다');
     if (get('확인 날짜') && !isDate(get('확인 날짜'))) bad.push('확인 날짜는 2026-12-28처럼 적습니다');
-    const deadline = get('마감일');
-    if (deadline && deadline !== '상시' && !isDate(deadline)) bad.push('마감일은 2026-12-28처럼 적거나 "상시"로 적습니다');
+    const deadlineText = get('마감일'), deadline = normDeadline(deadlineText);
+    if (deadlineText && !deadline) bad.push('마감일은 2026-12-28처럼 적거나 "상시"로 적습니다');
+    else if (deadline && deadline !== deadlineText) note.push(`마감일 "${deadlineText}"을(를) ${deadline}(으)로 읽었습니다`);
+    /* 직무 분야는 추천의 희망 직무와 맞추는 칸이라 8개 갈래로 옮기지 못하면 그 줄을 쓴다(옮길 수 없는 값은 뺀다) */
+    const categoryText = get('직무 분야'), category = normCategory(categoryText);
+    if (categoryText && !category) bad.push(`직무 분야 "${categoryText}"은(는) ${CATEGORIES.join(' / ')} 중 하나로 옮기지 못했습니다`);
+    else if (category && category !== categoryText) note.push(`직무 분야 "${categoryText}"을(를) "${category}"(으)로 옮겼습니다`);
+    /* 학력·경력은 옮길 수 없는 표기가 와도 줄을 빼지 않고 비워 둔다(조건은 추천할 때 물어본다) */
+    const degreeText = get('학력'), degree = normDegree(degreeText);
+    if (degreeText && !degree) note.push(`학력 "${degreeText}"을(를) ${JOB_DEGREES.join(' / ')} 중 하나로 옮기지 못해 비워 둡니다`);
+    else if (degree && degree !== degreeText) note.push(`학력 "${degreeText}"을(를) "${degree}"(으)로 옮겼습니다`);
+    const careerText = get('경력'), career = normCareer(careerText);
+    if (careerText && !career) note.push(`경력 "${careerText}"을(를) ${CAREERS.join(' / ')} 중 하나로 옮기지 못해 비워 둡니다`);
+    else if (career && career !== careerText) note.push(`경력 "${careerText}"을(를) "${career}"(으)로 옮겼습니다`);
     /* 한국어, 언어, 비자, 국적은 낯선 값이 있어도 그 줄을 빼지 않는다. 알려만 주고, 추천할 때 물어볼 것으로 보낸다 */
     const korean = get('한국어'), need = parseKorean(korean);
     if (need && !need.topik && need.kiip === null && !need.level) note.push(`한국어 "${korean}"을(를) 수준으로 옮기지 못해 회사에 물어볼 것으로 둡니다`);
     else if (need?.guessed) note.push(`한국어 "${korean}"을(를) "${need.level}" 수준으로 짐작했습니다 [가정]`);
-    for (const c of ['필수 언어', '우대 언어']) for (const l of list(get(c))) if (!LANGUAGES.includes(l)) note.push(`${c} "${l}"은(는) 학생이 고를 수 있는 언어(${LANGUAGES.join(' / ')})가 아닙니다`);
+    const requiredLanguages = parseLangs('필수 언어', get('필수 언어'), note), preferredLanguages = parseLangs('우대 언어', get('우대 언어'), note);
     /* "D-2, F-4 외"처럼 끝에 "외"가 있으면 다른 비자도 있을 수 있다는 뜻이다 */
     /* 공고 원문이 대한민국 국적자만 받는다고 하면 비자 칸에 "국적 제한"만 적는다. 그런 공고는 추천하지 않는다 */
     const rawVisa = get('비자'), koreanOnly = rawVisa.trim() === NATIONALITY_ONLY, visaText = koreanOnly ? '' : rawVisa;
     let more = /(^|[\s,])외$/.test(visaText);
     const visas = [];
-    for (const v of list(visaText.replace(/[\s,]*외$/, ''))) {
+    for (const v of splitTop(visaText.replace(/[\s,]*외$/, '')).map(stripParen).filter(Boolean)) {
       const n = normVisa(v);
       if (v.includes(NATIONALITY_ONLY)) bad.push(`비자 칸의 "${NATIONALITY_ONLY}"은(는) 다른 비자와 함께 적지 않고 혼자 적습니다`);
       else if (!n) { more = true; note.push(`비자 "${v}"은(는) 읽지 못해 다른 비자도 있는 것으로 봅니다`); }
@@ -81,12 +197,14 @@ export function loadJobs(text) {
     }
     const needNat = list(get('필수 국적')), likeNat = list(get('우대 국적'));
     for (const n of [...needNat, ...likeNat]) if (!NATIONALITIES.includes(n)) note.push(`국적 "${n}"은(는) 학생이 고를 수 있는 국적 목록에 없습니다`);
+    /* 실제 공고 조사본에만 있는 칸(복리 후생·채용 절차·근무 요일·시간 등). 없으면 null */
+    const details = Object.fromEntries(Object.entries(DETAIL_COLUMNS).map(([col, key]) => [key, get(col) || null]));
     const job = {
-      id: get('번호'), company: get('회사'), title: get('직무'), category: oneOf('직무 분야', CATEGORIES), duties: get('업무 내용') || null,
-      area: get('근무 지역') || null, employment: get('고용 형태') || null, degree: oneOf('학력', JOB_DEGREES), career: oneOf('경력', CAREERS),
-      korean: korean || null, requiredLanguages: list(get('필수 언어')), preferredLanguages: list(get('우대 언어')), salary: get('연봉') || null,
+      id: get('번호'), company: get('회사'), title: get('직무'), category, duties: get('업무 내용') || null,
+      area: get('근무 지역') || null, employment: get('고용 형태') || null, degree, career,
+      korean: korean || null, requiredLanguages, preferredLanguages, salary: get('연봉') || null,
       visas, moreVisas: more, ...(koreanOnly && { koreanOnly: true }),
-      ...(needNat.length && { requiredNationalities: needNat }), ...(likeNat.length && { preferredNationalities: likeNat }), documents: get('제출 서류') || null, deadline: deadline || null, url: get('원문 링크'), checkedOn: get('확인 날짜')
+      ...(needNat.length && { requiredNationalities: needNat }), ...(likeNat.length && { preferredNationalities: likeNat }), documents: get('제출 서류') || null, deadline, url: get('원문 링크'), checkedOn: get('확인 날짜'), ...details
     };
     const where = `공고 ${i + 1}번째 줄(${job.id || '번호 없음'}): `;
     if (bad.length) problems.push(...bad.map(b => where + b)); else { jobs.push(job); warnings.push(...note.map(n => where + n)); }

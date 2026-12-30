@@ -76,7 +76,13 @@
           "documents": "이력서, 자기소개서",
           "deadline": "2027-03-31",
           "url": "https://example.com/ex01",
-          "checkedOn": "2026-12-28"
+          "checkedOn": "2026-12-28",
+          "benefits": null,
+          "process": null,
+          "workDays": null,
+          "workType": null,
+          "requirements": null,
+          "preferences": null
         },
         "good": [
           "희망 직무: 마케팅",
@@ -127,7 +133,13 @@
           "documents": "이력서",
           "deadline": "2027-02-28",
           "url": "https://example.com/ex03",
-          "checkedOn": "2026-12-28"
+          "checkedOn": "2026-12-28",
+          "benefits": null,
+          "process": null,
+          "workDays": null,
+          "workType": null,
+          "requirements": null,
+          "preferences": null
         },
         "good": [
           "희망 직무: 판매·상담",
@@ -166,7 +178,13 @@
           "documents": "이력서, 자기소개서",
           "deadline": null,
           "url": "https://example.com/ex07",
-          "checkedOn": "2026-12-28"
+          "checkedOn": "2026-12-28",
+          "benefits": null,
+          "process": null,
+          "workDays": null,
+          "workType": null,
+          "requirements": null,
+          "preferences": null
         },
         "good": [
           "희망 직무: 판매·상담",
