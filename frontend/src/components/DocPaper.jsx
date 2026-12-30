@@ -1,6 +1,9 @@
 /* 제출용 서류 3종 미리보기 양식. 안의 글은 한국 회사에 낼 한국어 문서라 늘 한국어로 그린다.
    보내기 전 확인용 화면 문구는 Documents.jsx에서 화면 언어로 따로 보여 준다 */
+import { useRef, useState } from 'react';
+import { ExternalLink, ImagePlus, Link2 } from 'lucide-react';
 import { buildBundle, jobInfo, presetOf, resumeRows } from '../docRender.js';
+import { set, useT } from '../store.js';
 
 const Chip = ({ k, v }) => <span className="doc-chip"><b>{k}</b> {v}</span>;
 
@@ -55,46 +58,266 @@ export function ResumePaper({ S, schema }) {
   </article>;
 }
 
-/* ③ 포트폴리오: 직무 트랙 배지 + 사례 카드 (상황 / 한 일 / 결과 / 직무 연결 + 결과물 자리) */
-export function PortfolioPaper({ S, schema }) {
-  const b = buildBundle(S, schema), pf = b.portfolio, preset = presetOf(schema, pf.track), job = jobInfo(S);
-  const priority = preset.displayPriority?.length ? preset.displayPriority : ['situation', 'actions', 'outcome', 'relevance', 'artifacts'];
-  const block = (c, key) => {
-    if (key === 'situation') return c.situation ? <div key={key} className="pf-block pf-situation"><span className="pf-label">상황</span><p>{c.situation}</p></div> : null;
-    if (key === 'actions') return c.actions.length > 0 ? <div key={key} className="pf-block pf-actions"><span className="pf-label">한 일</span><ul>{c.actions.map((a, i) => <li key={i}>{a}</li>)}</ul></div> : null;
-    if (key === 'outcome') return c.outcome ? <div key={key} className="pf-block pf-outcome"><span className="pf-label">결과</span><p>{c.outcome}</p></div> : null;
-    if (key === 'relevance') return c.relevance ? <div key={key} className="pf-block pf-relevance"><span className="pf-label">직무 연결</span><p>{c.relevance}</p></div> : null;
-    if (key === 'metrics') return c.metrics.length > 0 ? <div key={key} className="pf-block pf-metrics"><span className="pf-label">지표</span>
-      <div className="pf-chips">{c.metrics.map((m, i) => <Chip key={i} k={m.label} v={m.value} />)}</div></div> : null;
-    if (key === 'domainFields') {
-      const rows = (preset.domainFields || []).map(f => [f.label, c.domainFields?.[f.key]]).filter(([, v]) => (Array.isArray(v) ? v.length : (v !== null && v !== undefined && String(v).trim() !== '')));
-      return rows.length > 0 ? <dl key={key} className="pf-domain">{rows.flatMap(([k, v]) => [<dt key={'t' + k}>{k}</dt>, <dd key={'d' + k}>{Array.isArray(v) ? v.join(', ') : String(v)}</dd>])}</dl> : null;
-    }
-    if (key === 'artifacts') return <div key={key} className={'pf-artifacts' + (c.artifacts.length ? '' : ' is-placeholder')}>
-      <span className="pf-label">결과물</span>
-      {c.artifacts.length ? <ul>{c.artifacts.map((a, i) => <li key={i}>{a.label} — {a.url}</li>)}</ul> : <span className="pf-artifact-slot">결과물 링크 · 캡처 자리</span>}
-    </div>;
-    return null;
+/* ---------- ③ 포트폴리오: 결과물 링크 · 스크린샷 자리 ----------
+   링크와 이미지는 화면 상태(S.pfSlots)에만 남고 서버로 보내지 않는다.
+   이미지는 URL.createObjectURL로 만든 이 탭 전용 미리보기라 새로고침하면 사라진다 */
+const SLOT_LABEL = {
+  eng: 'GitHub / 데모 링크 · 스크린샷',
+  ed: '캠페인 이미지 · 게시물 링크',
+  tl: '결과물 링크 · 캡처'
+};
+const slotKeyOf = c => c.id + '|' + c.title;
+const slotOf = (S, key) => (S && S.pfSlots && S.pfSlots[key]) || {};
+
+function saveSlot(key, patch) {
+  set(s => {
+    const prev = (s.pfSlots && s.pfSlots[key]) || {};
+    const next = { ...prev, ...patch };
+    const slots = { ...(s.pfSlots || {}) };
+    if (!next.url && !next.img) delete slots[key]; else slots[key] = next;
+    return { pfSlots: slots };
+  });
+}
+
+/* http·https 주소만 받는다. 앞에 https://를 빼고 적었으면 붙인다 */
+function cleanUrl(raw) {
+  let v = String(raw || '').trim();
+  if (!v) return '';
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(v)) v = 'https://' + v.replace(/^\/+/, '');
+  try {
+    const u = new URL(v);
+    return u.protocol === 'http:' || u.protocol === 'https:' ? u.href : null;
+  } catch { return null; }
+}
+const shortUrl = u => {
+  try {
+    const x = new URL(u);
+    return (x.host.replace(/^www\./, '') + x.pathname + x.search).replace(/\/$/, '');
+  } catch { return u; }
+};
+
+function ArtifactSlot({ id, variant, slot, artifacts = [], lead = false }) {
+  const t = useT();
+  const [editing, setEditing] = useState(false), [draft, setDraft] = useState(''), [msg, setMsg] = useState('');
+  const fileRef = useRef(null);
+  const url = slot.url || '', img = slot.img || '';
+  const empty = !url && !img && artifacts.length === 0;
+  const openEditor = () => { setDraft(url); setMsg(''); setEditing(true); };
+  const submit = e => {
+    e.preventDefault();
+    const v = cleanUrl(draft);
+    if (!v) { setMsg(t('http 또는 https 주소만 넣을 수 있어요.')); return; }
+    saveSlot(id, { url: v }); setEditing(false); setDraft(''); setMsg('');
   };
-  return <article className="doc-paper doc-portfolio" data-doc="portfolio" data-track={pf.track} data-evidence-ids={pf.evidenceIds.join(',')}>
-    <div className="pf-head">
-      <div>
-        <span className="doc-kind">포트폴리오</span>
-        <h3 className="pf-title">{[job.role, job.company].filter(Boolean).join(' · ') || '경험 사례 정리'}</h3>
-        <p className="pf-sub">경험 사례 {pf.cases.length}개 · 지원 직무 분야 {preset.label || '공통'}</p>
+  const pickImage = e => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    if (!/^image\//.test(f.type)) { setMsg(t('이미지 파일만 넣을 수 있어요.')); return; }
+    if (img.startsWith('blob:')) { try { URL.revokeObjectURL(img); } catch { /* 지나간다 */ } }
+    saveSlot(id, { img: URL.createObjectURL(f), name: f.name }); setMsg('');
+  };
+  const clear = which => {
+    if (which === 'img') {
+      if (img.startsWith('blob:')) { try { URL.revokeObjectURL(img); } catch { /* 지나간다 */ } }
+      saveSlot(id, { img: '', name: '' });
+    } else { saveSlot(id, { url: '' }); setEditing(false); }
+    setMsg('');
+  };
+  const pick = () => fileRef.current?.click();
+  return <div className={'pf-art pf-art-' + variant + (lead ? ' is-lead' : '') + (empty ? ' is-empty' : '')} data-slot-for={id}>
+    <div className="pf-art-head">
+      <span className="pf-art-label">{SLOT_LABEL[variant]}</span>
+      <span className="pf-art-note no-print">{t('이 브라우저에만 남고 서버로 보내지 않습니다.')}</span>
+    </div>
+    {img
+      ? <figure className="pf-shot has-img">
+          <img src={img} alt={slot.name || t('스크린샷 미리보기')} />
+          <figcaption className="no-print">
+            <span className="pf-shot-name">{slot.name}</span>
+            <button type="button" className="pf-btn" onClick={pick}>{t('이미지 바꾸기')}</button>
+            <button type="button" className="pf-btn" onClick={() => clear('img')} aria-label={t('이미지 지우기')}>{t('지우기')}</button>
+          </figcaption>
+        </figure>
+      : <button type="button" className="pf-shot pf-shot-empty no-print" onClick={pick} data-slot-pick={variant}>
+          <ImagePlus size={variant === 'ed' && lead ? 24 : 17} aria-hidden="true" />
+          <span>{t('이미지 넣기')}</span>
+        </button>}
+    <div className="pf-links">
+      {url && <a className="pf-link" href={url} target="_blank" rel="noopener noreferrer" aria-label={t('결과물 링크 열기') + ': ' + shortUrl(url)}>
+        <Link2 size={13} aria-hidden="true" /><span>{shortUrl(url)}</span><ExternalLink size={12} aria-hidden="true" />
+      </a>}
+      {artifacts.map((a, i) => <span key={i} className="pf-link is-static"><Link2 size={13} aria-hidden="true" /><span>{a.label} — {a.url}</span></span>)}
+      <span className="pf-slot-actions no-print">
+        {url
+          ? <><button type="button" className="pf-btn" onClick={openEditor}>{t('링크 바꾸기')}</button>
+              <button type="button" className="pf-btn" onClick={() => clear('url')} aria-label={t('링크 지우기')}>{t('지우기')}</button></>
+          : <button type="button" className="pf-btn" onClick={openEditor} data-slot-link={variant}><Link2 size={13} aria-hidden="true" />{t('링크 넣기')}</button>}
+      </span>
+    </div>
+    {editing && <form className="pf-slot-form no-print" onSubmit={submit}>
+      <input className="pf-input" type="text" inputMode="url" autoFocus value={draft} maxLength={500}
+        onChange={e => { setDraft(e.target.value); if (msg) setMsg(''); }}
+        placeholder="https://github.com/..." aria-label={t('링크 주소')} data-slot-input={variant} />
+      <button type="submit" className="pf-btn primary">{t('저장하기')}</button>
+      <button type="button" className="pf-btn" onClick={() => { setEditing(false); setMsg(''); }}>{t('취소')}</button>
+      {msg && <p className="pf-msg" role="alert">{msg}</p>}
+    </form>}
+    {!editing && msg && <p className="pf-msg" role="alert">{msg}</p>}
+    <input ref={fileRef} className="pf-file no-print" type="file" accept="image/*" onChange={pickImage}
+      aria-label={t('스크린샷 이미지 선택')} data-slot-file={variant} />
+  </div>;
+}
+
+/* 지표·직무별 칸 같은 추가 근거가 실제로 있을 때만 그린다(지금 서버는 빈 값으로 둔다) */
+function Extras({ c, preset }) {
+  const rows = (preset.domainFields || []).map(f => [f.label, c.domainFields?.[f.key]])
+    .filter(([, v]) => (Array.isArray(v) ? v.length : (v !== null && v !== undefined && String(v).trim() !== '')));
+  if (!c.metrics.length && !rows.length) return null;
+  return <>
+    {c.metrics.length > 0 && <div className="pf-block pf-metrics"><span className="pf-label">지표</span>
+      <div className="pf-chips">{c.metrics.map((m, i) => <Chip key={i} k={m.label} v={m.value} />)}</div></div>}
+    {rows.length > 0 && <dl className="pf-domain">{rows.flatMap(([k, v]) => [<dt key={'t' + k}>{k}</dt>, <dd key={'d' + k}>{Array.isArray(v) ? v.join(', ') : String(v)}</dd>])}</dl>}
+  </>;
+}
+
+const pad2 = n => String(n + 1).padStart(2, '0');
+
+/* IT·개발 — Engineering Case Grid: 짙은 슬레이트 배너 · 기술 스택 바 · 2열 사례 그리드 */
+function EngineeringPortfolio({ pf, preset, job, title, sub, slots }) {
+  const stack = [...new Set(pf.cases.flatMap(c => c.tools || []))];
+  return <article className="doc-paper doc-portfolio pf-engineering" data-doc="portfolio" data-track={pf.track} data-layout="it" data-evidence-ids={pf.evidenceIds.join(',')}>
+    <div className="eng-head">
+      <div className="eng-top">
+        <span className="eng-kicker">PORTFOLIO <i aria-hidden="true">//</i> ENGINEERING</span>
+        <span className="track-badge eng-track">{preset.label || '공통'}</span>
       </div>
-      <span className="track-badge" data-track={pf.track}>{preset.label || '공통'}</span>
+      <h3 className="eng-title">{title}</h3>
+      <p className="eng-sub">{sub}</p>
+      {stack.length > 0 && <div className="eng-stack">
+        <span className="eng-stack-k">기술 스택</span>
+        <div className="eng-stack-list">{stack.map(x => <code key={x}>{x}</code>)}</div>
+      </div>}
     </div>
     {pf.cases.length
-      ? <ol className="pf-cases">{pf.cases.map((c, i) => <li key={c.id} className="pf-case" data-case-id={c.id}>
-          <div className="pf-case-head"><span className="pf-num">{String(i + 1).padStart(2, '0')}</span><h4>{c.title}</h4></div>
-          {(c.period || c.role || c.tools.length > 0) && <div className="pf-chips">
-            {c.period && <Chip k="기간" v={c.period} />}
-            {c.role && <Chip k="역할" v={c.role} />}
-            {c.tools.map(t => <Chip key={t} k="도구" v={t} />)}
-          </div>}
-          <div className="pf-blocks">{priority.map(key => block(c, key)).filter(Boolean)}</div>
-        </li>)}</ol>
+      ? <ol className="eng-grid">{pf.cases.map((c, i) => {
+          const key = slotKeyOf(c);
+          return <li key={c.id} className="eng-case" data-case-id={c.id}>
+            <div className="eng-case-head">
+              <span className="eng-idx">{pad2(i)}</span>
+              <h4>{c.title}</h4>
+            </div>
+            {(c.period || c.role) && <div className="eng-chips">
+              {c.period && <Chip k="기간" v={c.period} />}
+              {c.role && <Chip k="역할" v={c.role} />}
+            </div>}
+            <div className="eng-blocks">
+              {c.situation && <div className="eng-block eng-problem"><span className="eng-k">상황</span><p>{c.situation}</p></div>}
+              {c.actions.length > 0 && <div className="eng-block eng-impl"><span className="eng-k">구현·해결</span>
+                <ul>{c.actions.map((a, j) => <li key={j}>{a}</li>)}</ul></div>}
+              {c.outcome && <div className="eng-block eng-result"><span className="eng-k">결과</span><p>{c.outcome}</p></div>}
+              {c.relevance && <div className="eng-block eng-fit"><span className="eng-k">직무 연결</span><p>{c.relevance}</p></div>}
+              <Extras c={c} preset={preset} />
+            </div>
+            {c.tools.length > 0 && <div className="eng-tools"><span className="eng-tools-k">도구</span>{c.tools.map(x => <code key={x}>{x}</code>)}</div>}
+            <ArtifactSlot id={key} variant="eng" slot={slots[key] || {}} artifacts={c.artifacts} />
+          </li>;
+        })}</ol>
       : <p className="doc-empty">아직 승인된 사례가 없습니다.</p>}
   </article>;
+}
+
+/* 마케팅·콘텐츠·디자인 — Editorial Visual Card: 밝은 매거진 헤더 · 리드 카드 성과 배너 · 2열 카드 */
+function EditorialPortfolio({ pf, preset, job, title, sub, slots }) {
+  return <article className="doc-paper doc-portfolio pf-editorial" data-doc="portfolio" data-track={pf.track} data-layout="marketing" data-evidence-ids={pf.evidenceIds.join(',')}>
+    <div className="ed-head">
+      <div className="ed-top">
+        <span className="ed-kicker">PORTFOLIO</span>
+        <span className="track-badge ed-track">{preset.label || '공통'}</span>
+      </div>
+      <h3 className="ed-title">{title}</h3>
+      <p className="ed-sub">{sub}</p>
+      <span className="ed-hair" aria-hidden="true" />
+    </div>
+    {pf.cases.length
+      ? <ol className="ed-cases">{pf.cases.map((c, i) => {
+          const lead = i === 0, key = slotKeyOf(c);
+          return <li key={c.id} className={'ed-case' + (lead ? ' ed-lead' : '')} data-case-id={c.id}>
+            {lead && c.outcome && <div className="ed-callout"><span className="ed-callout-k">성과 · 결과</span><p>{c.outcome}</p></div>}
+            <div className="ed-case-head">
+              <span className="ed-num">{pad2(i)}</span>
+              <div className="ed-case-titles">
+                <h4>{c.title}</h4>
+                {(c.period || c.role) && <div className="ed-chips">
+                  {c.period && <Chip k="기간" v={c.period} />}
+                  {c.role && <Chip k="역할" v={c.role} />}
+                </div>}
+              </div>
+            </div>
+            {c.tools.length > 0 && <div className="ed-pills">{c.tools.map(x => <span key={x} className="ed-pill"><i aria-hidden="true" />{x}</span>)}</div>}
+            {!lead && c.outcome && <div className="ed-callout is-small"><span className="ed-callout-k">성과 · 결과</span><p>{c.outcome}</p></div>}
+            <div className={'ed-body' + (lead ? ' ed-body-lead' : '')}>
+              <div className="ed-text">
+                {c.situation && <div className="ed-block"><span className="ed-k">상황</span><p>{c.situation}</p></div>}
+                {c.actions.length > 0 && <div className="ed-block"><span className="ed-k">한 일</span>
+                  <ul>{c.actions.map((a, j) => <li key={j}>{a}</li>)}</ul></div>}
+                <Extras c={c} preset={preset} />
+              </div>
+              <div className="ed-visual">
+                <ArtifactSlot id={key} variant="ed" slot={slots[key] || {}} artifacts={c.artifacts} lead={lead} />
+              </div>
+            </div>
+            {c.relevance && <div className="ed-ribbon"><span className="ed-ribbon-k">직무 연결</span><p>{c.relevance}</p></div>}
+          </li>;
+        })}</ol>
+      : <p className="doc-empty">아직 승인된 사례가 없습니다.</p>}
+  </article>;
+}
+
+/* 서비스·사무·판매·기타 — Clean Timeline Summary: 청록 노드 타임라인 · 라벨/내용 행 */
+function TimelinePortfolio({ pf, preset, job, title, sub, slots }) {
+  return <article className="doc-paper doc-portfolio pf-timeline" data-doc="portfolio" data-track={pf.track} data-layout="default" data-evidence-ids={pf.evidenceIds.join(',')}>
+    <div className="tl-head">
+      <div className="tl-top">
+        <span className="doc-kind">포트폴리오</span>
+        <span className="track-badge tl-track">{preset.label || '공통'}</span>
+      </div>
+      <h3 className="tl-title">{title}</h3>
+      <p className="tl-sub">{sub}</p>
+    </div>
+    {pf.cases.length
+      ? <ol className="tl-rail">{pf.cases.map((c, i) => {
+          const key = slotKeyOf(c);
+          return <li key={c.id} className="tl-item" data-case-id={c.id}>
+            <span className="tl-dot" aria-hidden="true">{pad2(i)}</span>
+            <div className="tl-card">
+              <h4 className="tl-case-title">{c.title}</h4>
+              <dl className="tl-rows">
+                {(c.period || c.role) && <div className="tl-row"><dt>역할 · 기간</dt><dd>{[c.role, c.period].filter(Boolean).join(' · ')}</dd></div>}
+                {c.situation && <div className="tl-row"><dt>상황</dt><dd>{c.situation}</dd></div>}
+                {c.actions.length > 0 && <div className="tl-row"><dt>핵심 행동</dt><dd><ul>{c.actions.map((a, j) => <li key={j}>{a}</li>)}</ul></dd></div>}
+                {c.outcome && <div className="tl-row"><dt>결과</dt><dd>{c.outcome}</dd></div>}
+                {c.tools.length > 0 && <div className="tl-row"><dt>도구</dt><dd className="tl-tools">{c.tools.map(x => <span key={x} className="doc-chip">{x}</span>)}</dd></div>}
+                {c.relevance && <div className="tl-row tl-row-fit"><dt>직무 연결</dt><dd>{c.relevance}</dd></div>}
+                {c.metrics.length > 0 && <div className="tl-row"><dt>지표</dt><dd className="tl-tools">{c.metrics.map((m, j) => <Chip key={j} k={m.label} v={m.value} />)}</dd></div>}
+              </dl>
+              <Extras c={c} preset={preset} />
+              <ArtifactSlot id={key} variant="tl" slot={slots[key] || {}} artifacts={c.artifacts} />
+            </div>
+          </li>;
+        })}</ol>
+      : <p className="doc-empty">아직 승인된 사례가 없습니다.</p>}
+  </article>;
+}
+
+/* 포트폴리오: 지원 직무 분야에 따라 세 가지 다른 양식으로 그린다 */
+export function PortfolioPaper({ S, schema }) {
+  const b = buildBundle(S, schema), pf = b.portfolio, preset = presetOf(schema, pf.track), job = jobInfo(S);
+  const title = [job.role, job.company].filter(Boolean).join(' · ') || '경험 사례 정리';
+  const sub = `경험 사례 ${pf.cases.length}개 · 지원 직무 분야 ${preset.label || '공통'}`;
+  const slots = S.pfSlots || {};
+  const props = { pf, preset, job, title, sub, slots };
+  if (pf.track === 'it') return <EngineeringPortfolio {...props} />;
+  if (pf.track === 'marketing') return <EditorialPortfolio {...props} />;
+  return <TimelinePortfolio {...props} />;
 }

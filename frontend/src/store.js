@@ -18,6 +18,8 @@ export const fresh = (ui = 'ko', lang = 'ko') => ({
   cmpA: '', cmpB: '',
   /* made: 서류를 쓸 때의 경험(바뀌었는지 비교). doc: 경험이나 공고를 바꿔서 잠시 치워 둔 서류 한 벌. 이름·연락처·이메일은 서버로 보내지 않고 화면에서만 넣는다 */
   made: {}, doc: null, name: '', phone: '', email: '', survey: { use: '', why: '' },
+  /* pfSlots: 포트폴리오 사례별 결과물 링크·스크린샷 미리보기. 이 브라우저에만 남고 서버로 보내지 않는다 */
+  pfSlots: {},
   /* 서버 부르는 중 */
   busy: null, long: false, started: 0, err: null,
   /* 맨 위 알림. { kind: 'restored' | 'expired', screen } */
@@ -36,10 +38,22 @@ export const canKeep = !!box;
 const MINE = ['agree', 'visa', 'topik', 'kiip', 'nationality', 'degree', 'major', 'school', 'cert', 'years', 'langs', 'jobs', 'draft', 'qa', 'facts', 'text', 'name', 'phone', 'email'];
 const EMPTY = fresh();
 export const hasWork = s => MINE.some(k => JSON.stringify(s[k]) !== JSON.stringify(EMPTY[k]));
+/* 결과물 자리: http(s) 링크와 data: 이미지만 살린다. blob: 미리보기는 새로고침하면 사라지는 이 탭 전용 주소다 */
+function cleanSlots(v) {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return {};
+  const out = {};
+  for (const [k, x] of Object.entries(v)) {
+    if (!x || typeof x !== 'object') continue;
+    const url = typeof x.url === 'string' && /^https?:\/\//i.test(x.url) ? x.url : '';
+    const img = typeof x.img === 'string' && /^data:image\//i.test(x.img) ? x.img : '';
+    if (url || img) out[k] = { url, img, name: typeof x.name === 'string' ? x.name : '' };
+  }
+  return out;
+}
 function load() {
   try {
     const { at, state } = JSON.parse(box.getItem(KEY));
-    const s = { ...fresh(state.ui), ...state };
+    const s = { ...fresh(state.ui), ...state, pfSlots: cleanSlots(state.pfSlots) };
     if (!hasWork(s)) return s;
     if (Date.now() - at < IDLE) return { ...s, note: { kind: 'restored', screen: s.screen } };
     box.removeItem(KEY);
