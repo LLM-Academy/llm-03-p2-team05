@@ -64,9 +64,37 @@ test('자기소개서 지시: 번역 투를 막고, "~하고 싶습니다"는 �
   for (const w of [
     '글 전체에서 한 번까지만', '"~가 되기를 바라며"', '"~을 직업으로 하고 싶어"', '번역 투나 어색한 표현은 쓰지 않는다',
     '한 문장에 몰아넣지 말고 각각 따로 쓴다', '45자를 넘으면 나눈다', '한 문장 안에서 같은 낱말이나 같은 말을 되풀이하지 않는다',
-    '첫 문장은 "~하는 일에 힘을 보태고 싶어 지원합니다"처럼 지원하는 목적을 바로 밝힌다', '"~를 좋아합니다"로 시작해 다음 문장을 "그래서"로 잇는 틀을 쓰지 않는다',
-    '"입사 후 할 일"의 문장은 "~하겠습니다", "~에 기여하겠습니다"로 끝내고 "~하고 싶습니다"를 쓰지 않는다'
+    '첫 문장은 "베트남에 화장품을 알리는 일을 해 보고 싶어 지원합니다"처럼 지원하는 목적을 바로 밝힌다', '"~를 좋아합니다"로 시작해 다음 문장을 "그래서"로 잇는 틀을 쓰지 않는다',
+    '"입사 후 할 일"도 "~해 보겠습니다", "~해 보려고 합니다"처럼 말하듯 끝내고 "~하고 싶습니다"를 쓰지 않는다',
+    '"~에 기여하겠습니다", "~하겠습니다" 같은 딱딱한 끝은 쓰지 않는다'
   ]) assert.ok(sys.includes(w), w);
+});
+
+test('2026-12-30 내 말투·면접 호흡 지시: AI 상투어를 막고, 학생이 쓴 낱말을 살리고, 30~45자·쉽표 하나로 끊는다', async () => {
+  const { calls, ai } = record();
+  await makeAgent(ai).write({ type: 'letter', student, facts, posting, main: ['F1'] });
+  const sys = calls.find(c => c.task === 'letter').system;
+  for (const w of [
+    'AI 상투어는 하나도 쓰지 않는다', '"~하고자 합니다"', '"역량을 발휘"', '"기여하겠습니다"', '"시너지"', '"열정을 바탕으로"',
+    '"성장하는 인재"', '"다양한 경험을 통해"', '"원활한 소통 능력"', '"소중한 경험"',
+    '학생이 답변에 쓴 쉬운 낱말과 느낌은 그대로 살린다', '"뿌듯했다"', '"하나하나 설명해 줬다"', '맞춤법·조사·어미만 고친다',
+    '면접에서 바로 소리 내어 읽어도 어색하지 않은', '한 문장은 30~45자 안팎', '쉼표는 한 문장에 하나까지만 둔다', '주어와 서술어가 분명해야 한다'
+  ]) assert.ok(sys.includes(w), w);
+});
+
+test('2026-12-30 말투 지시는 다른 서류에도 붙는다: 포트폴리오 3줄 흐름, 이력서 명사형 항목, 경험 정리의 학생 말 보존', async () => {
+  const { calls, ai } = record();
+  await makeAgent(ai).write({ type: 'portfolio', student, facts, posting, main: ['F1'] });
+  const pf = calls.find(c => c.task === 'portfolio').system;
+  for (const w of ['면접에서 3줄로 말하듯 담백하게 쓴다', '상황(문제나 장면) → 내가 직접 한 일 → 결과', '30자 안팎 1문장', '"한 일"은 내가 직접 한 행동만 1~2문장', 'AI 상투어는 하나도 쓰지 않는다']) assert.ok(pf.includes(w), w);
+  calls.length = 0;
+  await makeAgent(ai).write({ type: 'resume', student, facts, posting, main: ['F1'] });
+  const rv = calls.find(c => c.task === 'resume').system;
+  for (const w of ['"~정리", "~제작", "~응대", "~안내", "~설명"처럼 짧고 사실적인 명사형으로 끝낸다', '"~했습니다"나 "~하였습니다"로 끝내지 않는다', 'AI 상투어("~하고자 합니다"']) assert.ok(rv.includes(w), w);
+  calls.length = 0;
+  await makeAgent(ai).organize({ student, qa: [{ kind: 'basic', question: 'q', answer: '손님이 메뉴 물어보면 베트남어로 하나하나 설명해 줘서 뿌듯했다.' }] });
+  const factsSys = calls.find(c => c.task === 'facts').system;
+  for (const w of ['학생이 쓴 쉬운 낱말과 느낌', '그대로 살린다', '맞춤법·조사·어미만 고친다', 'AI 상투어(']) assert.ok(factsSys.includes(w), w);
 });
 
 test('이력서 지시: 중심 경험의 가장 가까운 사실을 첫 항목에 쓰고, "담당"·"습득" 대신 한 행동을 쓰며, 같은 일을 두 줄로 쓰지 않는다', async () => {
