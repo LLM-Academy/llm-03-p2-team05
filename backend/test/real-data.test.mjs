@@ -1,0 +1,151 @@
+/* 실제 공고 조사본(backend/data/real-busan-jobs-2026-12-30.csv)이 그대로 들어와도 읽히는지 확인한다.
+   실제 공고는 칸마다 표기가 자유롭다("영업 (일반영업)", "학력무관 (졸업 예정자 지원 가능)", "2027-01-14 (인크루트 공고 기준...)" 등).
+   줄이 빠지거나 undefined가 생기지 않고, 팀 표의 값과 화면의 '헷갈리는 표현 풀어 보기'까지 이어지는지 본다. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { loadJobs, parseCSV, parseKorean, match, recommend, COLUMNS } from '../src/jobs.js';
+import { CATEGORIES, JOB_DEGREES, CAREERS } from '../src/options.js';
+import { explainTerms, termsFields, TERM_GROUPS } from '../../frontend/src/jobTerms.js';
+import { students } from './helper.js';
+
+const realCsv = fs.readFileSync(new URL('../data/real-busan-jobs-2026-12-30.csv', import.meta.url), 'utf8');
+const { jobs, problems, warnings } = loadJobs(realCsv);
+const byId = id => jobs.find(j => j.id === id);
+const DAY = '2026-12-30';
+const REAL_IDS = Array.from({ length: 15 }, (_, i) => 'real' + String(i + 1).padStart(2, '0'));
+
+test('실제 공고 15건이 문제 없이 모두 읽히고, 필수 칸과 상세 칸이 정의된 값으로 들어 있다', () => {
+  assert.deepEqual(problems, []);
+  assert.equal(jobs.length, 15);
+  assert.deepEqual(jobs.map(j => j.id), REAL_IDS);
+  const keys = ['id', 'company', 'title', 'category', 'duties', 'area', 'employment', 'degree', 'career', 'korean', 'salary', 'deadline', 'url', 'checkedOn',
+    'documents', 'visas', 'moreVisas', 'requiredLanguages', 'preferredLanguages', 'benefits', 'process', 'workDays', 'workType', 'requirements', 'preferences'];
+  for (const j of jobs) {
+    for (const k of keys) {
+      assert.ok(k in j, `${j.id}: ${k} 칸이 없습니다`);
+      assert.notEqual(j[k], undefined, `${j.id}: ${k}가 undefined입니다`);
+    }
+    for (const k of ['id', 'company', 'title', 'category', 'duties', 'salary', 'employment', 'url', 'checkedOn']) assert.ok(typeof j[k] === 'string' && j[k].length > 0, `${j.id}: ${k}`);
+    for (const k of ['area', 'degree', 'career', 'korean', 'deadline', 'documents', 'benefits', 'process', 'workDays', 'workType', 'requirements', 'preferences']) assert.ok(j[k] === null || typeof j[k] === 'string', `${j.id}: ${k}`);
+    assert.ok(CATEGORIES.includes(j.category), `${j.id}: 직무 분야 ${j.category}`);
+    assert.ok(j.degree === null || JOB_DEGREES.includes(j.degree), `${j.id}: 학력 ${j.degree}`);
+    assert.ok(j.career === null || CAREERS.includes(j.career), `${j.id}: 경력 ${j.career}`);
+    assert.ok(j.deadline === null || j.deadline === '상시' || /^\d{4}-\d{2}-\d{2}$/.test(j.deadline), `${j.id}: 마감일 ${j.deadline}`);
+    for (const k of ['requiredLanguages', 'preferredLanguages', 'visas']) assert.ok(Array.isArray(j[k]), `${j.id}: ${k}`);
+    assert.ok(typeof j.moreVisas === 'boolean', `${j.id}: moreVisas`);
+  }
+});
+
+test('실제 공고의 자유로운 표기를 팀 표의 값으로 옮긴다', () => {
+  const a = byId('real01');
+  assert.equal(a.category, '사무·인사', '"사무·총무, 마케팅·광고" → 앞에 적힌 갈래');
+  assert.equal(a.degree, '고졸', '4년제·2/3년제·고등학교 모두 되면 가장 낮은 학력');
+  assert.equal(a.benefits, '4대보험, 식사·식대 제공');
+  assert.equal(a.workDays, '월~금 09:00~17:00');
+  assert.equal(a.process, null, '빈 칸은 null');
+  assert.equal(a.deadline, '2027-02-09');
+  assert.deepEqual(a.requiredLanguages, ['베트남어'], '"한국어, 베트남어"에서 한국어는 한국어 칸에서 따로 본다');
+  assert.match(a.employment, /인턴직/);
+  assert.match(a.salary, /최저시급/);
+
+  const b = byId('real02');
+  assert.equal(b.category, '통역');
+  assert.equal(b.degree, '무관');
+  assert.equal(b.career, '무관');
+  assert.equal(b.deadline, '2027-01-14', '뒤에 붙은 설명은 떼고 날짜만 읽는다');
+  assert.match(b.employment, /정규직 전환/);
+
+  assert.equal(byId('real03').category, '판매·상담', '"영업 (일반영업)"');
+  assert.match(byId('real03').process, /전화 안내/);
+  assert.equal(byId('real04').category, '마케팅', '"마케팅·광고 (시장조사)"');
+  assert.equal(byId('real04').degree, '무관', '학력무관이 섞여 있으면 무관');
+  assert.equal(byId('real05').category, '사무·인사', '괄호 안 쉼표는 자르지 않는다');
+  assert.equal(byId('real07').category, '생산');
+  assert.equal(byId('real07').career, '신입');
+  assert.equal(byId('real08').category, '교육');
+  assert.deepEqual(byId('real08').requiredLanguages, ['영어'], '"영어 (Fluent)" → 영어');
+  assert.equal(byId('real08').moreVisas, true, '"비자 상관없음"은 읽지 못했지만 다른 비자도 있는 것으로 본다');
+  assert.match(byId('real08').documents, /얼굴 사진/);
+  assert.equal(byId('real09').deadline, '2026-12-31');
+  assert.equal(byId('real10').category, '생산', '"생산·기술 (자동제어)"');
+  assert.equal(byId('real10').career, '경력', '"경력 3년 이상"');
+  assert.equal(byId('real11').category, '사무·인사', '"사무직(...) / 기술직(...)" → 사무직');
+  assert.equal(byId('real11').deadline, '2026-05-10');
+  assert.equal(byId('real12').category, '판매·상담', '"호텔·관광·MICE"');
+  assert.equal(byId('real13').workDays, null);
+  assert.equal(byId('real14').benefits, null);
+  assert.equal(byId('real15').category, 'IT');
+  assert.equal(byId('real15').deadline, '2026-12-08', '"조기 마감"이면 앞에 적힌 날짜가 실제 마감일');
+  assert.deepEqual(byId('real04').visas, ['D-10', 'E-7', 'F-2', 'F-4', 'F-5', 'F-6'], '괄호 설명을 떼고 E-7-1·F-2-R도 큰 갈래로 읽는다');
+  assert.ok(warnings.some(w => w.includes('옮겼습니다')), '옮긴 값은 참고로 알려 준다');
+});
+
+test('한국어 칸: 빈 값, 자유로운 서술, "TOPIK 4급 이상" 모두 파싱과 추천을 깨지 않는다', () => {
+  assert.equal(byId('real04').korean, null);
+  assert.equal(parseKorean(byId('real04').korean), null);
+  assert.equal(parseKorean('TOPIK 4급 이상').topik, 4);
+  assert.deepEqual([parseKorean('TOPIK 4급 이상').kiip, parseKorean('TOPIK 4급 이상').guessed], [null, false]);
+  const both = parseKorean('TOPIK 4급 이상 또는 KIIP 4단계 이상(사전평가 81점 이상)');
+  assert.deepEqual([both.topik, both.kiip], [4, 4]);
+  assert.equal(parseKorean('TOPIK 4급 이상 또는 KIIP 4급 이상 (또는 이에 준하는 한국어 능력)').kiip, 4, 'KIIP 4급도 4단계로 읽는다');
+  const guess = parseKorean(byId('real01').korean);
+  assert.equal(guess.level, '비즈니스');
+  assert.equal(guess.guessed, true);
+  const topikJobs = jobs.filter(j => j.korean && parseKorean(j.korean).topik);
+  assert.ok(topikJobs.length >= 4, 'TOPIK 급수가 적힌 공고를 읽는다');
+
+  const s = { ...students[0].student, visa: 'D-10', topik: 4, languages: ['베트남어'], wantedJobs: ['마케팅', '사무·인사', '판매·상담', '통역'] };
+  for (const j of jobs) assert.doesNotThrow(() => match(j, s, DAY), j.id);
+  const r = recommend(jobs, s, DAY);
+  assert.equal(r.total, 15);
+  assert.ok(r.top.length > 0 && r.top.length <= 3);
+  assert.ok(r.top.every(m => !m.blocked.length));
+});
+
+test('칸 순서가 바뀌거나 모르는 칸이 더 붙거나 BOM이 있어도 실제 공고를 같은 값으로 읽는다', () => {
+  const [head, ...body] = parseCSV(realCsv);
+  const order = head.map((_, i) => i).reverse();
+  const q = v => '"' + String(v || '').replace(/"/g, '""') + '"';
+  const text = '\uFEFF' + [...order.map(i => q(head[i])), q('비고')].join(',') + '\n'
+    + body.map(r => [...order.map(i => q(r[i])), q('참고')].join(',')).join('\n');
+  const r = loadJobs(text);
+  assert.deepEqual(r.problems, []);
+  assert.equal(r.jobs.length, 15);
+  assert.deepEqual(r.jobs, jobs);
+});
+
+test('상세 칸이 없는 예시 표에서는 benefits·process·workDays가 undefined가 아니라 null이다', () => {
+  const csv = COLUMNS.join(',') + '\n' + COLUMNS.map(c => `"${{ 번호: 'x1', 회사: '가상', 직무: '사무', '직무 분야': '사무·인사', '원문 링크': 'https://example.com/x1', '확인 날짜': DAY }[c] || ''}"`).join(',');
+  const r = loadJobs(csv);
+  assert.deepEqual(r.problems, []);
+  const j = r.jobs[0];
+  for (const k of ['benefits', 'process', 'workDays', 'workType', 'requirements', 'preferences']) {
+    assert.ok(k in j, k); assert.equal(j[k], null, k);
+  }
+});
+
+test('화면의 헷갈리는 표현 풀어 보기가 실제 공고 문구를 집어낸다', () => {
+  const shown = (id, group) => (explainTerms(byId(id)).find(g => g.id === group)?.items || []).map(i => i.id);
+  assert.ok(shown('real01', 'contract').includes('probation'), '3개월 수습');
+  assert.ok(shown('real01', 'insurance').includes('insurance4'), '4대보험');
+  assert.ok(shown('real02', 'contract').includes('convert'), '정규직 전환');
+  assert.ok(shown('real02', 'insurance').includes('insurance4'), '4대보험');
+  assert.ok(shown('real11', 'contract').includes('pay_hourly'), '최저시급 기준 급여');
+  assert.ok(shown('real03', 'apply').includes('phone_contact'), '전화 안내');
+  assert.ok(shown('real07', 'apply').includes('shift'), '교대');
+  assert.ok(shown('real08', 'apply').includes('photo'), '얼굴 사진');
+
+  /* 한 묶음 3개 상한에 밀려 화면에 안 보여도 규칙 자체는 최저시급·면접 후 결정에 맞는다 */
+  const rule = (group, id) => TERM_GROUPS.find(g => g.id === group).items.find(i => i.id === id);
+  assert.equal(rule('contract', 'pay_rule').test(termsFields(byId('real01'))), true, '최저시급·면접 후 결정');
+
+  for (const j of jobs) {
+    const groups = explainTerms(j);
+    assert.ok(groups.length <= 3, j.id);
+    for (const g of groups) {
+      assert.ok(g.items.length <= 3, `${j.id} ${g.id}`);
+      for (const it of g.items) for (const l of ['ko', 'vi', 'zh', 'en']) assert.ok(typeof it[l] === 'string' && it[l].trim(), `${j.id} ${it.id} ${l}`);
+    }
+  }
+});

@@ -12,7 +12,8 @@ const csv = row => COLUMNS.join(',') + '\n' + COLUMNS.map(c => `"${{ 번호: 'a1
 test('예시 공고 표에 잘못된 줄이 없다', () => { assert.deepEqual(problems, []); assert.equal(jobs.length, 11); });
 test('CSV: 따옴표, 칸 안의 쉼표와 줄바꿈, 엑셀 BOM을 읽는다', () => assert.deepEqual(parseCSV('\uFEFFa,"b,""c""\nd"\r\n1,2\r\n\r\n'), [['a', 'b,"c"\nd'], ['1', '2']]));
 test('잘못 적힌 줄은 빼고 무엇이 틀렸는지 알려 준다', () => {
-  for (const [row, word] of [[{ 마감일: '1월 5일' }, '마감일'], [{ 마감일: '2027-02-30' }, '마감일'], [{ 비자: 'D-10, 국적 제한' }, '비자'], [{ '직무 분야': '영업' }, '직무 분야'], [{ 회사: ' ' }, '회사'], [{ '원문 링크': 'www.a.com' }, '원문 링크']]) {
+  /* 직무 분야는 8개 갈래로 옮길 수 있는 실제 표기("영업 (일반영업)" 등)만 읽고, 어느 갈래에도 맞지 않는 값은 줄을 뺀다 */
+  for (const [row, word] of [[{ 마감일: '1월 5일' }, '마감일'], [{ 마감일: '2027-02-30' }, '마감일'], [{ 비자: 'D-10, 국적 제한' }, '비자'], [{ '직무 분야': '농업' }, '직무 분야'], [{ 회사: ' ' }, '회사'], [{ '원문 링크': 'www.a.com' }, '원문 링크']]) {
     const r = loadJobs(csv(row)); assert.equal(r.jobs.length, 0, word); assert.match(r.problems[0], new RegExp(word));
   }
   assert.match(loadJobs('번호,회사\n1,a').problems[0], /첫 줄에 없는 항목/);

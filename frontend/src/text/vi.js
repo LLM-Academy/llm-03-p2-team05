@@ -598,4 +598,7 @@ export default {
   '원어민': 'Bản ngữ',
   'TOPIK 4급': 'TOPIK 4',
   'TOPIK 5급': 'TOPIK 5',
+  '단어·짧은 확인': 'Từ vựng · xác nhận ngắn',
+  '정해진 업무 설명·이메일': 'Mô tả công việc định sẵn · email',
+  '돌발 대응·서류 작성': 'Xử lý tình huống bất ngờ · viết giấy tờ',
 };

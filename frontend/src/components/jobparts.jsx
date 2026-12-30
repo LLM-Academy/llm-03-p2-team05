@@ -36,6 +36,12 @@ export function KoreanBox({ job }) {
   return <section className="kb-box" aria-label={t('이 공고의 실제 한국어 수준')}>
     <div className="kb-head"><h4>{t('이 공고의 실제 한국어 수준')}</h4><span className="kb-tag">{t('업무 내용 기준 추정')}</span></div>
     <p className="kb-note">{t('공식 TOPIK 등급이 아니라, 공고에 적힌 일을 기준으로 추정했어요.')}</p>
+    {/* 점 3개 범례: ●○○ 단어·짧은 확인 · ●●○ 정해진 업무 설명·이메일 · ●●● 돌발 대응·서류 작성 */}
+    <p className="kb-legend">
+      <span><Dots n={1} />{t('단어·짧은 확인')}</span>
+      <span><i className="kb-legend-sep" aria-hidden="true">·</i><Dots n={2} />{t('정해진 업무 설명·이메일')}</span>
+      <span><i className="kb-legend-sep" aria-hidden="true">·</i><Dots n={3} />{t('돌발 대응·서류 작성')}</span>
+    </p>
     <ul className="kb-list">{SKILLS.map(([k, label]) => {
       const it = b[k];
       return <li key={k}>
