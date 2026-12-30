@@ -10,9 +10,11 @@ export function quantities(s) {
     return { n: m[1].replace(/,/g, '') + big, unit: SAME[unit] || unit, text: m[1] + big + unit };
   });
 }
-/* 근거에 없으면 바로 지어낸 것으로 보는 직함과 역할 */
-const TITLES = /팀장|부장|과장|차장|실장|사장|점장|회장|대표(?!적)|총괄|리더(?!십)|매니저|책임자|관리자|주임|대리/g;
-export const titles = s => [...new Set(String(s).replace(/\s/g, '').match(TITLES) || [])];
+/* 근거에 없으면 바로 지어낸 것으로 보는 직함과 역할.
+   직함은 낱말(띄어쓰기로 나뉜 토막) 안에서만 찾는다. 띄어쓰기를 지우고 찾으면 "시간과 장소"가 "시간과장소"가 되어 '과장'으로 잘못 걸린다.
+   "주차장"(차장), "대리석"(대리)처럼 직함 글자가 들어 있을 뿐인 낱말도 뺀다 */
+const TITLES = /팀장|부장|과장|(?<!주)차장|실장|사장|점장|회장|대표(?!적)|총괄|리더(?!십)|매니저|책임자|관리자|주임|대리(?!석)/g;
+export const titles = s => [...new Set(String(s).split(/\s+/).flatMap(w => w.match(TITLES) || []))];
 export const quoteFound = (quote, answer) => { const q = norm(quote); return q.length > 1 && norm(answer).includes(q); };
 
 export function privateInfo(s) {
@@ -47,7 +49,7 @@ export function checkSentence(s, src) {
   const missing = quantities(s.ko).filter(q => !have.some(h => h.n === q.n && (!q.unit || h.unit === q.unit))).map(q => q.text);
   if (missing.length) return { status: 'bad', reason: '근거에 없는 숫자가 있습니다: ' + [...new Set(missing)].join(', ') };
   if (s.kind !== 'wish') {
-    const said = refs.filter(r => r[0] !== 'P').map(evidence).join(' ').replace(/\s/g, ''), made = titles(s.ko).filter(t => !said.includes(t));
+    const said = new Set(titles(refs.filter(r => r[0] !== 'P').map(evidence).join(' '))), made = titles(s.ko).filter(t => !said.has(t));
     if (made.length) return { status: 'bad', reason: '근거에 없는 직함이나 역할이 있습니다: ' + made.join(', ') };
   }
   if (!mine && s.kind !== 'wish') return { status: 'bad', reason: '내 경험이라고 썼지만 공고만 근거로 댔습니다.' };
