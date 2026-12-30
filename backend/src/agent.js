@@ -1,5 +1,5 @@
 import { guessLang, langName, validLang } from './lang.js';
-import { quoteFound, buildSources, publicSources, checkSentence, refsForClaim, skillsLabel } from './evidence.js';
+import { quoteFound, buildSources, publicSources, checkSentence, refsForClaim, skillsLabel, ungrounded } from './evidence.js';
 import { recommend, jobText, today } from './jobs.js';
 import { HUMAN_VOICE, RESUME_VOICE, KEEP_WORDS } from './prompts.js';
 
@@ -19,8 +19,49 @@ const SCHEMA = {
   resume: obj({ groups: arr({ title: str, period: str, refs, items: arr({ ko: str, native: str, refs }) }) }),
   repair: obj({ results: arr({ i: { type: 'integer' }, drop: bool, ko: str, native: str, refs }) }),
   portfolio: obj({ cases: arr({ title: str, sentences: arr({ part: { type: 'string', enum: ['상황', '한 일', '결과', '이어지는 점'] }, ko: str, native: str, kind: { type: 'string', enum: ['fact', 'wish'] }, refs }) }) }),
-  verify: obj({ results: arr({ i: { type: 'integer' }, ok: bool, opinion: bool, problem: str }) })
+  verify: obj({ results: arr({ i: { type: 'integer' }, ok: bool, opinion: bool, problem: str }) }),
+  onepager: obj({ title: str, whyMe: arr({ ko: str, refs }), ideas: arr({ title: str, what: str, output: str }), bilingualSample: obj({ ko: str, native: str }) })
 };
+
+/* ---------- 회사별 한 장 작업물: 입사 전 제안 · 아이디어 1장 ---------- */
+export const ONE_PAGER_BADGE = '입사 전 제안 · 아이디어 1장';
+export const ONE_PAGER_DISCLAIMER = '실제 경력이 아니라 지원 회사를 위해 미리 구상해 본 입사 전 아이디어입니다.';
+export const ONE_PAGER_STEPS = ['1주차', '2주차', '3~4주차'];
+/* 지원 회사를 위해 미리 구상해 보는 제안이다. 학생이 이미 한 경력·성과로 읽히지 않게 하고, 지어낸 숫자와 직함을 막는다 */
+const ONE_PAGER = '\n너는 한국 취업을 준비하는 유학생이 지원 회사에 미리 건네는 "입사 전 제안 · 아이디어 1장"을 쓴다.\n' +
+  '- 이것은 학생이 이미 한 일(경력·성과)이 아니라, 지원 회사를 위해 입사 전에 미리 구상해 본 아이디어 제안이다. 과거 경력이나 성과를 지어낸 것처럼 쓰지 않는다.\n' +
+  '- 자료에서 F는 학생이 확인한 경험, S는 학생의 조건, P는 지원 공고다. whyMe의 모든 문장은 학생이 실제로 한 경험(F)만 근거로 삼고, 문장마다 근거 번호 refs를 단다(F를 하나 이상). 근거에 없는 경력·숫자·역할·성과를 만들지 않는다.\n' +
+  '- title: 회사와 공고 직무가 드러나는 한 줄 제안 제목. 공고에 없는 숫자·성과·직함·거래처 이름을 넣지 않는다.\n' +
+  '- whyMe: 2~3문장. 학생의 경험(F)이 이 회사 공고(P)의 업무와 어떻게 이어지는지 담백하게 쓴다. 합격 여부나 가능성은 말하지 않는다.\n' +
+  '- ideas: 정확히 3개. 차례대로 1주차, 2주차, 3~4주차에 신입·인턴이 실제로 해 볼 수 있는 작은 일을 쓴다. 공고(P)의 업무와 회사의 목표에 맞춘다. 예: 해외 바이어에게 제품을 소개하는 소개 카드 초안, 한국어·외국어 자주 묻는 질문 정리, 짧은 제품 소개 영상 대본 초안.\n' +
+  '- ideas의 title(짧은 제목), what(무엇을 해 볼지 1~2문장), output(결과물 한 줄)에는 숫자·비율·금액·성과 수치를 쓰지 않는다. "매출 20% 상승", "CTR 5%", "팔로워 1만" 같은 지어낸 숫자를 절대 만들지 않는다.\n' +
+  '- 공고에 없는 회사·브랜드·거래처·사람 이름을 만들지 않는다. 만나 본 적 없는 고객 이름을 쓰지 않는다.\n' +
+  '- bilingualSample: 공고나 학생의 언어가 베트남어처럼 한국어가 아닌 언어와 이어지면, 지원 회사 제품·서비스를 그 언어 고객에게 소개하는 짧은 예시 초안을 ko(한국어)와 native(그 언어)로 1~2문장씩 쓴다. 예시 초안임을 분명히 하고, 공고에 없는 가격·숫자·성과는 넣지 않는다. 관련이 없으면 ko와 native를 빈 글로 둔다.\n';
+/* 상대 언어 코드: 국적·언어 이름을 ISO 639-1 코드로 바꾼다 */
+const CODE_BY_PLACE = { 우즈베키스탄: 'uz', 키르기스스탄: 'ky', 카자흐스탄: 'kk', 인도네시아: 'id', 방글라데시: 'bn', 스리랑카: 'si', 캄보디아: 'km', 필리핀: 'tl', 베트남: 'vi', 미얀마: 'my', 네팔: 'ne', 태국: 'th', 라오스: 'lo', 몽골: 'mn', 인도: 'hi', 파키스탄: 'ur', 중국: 'zh', 일본: 'ja', 러시아: 'ru', 미국: 'en' };
+const CODE_BY_LANGUAGE = { 베트남어: 'vi', 중국어: 'zh', 일본어: 'ja', 태국어: 'th', 몽골어: 'mn', 우즈베크어: 'uz', 네팔어: 'ne', 인도네시아어: 'id', 필리핀어: 'tl', 미얀마어: 'my', 캄보디아어: 'km', 벵골어: 'bn', 라오어: 'lo', 카자흐어: 'kk', 키르기스어: 'ky', 힌디어: 'hi', 우르두어: 'ur', 러시아어: 'ru', 말레이어: 'ms', 영어: 'en', 한국어: 'ko' };
+/* 요청 lang → 프로필 언어·국적 → 공고에 적힌 언어·나라 순서로 찾는다. 한국어(ko)는 상대 언어가 아니다 */
+export function onePagerTargetLang(lang, profile = {}, job = {}) {
+  const mine = [lang, profile.language, CODE_BY_PLACE[profile.nationality], ...(profile.languages || []).map(x => CODE_BY_LANGUAGE[x])];
+  const t = job.text || '';
+  const fromJob = [...Object.entries(CODE_BY_LANGUAGE), ...Object.entries(CODE_BY_PLACE)].map(([name, code]) => (t.includes(name) ? code : '')).find(Boolean);
+  return [...mine, fromJob].find(x => x && x !== 'ko') || '';
+}
+export function onePagerFallbackTitle(job = {}) {
+  const line = [job.company, job.title].filter(Boolean).join(' ');
+  return (line ? line + ' ' : '') + '입사 전 아이디어 한 장';
+}
+export function onePagerFallbackIdeas(job = {}) {
+  const company = job.company || '지원 회사', role = job.title || '공고 업무';
+  const duty = String(job.duties || '').replace(/\s+/g, ' ').trim();
+  const short = (duty.split(/(?<=[.!?])\s/)[0] || duty).slice(0, 80);
+  const [a, b, c] = ONE_PAGER_STEPS;
+  return [
+    { step: a, title: '회사와 공고 업무 정리', what: company + '의 ' + role + ' 공고에 적힌 일' + (short ? '("' + short + '")' : '') + '을 하나씩 풀어 보고, 고객이 자주 묻는 질문을 뽑아 봅니다.', output: '업무 정리 노트 한 장' },
+    { step: b, title: '고객에게 보여 줄 예시 초안 만들기', what: '공고의 업무에 맞춰 고객에게 제품이나 서비스를 소개하는 짧은 예시 초안을 만들어 봅니다.', output: '소개 예시 초안 한 장' },
+    { step: c, title: '피드백 반영해 다시 다듬기', what: '만든 초안을 주변 사람이나 현직자에게 보여 주고, 고칠 점을 반영해 다시 정리합니다.', output: '고친 초안과 짧은 회고' }
+  ];
+}
 
 /* ---------- 정해진 질문 ---------- */
 const FIRST = { en: 'Tell us about an experience you remember most from school, a part-time job or a club. What did you do? You can answer in any language.', vi: 'Hãy kể về một trải nghiệm bạn nhớ nhất ở trường, khi làm thêm hoặc trong câu lạc bộ. Lúc đó bạn đã làm gì?', ko: '학교, 아르바이트, 동아리에서 가장 기억에 남는 경험을 말해 주세요. 그때 무엇을 했나요? 어떤 언어로 답해도 됩니다.' };
@@ -276,5 +317,41 @@ export function makeAgent(ai) {
     return { sentences: await verify(sentences.map(s => ({ ...s, refs: s.refs.length ? s.refs : refsForClaim(withPeriod(s), src) })), src, signal), sources: publicSources(src) };
   }
 
-  return { nextQuestion, organize, recommendJobs, fit, write, verifySentences };
+  /* 회사별 한 장 작업물: 학생이 이미 한 일이 아니라, 지원 회사를 위해 입사 전에 미리 구상해 본 아이디어 제안이다.
+     숫자·직함이 근거에 없으면 그 자리를 지어내지 않고 기본 문구로 바꿔 끼운다 */
+  async function onePager({ profile, job, facts: all, lang }, signal) {
+    const picked = all.filter(f => !f.posting || !job.id || f.posting === job.id), facts = picked.length ? picked : all;
+    const student = { major: profile.major, degree: '', topik: 0, kiip: 0, workYears: 0, skills: profile.skills, languages: profile.languages, language: profile.language, nationality: profile.nationality };
+    const src = buildSources(student, facts, job.text), targetLang = onePagerTargetLang(lang, profile, job);
+    const L = targetLang ? langName(targetLang) + '(' + targetLang + ')' : '학생의 언어';
+    const r = await ai('onepager', {
+      system: RULE + ONE_PAGER + '\n- bilingualSample의 native는 ' + L + '로 쓰고, 한국어가 아닌 언어가 공고·학생과 이어지지 않으면 ko와 native를 빈 글로 둔다.\n- 모든 문장은 면접에서 바로 소리 내어 읽어도 자연스러운 쉬운 존댓말로 쓴다.' + HUMAN_VOICE,
+      user: data(listOf(src)), schema: SCHEMA.onepager, input: { profile, job, facts, lang, targetLang, src }
+    }, signal);
+    const objOf = x => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
+    const oneLine = (x, max) => text(x).replace(/\s+/g, ' ').trim().slice(0, max);
+    const rawTitle = oneLine(r.title, 120);
+    const title = rawTitle && !ungrounded(rawTitle, src) ? rawTitle : onePagerFallbackTitle(job);
+    const whyMe = arrayOf(r.whyMe).slice(0, 4).map(x => ({ ko: oneLine(x?.ko, 200), refs: [...new Set(arrayOf(x?.refs).map(String))] }))
+      .filter(x => x.ko && x.refs.some(k => k[0] === 'F') && checkSentence({ ko: x.ko, kind: 'fact', refs: x.refs }, src).status === 'ok').slice(0, 3);
+    for (const f of facts) { if (whyMe.length >= 2) break; if (!whyMe.some(x => x.ko === f.ko)) whyMe.push({ ko: f.ko, refs: [f.id] }); }
+    if (whyMe.length < 2) {
+      const f = facts[0], pKey = Object.keys(src).find(k => k[0] === 'P');
+      whyMe.push({ ko: '이 경험을 ' + (job.title ? job.title + ' ' : '공고 ') + '업무에 이어서 해 보고 싶습니다.', refs: [f.id, ...(pKey ? [pKey] : [])] });
+    }
+    const fb = onePagerFallbackIdeas(job), aiIdeas = arrayOf(r.ideas);
+    const ideas = ONE_PAGER_STEPS.map((step, i) => {
+      const x = objOf(aiIdeas[i]);
+      const item = { step, title: oneLine(x.title, 80), what: oneLine(x.what, 400), output: oneLine(x.output, 160) };
+      return item.title && item.what && item.output && !ungrounded(item.title + ' ' + item.what + ' ' + item.output, src) ? item : fb[i];
+    });
+    let bilingualSample = null;
+    if (targetLang) {
+      const s = objOf(r.bilingualSample), ko = oneLine(s.ko, 300), native = oneLine(s.native, 400);
+      if (ko && native && !ungrounded(ko + ' ' + native, src)) bilingualSample = { label: '예시 초안', language: targetLang, ko, native };
+    }
+    return { badge: ONE_PAGER_BADGE, title, whyMe: whyMe.slice(0, 3), ideas, bilingualSample, disclaimer: ONE_PAGER_DISCLAIMER, sources: publicSources(src) };
+  }
+
+  return { nextQuestion, organize, recommendJobs, fit, write, verifySentences, onePager };
 }
