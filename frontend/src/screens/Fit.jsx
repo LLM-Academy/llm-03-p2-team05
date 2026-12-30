@@ -1,5 +1,5 @@
 /* S5 맞춰 보기: 공고가 원하는 것과 내 경험(있음/비슷함/아직 없음), 중심 경험, 회사 문항 */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { set, useStore, useT } from '../store.js';
 import { LEVEL } from '../words.js';
 import { Bar, Btn, Status, Tag, TwoLang, Page } from '../components/ui.jsx';
@@ -45,6 +45,14 @@ export default function Fit() {
   const [tab, setTab] = useState(S.refit ? 'q' : 'need');
   const filled = S.questions.filter(q => q.text.trim()).length;
   const TABS = [['need', t('원하는 것'), needs.length], ['main', t('중심 경험'), S.main.length], ['q', t('회사 문항'), filled]];
+  const tabBtns = useRef([]);
+  /* 시작 화면 알약 탭과 같은 방식: 좌우 화살표·Home/End로 탭을 옮기고 포커스도 함께 옮긴다. 활성 탭만 Tab 순서에 든다 */
+  const tabKey = e => {
+    const i = TABS.findIndex(x => x[0] === tab), n = TABS.length;
+    const next = e.key === 'ArrowRight' ? (i + 1) % n : e.key === 'ArrowLeft' ? (i - 1 + n) % n : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : -1;
+    if (next < 0) return;
+    e.preventDefault(); setTab(TABS[next][0]); tabBtns.current[next]?.focus();
+  };
   const setQ = (i, k, v) => set(s => ({ questions: s.questions.map((q, j) => (j === i ? { ...q, [k]: v } : q)) }));
   return <Page title={t('공고가 원하는 것과 내 경험')} sub={<span lang="ko">{postName(S)}</span>}>
     {needs.length ? <>
@@ -56,12 +64,12 @@ export default function Fit() {
       {count('none') * 2 > needs.length && <p className="note">{t('이 공고가 원하는 것의 절반 이상과 이어지는 경험을 찾지 못했습니다. 비슷한 경험을 더 말하거나 다른 공고도 살펴보세요.')}</p>}
     </> : <p className="note">{t('공고에서 업무나 조건을 찾지 못했습니다. 공고 내용을 더 자세히 넣으면 맞춰 볼 수 있습니다.')}</p>}
 
-    <div className="tabs" role="tablist">{TABS.map(([k, l, c]) => <button key={k} type="button" role="tab" id={'tab-' + k} aria-selected={tab === k} aria-pressed={tab === k} onClick={() => setTab(k)}>{l}<span className="badge">{c}</span></button>)}</div>
-    {tab === 'need' && <div role="tabpanel" aria-labelledby="tab-need">
+    <div className="tabs" role="tablist" aria-label={t('공고가 원하는 것과 내 경험')} onKeyDown={tabKey}>{TABS.map(([k, l, c], i) => <button key={k} type="button" role="tab" id={'tab-' + k} aria-selected={tab === k} aria-controls={'panel-' + k} tabIndex={tab === k ? 0 : -1} ref={el => { tabBtns.current[i] = el; }} onClick={() => setTab(k)}>{l}<span className="badge">{c}</span></button>)}</div>
+    {tab === 'need' && <div role="tabpanel" id="panel-need" aria-labelledby="tab-need">
       {needs.length > 0 && <ul className="needs">{needs.map((n, i) => <NeedCard key={i} n={n} more />)}</ul>}
       <div className="row"><Btn small onClick={() => setTab('main')}>{t('다음: 중심 경험')}</Btn></div>
     </div>}
-    {tab === 'main' && <div role="tabpanel" aria-labelledby="tab-main">
+    {tab === 'main' && <div role="tabpanel" id="panel-main" aria-labelledby="tab-main">
     {facts.length > 0 ? <>
       <h3>{t('어떤 경험을 중심으로 쓸까요?')}</h3>
       <p className="mute">{t('이 공고와 가까운 경험을 먼저 골라 두었습니다. 최대 2개까지 바꿀 수 있습니다.')}</p>
@@ -71,7 +79,7 @@ export default function Fit() {
     </> : <p className="mute">{t('고를 경험이 없어요. 중심 없이 씁니다.')}</p>}
       <div className="row"><Btn small onClick={() => setTab('q')}>{t('다음: 회사 문항')}</Btn></div>
     </div>}
-    {tab === 'q' && <div role="tabpanel" aria-labelledby="tab-q">
+    {tab === 'q' && <div role="tabpanel" id="panel-q" aria-labelledby="tab-q">
 
     <h3>{t('회사가 정한 자기소개서 문항이 있나요?')}</h3>
     <p className="mute">{t('공고나 지원 화면의 문항을 그대로 넣으세요. 없으면 지원 동기, 관련 경험, 입사 후 할 일로 씁니다.')}</p>
