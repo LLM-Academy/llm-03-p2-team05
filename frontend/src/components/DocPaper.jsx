@@ -1,8 +1,8 @@
 /* 제출용 서류 3종 미리보기 양식. 안의 글은 한국 회사에 낼 한국어 문서라 늘 한국어로 그린다.
    보내기 전 확인용 화면 문구는 Documents.jsx에서 화면 언어로 따로 보여 준다 */
 import { useRef, useState } from 'react';
-import { ExternalLink, ImagePlus, Link2 } from 'lucide-react';
-import { buildBundle, jobInfo, presetOf, resumeRows } from '../docRender.js';
+import { BadgeCheck, ExternalLink, ImagePlus, Link2 } from 'lucide-react';
+import { buildBundle, jobInfo, onePagerLangName, presetOf, resumeRows } from '../docRender.js';
 import { set, useT } from '../store.js';
 
 const Chip = ({ k, v }) => <span className="doc-chip"><b>{k}</b> {v}</span>;
@@ -320,4 +320,51 @@ export function PortfolioPaper({ S, schema }) {
   if (pf.track === 'it') return <EngineeringPortfolio {...props} />;
   if (pf.track === 'marketing') return <EditorialPortfolio {...props} />;
   return <TimelinePortfolio {...props} />;
+}
+
+/* ---------- ④ 1장 제안: 회사별 '입사 전 제안 · 아이디어 1장' ----------
+   서버(POST /api/documents/one-pager)가 돌려준 data를 그대로 한 장 A4 종이로 그린다.
+   한국 회사에 건네는 제안서라 종이 안의 글은 늘 한국어다(화면 언어는 탭과 오른쪽 패널이 맡는다).
+   왜Me의 refs는 학생이 실제로 한 경험(F)이라 출처 이름을 작은 칩으로 곁들인다 */
+const OP_BADGE = '입사 전 제안 · 아이디어 1장';
+const OP_DISCLAIMER = '실제 경력이 아니라 지원 회사를 위해 미리 구상해 본 입사 전 아이디어입니다.';
+export function OnePagerPaper({ data, sources = {} }) {
+  if (!data) return null;
+  const whyMe = Array.isArray(data.whyMe) ? data.whyMe : [];
+  const ideas = Array.isArray(data.ideas) ? data.ideas : [];
+  const bs = data.bilingualSample;
+  const refName = r => (sources[r] && sources[r].label) || '';
+  return <article className="doc-paper doc-onepager" data-doc="onePager">
+    <span className="op-bar" aria-hidden="true" />
+    <div className="op-head">
+      <span className="op-badge"><BadgeCheck size={15} aria-hidden="true" />{data.badge || OP_BADGE}</span>
+      <h3 className="op-title">{data.title}</h3>
+    </div>
+    {whyMe.length > 0 && <section className="op-sec op-why" data-section="whyMe">
+      <h4 className="op-h">왜 제가 잘 맞나</h4>
+      <ul className="op-why-list">{whyMe.map((w, i) => <li key={i}>
+        <p>{w.ko}</p>
+        {Array.isArray(w.refs) && w.refs.length > 0 && <span className="op-refs">{w.refs.map(r => <span key={r} className="op-ref" title={(sources[r] && sources[r].text) || undefined}>{refName(r) ? <><b>{r}</b> {refName(r)}</> : r}</span>)}</span>}
+      </li>)}</ul>
+    </section>}
+    {ideas.length > 0 && <section className="op-sec op-ideas" data-section="ideas">
+      <h4 className="op-h">입사 후 첫 4주 아이디어</h4>
+      <ol className="op-steps">{ideas.map((x, i) => <li key={i} className="op-step">
+        <span className="op-dot" aria-hidden="true">{i + 1}</span>
+        <div className="op-card">
+          <div className="op-step-head"><span className="op-when">{x.step}</span><h5>{x.title}</h5></div>
+          <p className="op-what">{x.what}</p>
+          <p className="op-out"><b>결과물</b><span>{x.output}</span></p>
+        </div>
+      </li>)}</ol>
+    </section>}
+    {bs && <section className="op-sec op-bi" data-section="bilingual">
+      <h4 className="op-h">한국어 ↔ {onePagerLangName(bs.language)} 예시 초안 <span className="op-eg">{bs.label || '예시 초안'}</span></h4>
+      <div className="op-bi-grid">
+        <div className="op-bi-line"><span className="op-lang" lang="ko">한국어</span><p lang="ko">{bs.ko}</p></div>
+        <div className="op-bi-line"><span className="op-lang" lang={bs.language}>{onePagerLangName(bs.language)}</span><p lang={bs.language === 'zh' ? 'zh-CN' : bs.language}>{bs.native}</p></div>
+      </div>
+    </section>}
+    <p className="op-disc">{data.disclaimer || OP_DISCLAIMER}</p>
+  </article>;
 }

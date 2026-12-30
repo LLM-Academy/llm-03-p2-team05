@@ -27,12 +27,12 @@ export const confirmed = (S = get()) => S.facts.filter(f => f.on).map(({ id, nat
 /* pick: 고른 공고 번호. 'own'은 붙여 넣었지만 아직 확인하지 않은 상태. job: 우리 표의 공고 */
 export const chosen = (S = get()) => !!S.pick && S.pick !== 'own';
 export const posting = (S = get()) => (!chosen(S) ? undefined : S.job ? { id: S.pick } : { id: S.pick, text: S.text });
-const noDocs = { fit: null, main: [], refit: false, qs: null, sents: [], res: [], port: [], resumeProfile: null, made: {}, copied: '', filter: 'ask' };
+const noDocs = { fit: null, main: [], refit: false, qs: null, sents: [], res: [], port: [], resumeProfile: null, onePager: null, made: {}, copied: '', filter: 'ask' };
 
 /* ---------- 써 둔 서류 지키기 ---------- */
 /* 경험이나 공고를 바꾸면 맞춰 보기부터 다시 하지만, 써 둔 서류는 지우지 않고 doc에 치워 둔다. 공고까지 함께 두어야 그대로 되돌릴 수 있다 */
-const DOC = ['pick', 'job', 'text', 'questions', 'fit', 'qs', 'sents', 'res', 'port', 'resumeProfile', 'sources', 'tab', 'made'];
-const hasDocs = S => S.sents.length > 0 || !!S.qs || S.res.length > 0 || S.port.length > 0;
+const DOC = ['pick', 'job', 'text', 'questions', 'fit', 'qs', 'sents', 'res', 'port', 'resumeProfile', 'onePager', 'sources', 'tab', 'made'];
+const hasDocs = S => S.sents.length > 0 || !!S.qs || S.res.length > 0 || S.port.length > 0 || !!S.onePager;
 export const keptDocs = S => hasDocs(S) || !!S.doc;
 const pack = S => ({ ...Object.fromEntries(DOC.map(k => [k, S[k]])), facts: S.facts, mains: S.facts.filter(f => S.main.includes(f.id)).map(f => f.quote) });
 export const away = S => ({ ...noDocs, doc: hasDocs(S) ? pack(S) : S.doc });
@@ -209,6 +209,19 @@ export const write = step(async type => {
   const sents = r.sentences.map((s, i) => ({ ...s, key: type[0] + Date.now() + i }));
   set(s => ({ sources: { ...s.sources, ...r.sources }, copied: '', refit: false, filter: 'ask', screen: 'documents', tab: type, made: { ...s.made, [type]: sig(s) },
     ...(type === 'letter' ? { sents, qs: r.questions || null } : type === 'portfolio' ? { port: sents } : { res: sents, resumeProfile: r.profile || null }) }));
+});
+/* 회사별 '입사 전 제안 · 아이디어 1장'. 누르기 전에는 부르지 않는다(쓰던 AI 한도를 아끼려고).
+   프로필은 국적·언어·전공·기술만 보낸다(이름·학교·연락처는 보내지 않는다) */
+export const onePagerBody = (S = get()) => ({
+  profile: { nationality: S.nationality || '', language: S.lang, languages: S.langs || [], major: S.major || '', skills: S.cert || '' },
+  job: posting(), facts: confirmed(), lang: S.lang
+});
+export const writeOnePager = step(async () => {
+  const S = get();
+  if (!confirmed(S).length) return fail('확인한 경험이 하나 이상 있어야 합니다.');
+  const r = await call('documents/one-pager', onePagerBody(S), '1장 제안을 쓰고 있어요', writeOnePager, true);
+  if (!r) return;
+  set(s => ({ sources: { ...s.sources, ...r.sources }, onePager: r, copied: '', filter: 'ask', screen: 'documents', tab: 'onepager', err: null }));
 });
 /* 문장 하나 바꾸기 (key로 찾는다) */
 export function patchSentence(key, patch) {

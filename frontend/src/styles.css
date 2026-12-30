@@ -912,3 +912,83 @@ html[data-screen=documents] .doc-toolbar{margin:2px 0 10px}
 @media(max-width:560px){.pct{font-size:22px}.qprog-n{min-width:56px;height:34px;font-size:15px;padding:0 12px}}
 /* 인쇄에는 완료 카드도 나오지 않는다(왼쪽 A4 종이만) */
 @media print{.donecard{display:none!important}}
+
+/* ========== 1장 제안: 회사별 '입사 전 제안 · 아이디어 1장' (A4 한 장 종이 + 오른쪽 패널) ========== */
+.doc-onepager{position:relative;padding:34px 42px 30px;border-top:0}
+.doc-onepager .op-bar{display:block;height:6px;border-radius:99px;background:linear-gradient(90deg,#0B6E75,#1BB3A6);margin:0 0 16px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.op-head{display:flex;flex-direction:column;align-items:flex-start;gap:9px;padding-bottom:14px;border-bottom:2px solid var(--paper-ink);margin-bottom:15px}
+.op-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 12px 4px 10px;border-radius:999px;background:#E6F4F4;border:1px solid #9fd0d3;color:#0B6E75;font-size:12.5px;font-weight:800;letter-spacing:.01em;line-height:1.55;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.op-badge svg{flex:none}
+.op-title{margin:0;font-size:23px;line-height:1.32;font-weight:800;letter-spacing:-.02em;color:var(--paper-ink)}
+.op-sec{margin:0 0 15px}
+.op-h{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;margin:0 0 8px;font-size:15.5px;line-height:1.4;font-weight:800;letter-spacing:-.01em;color:var(--paper-ink)}
+.op-h::before{content:"";flex:none;width:4px;height:16px;border-radius:2px;background:var(--accent)}
+.op-why-list{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.op-why-list li{position:relative;padding-left:13px}
+.op-why-list li::before{content:"";position:absolute;left:0;top:.68em;width:5px;height:5px;border-radius:50%;background:var(--accent)}
+.op-why-list p{margin:0;font-size:14.5px;line-height:1.65}
+.op-refs{display:inline-flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+.op-ref{display:inline-flex;align-items:center;gap:4px;padding:0 7px;border-radius:999px;background:var(--paper-soft);border:1px solid var(--paper-line);color:var(--paper-mute);font-size:11px;line-height:1.6;white-space:nowrap}
+.op-ref b{color:var(--accent);font-weight:800}
+.op-steps{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+.op-step{position:relative;display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start}
+.op-step::before{content:"";position:absolute;left:13px;top:30px;bottom:-12px;width:2px;background:#cfe0e2}
+.op-step:last-child::before{display:none}
+.op-dot{position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:#fff;border:2px solid var(--accent);color:var(--accent);font-size:12.5px;font-weight:800;line-height:1;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.op-card{border:1px solid var(--paper-line);border-radius:10px;background:var(--paper-soft);padding:9px 13px 10px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.op-step-head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-bottom:2px}
+.op-when{display:inline-block;flex:none;padding:0 7px;border-radius:5px;background:var(--accent);color:#fff;font-size:11px;font-weight:800;line-height:1.7;letter-spacing:.02em;white-space:nowrap;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.op-card h5{margin:0;font-size:15px;line-height:1.45;font-weight:800;letter-spacing:-.01em;color:var(--paper-ink)}
+.op-what{margin:0;font-size:13.5px;line-height:1.6;color:var(--paper-ink)}
+.op-out{display:flex;align-items:baseline;gap:6px;margin:5px 0 0;font-size:12.5px;line-height:1.55;color:var(--paper-mute)}
+.op-out b{flex:none;padding:0 6px;border-radius:4px;border:1px solid #b9d8da;background:#fff;color:var(--accent);font-size:11px;font-weight:800;line-height:1.65;white-space:nowrap;letter-spacing:.01em}
+.op-bi .op-h{margin-bottom:7px}
+.op-eg{display:inline-block;padding:0 8px;border-radius:999px;border:1px dashed var(--accent);color:var(--accent);font-size:11px;font-weight:800;line-height:1.65;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.op-bi-grid{display:grid;gap:6px;padding:10px 13px;border:1px dashed #9cc9cc;border-radius:10px;background:#F2FAFA;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.op-bi-line{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px;align-items:start}
+.op-lang{display:inline-flex;justify-content:center;padding:1px 6px;border-radius:5px;background:#fff;border:1px solid #c3dcdd;color:var(--accent);font-size:11px;font-weight:800;line-height:1.65;white-space:nowrap;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.op-bi-line p{margin:0;font-size:13.5px;line-height:1.6}
+.op-disc{margin:14px 0 0;padding-top:9px;border-top:1px solid var(--paper-line);font-size:11.5px;line-height:1.6;color:var(--paper-mute)}
+/* 오른쪽 패널: 차분한 한 줄 설명 + 다시 만들기 */
+.op-panel .op-lead{margin:0 0 6px;font-size:16px;line-height:1.6;font-weight:600;color:var(--ink)}
+.op-panel .src{margin:0 0 12px}
+.op-panel .row{margin-top:4px}
+@media(max-width:1023px){.op-2col .op-side{margin-top:14px}}
+/* 모바일: 서류 탭 4개가 한 줄에 들어가게(아이콘을 접고 글자를 조금 줄인다) */
+@media(max-width:560px){
+  .doc-toolbar .seg:first-child button{padding-inline:6px;font-size:14.5px;gap:0}
+  .doc-toolbar .seg:first-child button svg{display:none}
+  .doc-onepager{padding:22px 18px 22px}
+  .op-title{font-size:20px}
+  .op-bi-line{grid-template-columns:56px minmax(0,1fr)}
+}
+/* 인쇄·PDF: 1장 제안 종이 한 장만 A4로 깔끔하게 */
+@media print{
+  .doc-onepager{padding:0!important}
+  .doc-onepager .op-bar{height:5px;margin-bottom:12px}
+  .op-title{font-size:17pt}
+  .op-step,.op-bi,.op-why-list li{break-inside:avoid}
+  .op-card,.op-bi-grid{background:#f4f9f9!important}
+  .op-sec{margin-bottom:11px}
+}
+
+/* ========== #start 10초 데모 탭 · #documents 4개 언어 문화 팁 · 응원 한 마디 ========== */
+/* 결과물 미리보기 4번째 탭(▶ 10초 데모): 핵심은 그대로, 16:9 영상만 깔끔하게 */
+.out-tab{display:inline-flex;align-items:center;gap:5px}
+.out-tab svg{flex:none;color:var(--pt)}
+.out-demo{grid-column:1 / -1;display:flex;justify-content:center}
+.out-video{display:block;width:100%;max-width:880px;aspect-ratio:16/9;border-radius:18px;object-fit:cover;background:#E6F1F2;box-shadow:0 12px 34px rgba(10,40,46,.12)}
+@media(max-width:560px){
+  .out-tabs{gap:12px}
+  .out-tab{font-size:14px}
+  .out-video{border-radius:12px}
+}
+/* 문화 팁 펼친 안의 작은 나라 칸(접혀 있을 때는 한 줄만) */
+.vt-pick{display:inline-flex;gap:3px;padding:3px;margin:0 0 10px;border-radius:999px;background:#fff;border:1px solid var(--line)}
+.vt-pick button{min-height:34px;padding:2px 13px;border-radius:999px;border:0;background:transparent;font-size:13px;font-weight:700;color:var(--mute);white-space:nowrap}
+.vt-pick button:hover:not(:disabled){background:var(--soft)}
+.vt-pick button[aria-pressed=true]{background:var(--pt);color:#fff}
+.vt-pick button[aria-pressed=true]:hover:not(:disabled){background:var(--pt);color:#fff}
+/* 응원 한 마디: 작고 차분하게 청록 글자 하나 */
+.cheer-n{margin-left:4px;font-weight:800;color:var(--pt)}
+.donecard p.donecard-cheer{margin-top:8px;font-size:14px;font-weight:800;color:var(--pt);letter-spacing:.01em}

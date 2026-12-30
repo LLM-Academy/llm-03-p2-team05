@@ -164,6 +164,26 @@ export function buildBundle(S, schema) {
   return { track: trackId, coverLetter, resume, portfolio };
 }
 
+/* ---------- 회사별 '입사 전 제안 · 아이디어 1장' ---------- */
+/* 예시 초안의 상대 언어 코드(vi 등)를 한국어 이름으로. 모르는 코드는 '모국어'로 둔다 */
+export const ONE_PAGER_LANG = { vi: '베트남어', zh: '중국어', en: '영어', ja: '일본어', th: '태국어', mn: '몽골어', uz: '우즈베크어', id: '인도네시아어', tl: '필리핀어', my: '미얀마어', km: '캄보디아어', bn: '벵골어', ne: '네팔어', lo: '라오어', kk: '카자흐어', ky: '키르기스어', hi: '힌디어', ur: '우르두어', ru: '러시아어', ms: '말레이어', si: '스리랑카어' };
+export const onePagerLangName = code => ONE_PAGER_LANG[String(code || '').toLowerCase()] || '모국어';
+/* 복사용 글자(한국어). 종이에 보이는 것과 같은 순서다 */
+export function onePagerText(S) {
+  const d = S.onePager; if (!d) return '';
+  const out = [d.badge || '', '', String(d.title || ''), '', '왜 제가 잘 맞나'];
+  for (const w of d.whyMe || []) out.push('- ' + w.ko);
+  out.push('', '입사 후 첫 4주 아이디어');
+  for (const x of d.ideas || []) out.push('- ' + x.step + ' · ' + x.title + '\n  ' + x.what + '\n  결과물: ' + x.output);
+  const bs = d.bilingualSample;
+  if (bs) {
+    const name = onePagerLangName(bs.language);
+    out.push('', '한국어 ↔ ' + name + ' 예시 초안', '한국어: ' + bs.ko, name + ': ' + bs.native);
+  }
+  if (d.disclaimer) out.push('', d.disclaimer);
+  return out.join('\n');
+}
+
 /* ---------- 복사용 글자(한국어) ---------- */
 export function resumeText(S) {
   const name = String(S.name || '').trim() || '(직접 적으세요)';

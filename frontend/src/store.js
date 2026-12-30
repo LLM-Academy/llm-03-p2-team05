@@ -14,6 +14,8 @@ export const fresh = (ui = 'ko', lang = 'ko') => ({
   rec: null, pick: null, job: null, text: '', warn: [], sheet: null,
   /* 맞춰 보기와 서류. resumeProfile: 이력서를 쓸 때 서버가 돌려준 기본 칸(label, value) */
   fit: null, main: [], questions: [], refit: false, qs: null, sents: [], res: [], port: [], resumeProfile: null, sources: {}, tab: 'letter', filter: 'ask', trans: true, copied: '',
+  /* onePager: 회사별 '입사 전 제안 · 아이디어 1장' 응답. 누르기 전에는 null(자동으로 부르지 않는다) */
+  onePager: null,
   /* cmpA·cmpB: 두 공고 비교(#compare)에서 고른 공고 번호. 비어 있으면 서로 다른 분야의 두 공고를 고른다 */
   cmpA: '', cmpB: '',
   /* made: 서류를 쓸 때의 경험(바뀌었는지 비교). doc: 경험이나 공고를 바꿔서 잠시 치워 둔 서류 한 벌. 이름·연락처·이메일은 서버로 보내지 않고 화면에서만 넣는다 */
