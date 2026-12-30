@@ -1,0 +1,792 @@
+{
+  "meta": {
+    "source": "업무 내용·자격 요건 기반 AI 분석 (공식 TOPIK 등급 아님)",
+    "levels": {
+      "1": "기초 · 간단한 확인·안내",
+      "2": "일상 · 일부 업무 소통·작성",
+      "3": "비즈니스 · 통역·문서 작성·고객 설득"
+    }
+  },
+  "jobs": {
+    "ex01": {
+      "speaking": {
+        "level": 2,
+        "ko": "베트남 고객의 댓글과 문의에 답하고, 다른 팀과 의견을 나눠요.",
+        "vi": "Trả lời bình luận, câu hỏi của khách Việt Nam và trao đổi ý kiến với các nhóm khác.",
+        "zh": "回复越南客户的评论和咨询，并和其他团队交流意见。",
+        "en": "Reply to Vietnamese customers' comments and questions, and share ideas with other teams.",
+        "evidence": "댓글과 문의에 답합니다"
+      },
+      "writing": {
+        "level": 2,
+        "ko": "베트남 SNS에 올릴 게시물을 직접 써요.",
+        "vi": "Tự viết bài đăng cho kênh mạng xã hội Việt Nam.",
+        "zh": "亲自撰写要发到越南社交平台上的帖子。",
+        "en": "Write the posts that go up on Vietnamese social media.",
+        "evidence": "베트남 SNS 채널의 게시물을 만들고"
+      },
+      "reading": {
+        "level": 2,
+        "ko": "경쟁 제품의 가격과 광고를 읽고 조사해요.",
+        "vi": "Đọc và tìm hiểu giá, quảng cáo của sản phẩm đối thủ.",
+        "zh": "阅读并调查竞品的价格和广告。",
+        "en": "Read up on competitors' prices and ads.",
+        "evidence": "경쟁 제품의 가격과 광고를 조사해 매달 보고합니다"
+      }
+    },
+    "ex02": {
+      "speaking": {
+        "level": 3,
+        "ko": "선적 일정을 거래처와 운송 회사에 확인하고 알려요.",
+        "vi": "Xác nhận lịch giao hàng với đối tác và hãng vận chuyển rồi thông báo lại.",
+        "zh": "与客户和运输公司确认船期并互相通知。",
+        "en": "Confirm shipping schedules with clients and carriers, and let them know.",
+        "evidence": "선적 일정을 확인해 거래처와 운송 회사에 알립니다"
+      },
+      "writing": {
+        "level": 3,
+        "ko": "수출 신고에 쓰는 송장과 포장 명세서, 거래처 이메일을 써요.",
+        "vi": "Viết hóa đơn, bảng kê đóng gói để khai báo xuất khẩu và email cho đối tác.",
+        "zh": "写出口申报用的发票、装箱单，以及回复客户的邮件。",
+        "en": "Write export invoices, packing lists, and replies to client emails.",
+        "evidence": "수출 신고에 필요한 송장과 포장 명세서를 작성합니다"
+      },
+      "reading": {
+        "level": 3,
+        "ko": "해외 거래처 이메일을 읽고 주문 내용과 날짜를 꼼꼼히 확인해요.",
+        "vi": "Đọc email của đối tác nước ngoài và kiểm tra kỹ nội dung đơn hàng, ngày tháng.",
+        "zh": "阅读海外客户的邮件，仔细核对订单内容和日期。",
+        "en": "Read overseas clients' emails and check order details and dates carefully.",
+        "evidence": "해외 거래처의 이메일에 답하고 주문 내용을 정리합니다"
+      }
+    },
+    "ex03": {
+      "speaking": {
+        "level": 1,
+        "ko": "외국인 손님을 안내하고 계산할 때 쉬운 한국어를 써요.",
+        "vi": "Dùng tiếng Hàn đơn giản khi hướng dẫn và tính tiền cho khách nước ngoài.",
+        "zh": "引导外国顾客、结账时用简单的韩语。",
+        "en": "Use simple Korean when guiding foreign customers and taking payment.",
+        "evidence": "외국인 손님에게 상품을 안내하고 계산합니다"
+      },
+      "writing": {
+        "level": 1,
+        "ko": "부족한 재고를 담당 직원에게 간단히 알려요.",
+        "vi": "Báo ngắn gọn cho nhân viên phụ trách khi thiếu hàng.",
+        "zh": "缺货时简单告诉负责的同事。",
+        "en": "Briefly tell the staff in charge when stock is low.",
+        "evidence": "부족한 재고를 알립니다"
+      },
+      "reading": {
+        "level": 1,
+        "ko": "상품 설명서와 면세 한도를 읽고 확인해요.",
+        "vi": "Đọc và nắm giới hạn miễn thuế cùng hướng dẫn sử dụng sản phẩm.",
+        "zh": "阅读并确认商品说明和免税额度。",
+        "en": "Read product instructions and the duty-free limit.",
+        "evidence": "상품의 쓰는 법과 면세 한도를 설명합니다"
+      }
+    },
+    "ex04": {
+      "speaking": {
+        "level": 3,
+        "ko": "중국인 단체 손님에게 부산 일정을 안내하고 통역해요.",
+        "vi": "Hướng dẫn lịch trình Busan và phiên dịch cho đoàn khách Trung Quốc.",
+        "zh": "为中国团体游客介绍釜山行程并做翻译。",
+        "en": "Guide a Chinese tour group through their Busan schedule and interpret for them.",
+        "evidence": "중국인 단체 손님의 부산 일정을 안내하고 통역합니다"
+      },
+      "writing": {
+        "level": 3,
+        "ko": "일정이 끝나면 안내 결과를 보고서로 정리해요.",
+        "vi": "Kết thúc lịch trình, tổng hợp kết quả hướng dẫn thành báo cáo.",
+        "zh": "行程结束后，把接待结果整理成报告。",
+        "en": "After the tour, write up the results in a report.",
+        "evidence": "일정이 끝나면 안내 결과를 보고서로 정리합니다"
+      },
+      "reading": {
+        "level": 2,
+        "ko": "식당, 숙소, 버스 예약 내용을 읽고 확인해요.",
+        "vi": "Đọc và kiểm tra thông tin đặt nhà hàng, khách sạn, xe buýt.",
+        "zh": "阅读并确认餐厅、住宿和巴士的预约信息。",
+        "en": "Read and check restaurant, hotel, and bus reservations.",
+        "evidence": "식당, 숙소, 버스 예약을 확인합니다"
+      }
+    },
+    "ex05": {
+      "speaking": {
+        "level": 2,
+        "ko": "선배 설계원과 함께 시제품을 보며 의견을 나눠요.",
+        "vi": "Cùng anh chị thiết kế tiền bối xem sản phẩm thử và trao đổi ý kiến.",
+        "zh": "和前辈设计员一起看试制品并交流意见。",
+        "en": "Look over prototypes with senior designers and share opinions.",
+        "evidence": "선배 설계원과 함께 시제품을 확인합니다"
+      },
+      "writing": {
+        "level": 2,
+        "ko": "부품 목록과 도면 변경 내용을 기록해요.",
+        "vi": "Ghi lại danh sách linh kiện và các thay đổi trên bản vẽ.",
+        "zh": "记录零件清单和图纸修改内容。",
+        "en": "Record the parts list and any changes to the drawings.",
+        "evidence": "부품 목록과 도면 변경 내용을 기록합니다"
+      },
+      "reading": {
+        "level": 2,
+        "ko": "현장에서 잰 치수와 도면을 비교해 확인해요.",
+        "vi": "So sánh kích thước đo ở hiện trường với bản vẽ để kiểm tra.",
+        "zh": "把现场测量的尺寸和图纸对比确认。",
+        "en": "Compare measurements taken on site with the drawings.",
+        "evidence": "현장에서 치수를 재고 도면과 비교합니다"
+      }
+    },
+    "ex06": {
+      "speaking": {
+        "level": 2,
+        "ko": "팀과 코드를 검토하며 질문하고 의견을 나눠요.",
+        "vi": "Cùng nhóm rà soát mã nguồn, đặt câu hỏi và trao đổi ý kiến.",
+        "zh": "和团队一起审查代码，提问并交流意见。",
+        "en": "Review code with the team, ask questions, and share ideas.",
+        "evidence": "팀과 코드를 검토합니다"
+      },
+      "writing": {
+        "level": 2,
+        "ko": "바꾼 내용을 문서로 정리해 남겨요.",
+        "vi": "Ghi lại những gì đã sửa thành tài liệu.",
+        "zh": "把修改的内容整理成文档留下来。",
+        "en": "Write down what you changed in a document.",
+        "evidence": "바꾼 내용을 문서로 남기고"
+      },
+      "reading": {
+        "level": 2,
+        "ko": "사용자가 알려 준 오류 내용을 읽고 확인해요.",
+        "vi": "Đọc và kiểm tra nội dung lỗi người dùng báo.",
+        "zh": "阅读并确认用户反馈的错误内容。",
+        "en": "Read and check the errors that users report.",
+        "evidence": "사용자가 알려 준 오류를 확인하고 고칩니다"
+      }
+    },
+    "ex07": {
+      "speaking": {
+        "level": 2,
+        "ko": "베트남 고객의 전화와 채팅 문의를 듣고 답해요.",
+        "vi": "Lắng nghe và trả lời khách Việt Nam qua điện thoại và chat.",
+        "zh": "接听越南客户的电话和聊天咨询并作答。",
+        "en": "Listen to Vietnamese customers' phone and chat questions and answer them.",
+        "evidence": "전화와 채팅 상담이 가능한 분"
+      },
+      "writing": {
+        "level": 2,
+        "ko": "상담 내용을 한국어로 기록하고 안내문을 만들어요.",
+        "vi": "Ghi lại nội dung tư vấn bằng tiếng Hàn và viết thông báo hướng dẫn.",
+        "zh": "用韩语记录咨询内容，并制作说明文。",
+        "en": "Record consultation notes in Korean and make FAQ notices.",
+        "evidence": "상담 내용을 한국어로 기록합니다"
+      },
+      "reading": {
+        "level": 2,
+        "ko": "요금제와 가입 서류 내용을 읽고 확인해요.",
+        "vi": "Đọc và nắm nội dung gói cước và giấy tờ đăng ký.",
+        "zh": "阅读并确认套餐和入网所需材料。",
+        "en": "Read and check the rate plans and sign-up documents.",
+        "evidence": "요금제와 가입 서류를 베트남어로 설명합니다"
+      }
+    },
+    "ex08": {
+      "speaking": {
+        "level": 1,
+        "ko": "안전 수칙을 듣고 이해하며, 동료와 짧게 확인해요.",
+        "vi": "Nghe hiểu nội quy an toàn và trao đổi ngắn với đồng nghiệp.",
+        "zh": "听懂安全守则，并和同事简单确认。",
+        "en": "Understand safety rules and check briefly with coworkers.",
+        "evidence": "안전 수칙을 지키며 일할 수 있는 분"
+      },
+      "writing": {
+        "level": 1,
+        "ko": "검사 결과를 기록표에 간단히 적고 컴퓨터에 입력해요.",
+        "vi": "Ghi ngắn gọn kết quả kiểm tra vào bảng rồi nhập vào máy tính.",
+        "zh": "把检查结果简单记在记录表上，再输入电脑。",
+        "en": "Jot inspection results on the sheet and type them into the computer.",
+        "evidence": "검사 결과를 기록표와 컴퓨터에 입력합니다"
+      },
+      "reading": {
+        "level": 1,
+        "ko": "검사 기준표를 읽고 부품의 크기를 확인해요.",
+        "vi": "Đọc bảng tiêu chuẩn kiểm tra và kiểm tra kích thước linh kiện.",
+        "zh": "阅读检查标准表，确认零件尺寸。",
+        "en": "Read the inspection sheet and check part sizes.",
+        "evidence": "완성된 부품의 크기와 표면을 검사합니다"
+      }
+    },
+    "ex09": {
+      "speaking": {
+        "level": 3,
+        "ko": "팀원의 업무를 나누고, 외부 광고 회사와 계약과 일정을 조율해요.",
+        "vi": "Phân chia công việc cho nhân viên và phối hợp hợp đồng, lịch trình với công ty quảng cáo.",
+        "zh": "分配团队成员的工作，和外部广告公司协调合同与日程。",
+        "en": "Assign work to team members and coordinate contracts and schedules with ad agencies.",
+        "evidence": "외부 광고 회사와 계약과 일정을 조율합니다"
+      },
+      "writing": {
+        "level": 3,
+        "ko": "광고 계획과 예산, 다음 계획을 문서로 세워요.",
+        "vi": "Lập kế hoạch quảng cáo, ngân sách và kế hoạch tiếp theo thành văn bản.",
+        "zh": "把广告计划、预算和下一步计划写成文档。",
+        "en": "Put the ad plan, budget, and next steps into writing.",
+        "evidence": "온라인 판매 광고의 계획과 예산을 총괄합니다"
+      },
+      "reading": {
+        "level": 3,
+        "ko": "광고 결과를 분석해 다음 계획을 세워요.",
+        "vi": "Phân tích kết quả quảng cáo để lên kế hoạch tiếp theo.",
+        "zh": "分析广告效果，制定下一步计划。",
+        "en": "Analyze ad results to set the next plan.",
+        "evidence": "광고 결과를 분석하고 다음 계획을 세웁니다"
+      }
+    },
+    "ex10": {
+      "speaking": {
+        "level": 2,
+        "ko": "손님의 주문을 받고 음료를 준비하며 안내해요.",
+        "vi": "Nhận gọi món của khách, pha đồ uống và hướng dẫn khách.",
+        "zh": "接待顾客点单、准备饮品并做介绍。",
+        "en": "Take customer orders, make drinks, and help customers.",
+        "evidence": "손님의 주문을 받고 음료를 준비합니다"
+      },
+      "writing": {
+        "level": 2,
+        "ko": "아르바이트 직원의 근무 시간을 정리해요.",
+        "vi": "Sắp xếp lịch làm việc của nhân viên làm thêm.",
+        "zh": "整理兼职员工的工作时间。",
+        "en": "Put together part-time staff work schedules.",
+        "evidence": "아르바이트 직원의 근무 시간을 정리합니다"
+      },
+      "reading": {
+        "level": 2,
+        "ko": "매장 재고를 세고 필요한 재료 주문서를 확인해요.",
+        "vi": "Đếm tồn kho và kiểm tra phiếu đặt nguyên liệu cần thiết.",
+        "zh": "清点店内库存，确认需要订购的材料单。",
+        "en": "Count store stock and check the list of ingredients to order.",
+        "evidence": "매장의 재고를 세고 필요한 재료를 주문합니다"
+      }
+    },
+    "ex11": {
+      "speaking": {
+        "level": 3,
+        "ko": "전시회에서 만난 구매 담당자의 요청을 듣고 정리해요.",
+        "vi": "Lắng nghe và ghi lại yêu cầu của người phụ trách thu mua gặp ở triển lãm.",
+        "zh": "听取并整理展会上遇到的采购负责人提出的要求。",
+        "en": "Listen to and organize requests from buyers you meet at exhibitions.",
+        "evidence": "전시회에서 만난 구매 담당자의 연락처와 요청을 정리합니다"
+      },
+      "writing": {
+        "level": 3,
+        "ko": "제품 설명 자료를 번역하고 표현을 다듬어요.",
+        "vi": "Dịch tài liệu giới thiệu sản phẩm và chỉnh lại cách diễn đạt.",
+        "zh": "翻译产品介绍资料并润色表达。",
+        "en": "Translate product materials and polish the wording.",
+        "evidence": "제품 설명 자료를 번역하고 표현을 다듬습니다"
+      },
+      "reading": {
+        "level": 3,
+        "ko": "수출용 제품의 포장 문구를 읽고 확인해요.",
+        "vi": "Đọc và kiểm tra chữ in trên bao bì sản phẩm xuất khẩu.",
+        "zh": "阅读并确认出口产品的包装文字。",
+        "en": "Read and check the wording on export product packaging.",
+        "evidence": "수출용 제품의 포장 문구를 확인합니다"
+      }
+    },
+    "ex12": {
+      "speaking": {
+        "level": 3,
+        "ko": "예약을 확인하고 손님의 문의에 답해요.",
+        "vi": "Kiểm tra đặt chỗ và trả lời câu hỏi của khách.",
+        "zh": "确认预约并回答顾客的咨询。",
+        "en": "Confirm bookings and answer customers' questions.",
+        "evidence": "예약을 확인하고 손님의 문의에 답합니다"
+      },
+      "writing": {
+        "level": 3,
+        "ko": "여행 사이트에 올릴 상품 설명을 써요.",
+        "vi": "Viết mô tả sản phẩm đăng lên trang du lịch trực tuyến.",
+        "zh": "撰写要发布到旅游网站上的商品介绍。",
+        "en": "Write the product descriptions for the travel website.",
+        "evidence": "온라인 여행 사이트에 상품 설명과 사진을 올립니다"
+      },
+      "reading": {
+        "level": 2,
+        "ko": "이용 후기를 읽고 상품에서 고칠 점을 찾아요.",
+        "vi": "Đọc đánh giá của khách và tìm điểm cần sửa cho sản phẩm.",
+        "zh": "阅读使用评价，找出商品需要改进的地方。",
+        "en": "Read reviews and find what to improve in the product.",
+        "evidence": "이용 후기를 모아 상품에 고칠 점을 정리합니다"
+      }
+    },
+    "ex13": {
+      "speaking": {
+        "level": 2,
+        "ko": "해외 인플루언서에게 제품을 소개하고 일정을 맞춰요.",
+        "vi": "Giới thiệu sản phẩm với người có ảnh hưởng nước ngoài và sắp lịch với họ.",
+        "zh": "向海外网红介绍产品并协调日程。",
+        "en": "Introduce products to overseas influencers and line up schedules.",
+        "evidence": "해외 인플루언서에게 제품을 소개하고 일정을 맞춥니다"
+      },
+      "writing": {
+        "level": 2,
+        "ko": "나라별 SNS에 게시물을 올리고 반응을 기록해요.",
+        "vi": "Đăng bài lên kênh mạng xã hội từng nước và ghi lại phản hồi.",
+        "zh": "在各国的社交平台发帖并记录反响。",
+        "en": "Post on each country's social media and log the reactions.",
+        "evidence": "나라별 SNS 채널에 게시물을 올리고 반응을 기록합니다"
+      },
+      "reading": {
+        "level": 2,
+        "ko": "게시물 결과를 표로 정리해 다음 주제를 골라요.",
+        "vi": "Tổng hợp kết quả bài đăng thành bảng để chọn chủ đề tiếp theo.",
+        "zh": "把帖子效果整理成表格，挑选下一个主题。",
+        "en": "Put post results into a table and pick the next topic.",
+        "evidence": "게시물 결과를 표로 정리해 다음 주제를 제안합니다"
+      }
+    },
+    "ex14": {
+      "speaking": {
+        "level": 3,
+        "ko": "화물이 늦어지면 고객에게 이유와 새 일정을 알려요.",
+        "vi": "Khi hàng đến muộn, thông báo lý do và lịch mới cho khách.",
+        "zh": "货物延误时，向客户说明原因和新的日程。",
+        "en": "When cargo is delayed, explain the reason and the new schedule to the customer.",
+        "evidence": "화물이 늦어지면 고객에게 이유와 새 일정을 알립니다"
+      },
+      "writing": {
+        "level": 3,
+        "ko": "운송 서류를 쓰고 빠진 내용이 없는지 확인해요.",
+        "vi": "Viết chứng từ vận tải và kiểm tra xem có thiếu nội dung nào không.",
+        "zh": "填写运输文件，并检查有没有漏掉的内容。",
+        "en": "Fill out shipping documents and check nothing is missing.",
+        "evidence": "운송 서류를 작성하고 빠진 내용을 확인합니다"
+      },
+      "reading": {
+        "level": 3,
+        "ko": "배와 비행기 화물 일정표를 읽고 예약을 확인해요.",
+        "vi": "Đọc lịch tàu, máy bay và kiểm tra việc đặt chỗ hàng hóa.",
+        "zh": "阅读船运和空运时刻表，确认货物预约。",
+        "en": "Read ship and flight schedules and confirm cargo bookings.",
+        "evidence": "배와 비행기로 보내는 화물의 일정을 예약합니다"
+      }
+    },
+    "ex15": {
+      "speaking": {
+        "level": 3,
+        "ko": "진료실에서 의사와 환자의 말을 통역해요.",
+        "vi": "Phiên dịch lời của bác sĩ và bệnh nhân trong phòng khám.",
+        "zh": "在诊室里为医生和患者做口译。",
+        "en": "Interpret between the doctor and patient in the exam room.",
+        "evidence": "진료실에서 의사와 환자의 말을 통역합니다"
+      },
+      "writing": {
+        "level": 2,
+        "ko": "환자의 문의와 불편을 기록해 병원에 전달해요.",
+        "vi": "Ghi lại câu hỏi và điều bất tiện của bệnh nhân để báo cho bệnh viện.",
+        "zh": "记录患者的咨询和不便之处，转达给医院。",
+        "en": "Record patients' questions and complaints and pass them to the hospital.",
+        "evidence": "환자의 문의와 불편을 기록해 병원에 전달합니다"
+      },
+      "reading": {
+        "level": 2,
+        "ko": "검사 전 주의사항과 비용 안내문을 읽고 확인해요.",
+        "vi": "Đọc và kiểm tra giấy lưu ý trước khi xét nghiệm và bảng chi phí.",
+        "zh": "阅读并确认检查前的注意事项和费用说明。",
+        "en": "Read and check the pre-test instructions and cost notices.",
+        "evidence": "검사 전 주의할 점과 비용을 설명합니다"
+      }
+    },
+    "ex16": {
+      "speaking": {
+        "level": 1,
+        "ko": "한 달에 한 번 학부모님께 학습 결과를 간단히 알려요.",
+        "vi": "Mỗi tháng một lần, báo ngắn gọn kết quả học tập cho phụ huynh.",
+        "zh": "每月一次，简单向家长告知学习结果。",
+        "en": "Once a month, briefly tell parents how their child is doing.",
+        "evidence": "한 달에 한 번 학부모에게 학습 결과를 알립니다"
+      },
+      "writing": {
+        "level": 1,
+        "ko": "학생의 출석과 학습 내용을 기록표에 적어요.",
+        "vi": "Ghi chuyên cần và nội dung học của học sinh vào bảng theo dõi.",
+        "zh": "把学生的出勤和学习内容记在记录表上。",
+        "en": "Note students' attendance and lesson content on the record sheet.",
+        "evidence": "학생의 출석과 학습 내용을 기록합니다"
+      },
+      "reading": {
+        "level": 1,
+        "ko": "수업 자료와 출석부를 읽고 확인해요.",
+        "vi": "Đọc và kiểm tra tài liệu dạy và sổ điểm danh.",
+        "zh": "阅读并确认上课资料和点名册。",
+        "en": "Read and check lesson materials and the attendance list.",
+        "evidence": "수업 자료와 놀이 활동을 준비합니다"
+      }
+    },
+    "ex17": {
+      "speaking": {
+        "level": 2,
+        "ko": "자기 나라 문화를 학생들에게 쉬운 한국어로 설명해요.",
+        "vi": "Giải thích văn hóa quê hương mình cho học sinh bằng tiếng Hàn dễ hiểu.",
+        "zh": "用简单的韩语向学生介绍自己国家的文化。",
+        "en": "Explain your own culture to students in easy Korean.",
+        "evidence": "자기 나라 문화를 쉬운 한국어로 설명할 수 있는 분"
+      },
+      "writing": {
+        "level": 2,
+        "ko": "나라별 음식, 놀이, 인사말 수업 자료를 만들어요.",
+        "vi": "Làm tài liệu dạy về món ăn, trò chơi, lời chào của từng nước.",
+        "zh": "制作各国的饮食、游戏和问候语的教学资料。",
+        "en": "Make lesson materials on each country's food, games, and greetings.",
+        "evidence": "나라별 음식, 놀이, 인사말 자료를 만듭니다"
+      },
+      "reading": {
+        "level": 2,
+        "ko": "수업 자료와 학생 반응을 읽고 확인해요.",
+        "vi": "Đọc và kiểm tra tài liệu buổi học và phản ứng của học sinh.",
+        "zh": "阅读并确认课堂资料和学生的反应。",
+        "en": "Read and check the class materials and students' reactions.",
+        "evidence": "초등학교에서 여러 나라의 문화를 소개하는 수업을 돕습니다"
+      }
+    },
+    "ex18": {
+      "speaking": {
+        "level": 2,
+        "ko": "외국인 고객에게 통장 개설과 해외 송금 방법을 안내해요.",
+        "vi": "Hướng dẫn khách nước ngoài cách mở tài khoản và chuyển tiền ra nước ngoài.",
+        "zh": "向外国客户说明开户和海外汇款的方法。",
+        "en": "Explain how to open an account and send money abroad to foreign customers.",
+        "evidence": "외국인 고객에게 통장 개설과 해외 송금 방법을 안내합니다"
+      },
+      "writing": {
+        "level": 2,
+        "ko": "신청서 쓰는 일을 돕고, 고객의 어려움을 정리해 보고해요.",
+        "vi": "Giúp khách viết đơn và tổng hợp khó khăn thường gặp của khách để báo cáo.",
+        "zh": "帮助客户填写申请书，并整理客户遇到的困难做汇报。",
+        "en": "Help customers fill in forms and write up the problems they often face.",
+        "evidence": "필요한 서류를 확인하고 신청서 쓰는 일을 돕습니다"
+      },
+      "reading": {
+        "level": 2,
+        "ko": "고객이 가져온 서류와 숫자를 정확하게 읽고 확인해요.",
+        "vi": "Đọc và kiểm tra chính xác giấy tờ, con số khách mang đến.",
+        "zh": "仔细阅读并核对客户带来的材料和数字。",
+        "en": "Read and carefully check the documents and numbers customers bring.",
+        "evidence": "숫자와 서류를 정확하게 확인하는 분"
+      }
+    },
+    "ex19": {
+      "speaking": {
+        "level": 2,
+        "ko": "찾은 표현을 팀과 함께 이야기하며 고쳐요.",
+        "vi": "Cùng nhóm trao đổi về những cách diễn đạt tìm thấy rồi sửa lại.",
+        "zh": "和团队一起讨论找到的表达方式并修改。",
+        "en": "Talk through the expressions you find with the team and fix them together.",
+        "evidence": "게임을 직접 하면서 어색한 표현과 잘린 글자를 찾습니다"
+      },
+      "writing": {
+        "level": 3,
+        "ko": "게임 속 대사와 안내문을 모국어로 자연스럽게 번역해요.",
+        "vi": "Dịch thoát ý lời thoại và thông báo trong game sang tiếng mẹ đẻ.",
+        "zh": "把游戏里的台词和提示自然地翻译成母语。",
+        "en": "Translate game dialogue and notices naturally into your native language.",
+        "evidence": "게임 속 대사와 안내문을 한국어에서 모국어로 번역합니다"
+      },
+      "reading": {
+        "level": 3,
+        "ko": "한국어 게임 대사를 읽고 어색한 표현과 잘린 글자를 찾아요.",
+        "vi": "Đọc lời thoại game tiếng Hàn để tìm cách diễn đạt gượng gạo và chữ bị cắt.",
+        "zh": "阅读韩语游戏台词，找出不自然的表达和被截断的文字。",
+        "en": "Read Korean game dialogue and spot awkward phrasing and cut-off text.",
+        "evidence": "게임을 직접 하면서 어색한 표현과 잘린 글자를 찾습니다"
+      }
+    },
+    "ex20": {
+      "speaking": {
+        "level": 2,
+        "ko": "분석 결과를 쉬운 말로 설명해요.",
+        "vi": "Giải thích kết quả phân tích bằng lời dễ hiểu.",
+        "zh": "用通俗的话说明分析结果。",
+        "en": "Explain analysis results in plain language.",
+        "evidence": "분석 결과를 쉬운 말로 설명하는 보고서를 만듭니다"
+      },
+      "writing": {
+        "level": 2,
+        "ko": "분석 결과를 쉬운 말로 설명하는 보고서를 만들어요.",
+        "vi": "Viết báo cáo giải thích kết quả phân tích bằng lời dễ hiểu.",
+        "zh": "写一份用通俗语言说明分析结果的报告。",
+        "en": "Write a report explaining the findings in plain language.",
+        "evidence": "분석 결과를 쉬운 말로 설명하는 보고서를 만듭니다"
+      },
+      "reading": {
+        "level": 2,
+        "ko": "판매 데이터를 읽고 잘못되거나 빠진 부분을 찾아요.",
+        "vi": "Đọc dữ liệu bán hàng và tìm chỗ sai hoặc bị thiếu.",
+        "zh": "阅读销售数据，找出错误或缺失的部分。",
+        "en": "Read sales data and spot errors or gaps.",
+        "evidence": "잘못되거나 빠진 데이터를 찾아 고칩니다"
+      }
+    },
+    "ex21": {
+      "speaking": {
+        "level": 2,
+        "ko": "외국인 직원에게 작업 순서와 안전 수칙을 설명해요.",
+        "vi": "Giải thích trình tự công việc và nội quy an toàn cho nhân viên nước ngoài.",
+        "zh": "向外国员工说明作业顺序和安全守则。",
+        "en": "Explain work steps and safety rules to foreign staff.",
+        "evidence": "외국인 직원에게 작업 순서와 안전 수칙을 설명합니다"
+      },
+      "writing": {
+        "level": 2,
+        "ko": "하루 생산 계획과 결과, 회의 자료를 정리해요.",
+        "vi": "Tổng hợp kế hoạch, kết quả sản xuất hằng ngày và tài liệu họp.",
+        "zh": "整理每日生产计划和结果，以及会议资料。",
+        "en": "Put together the daily production plan, results, and meeting materials.",
+        "evidence": "자동차 부품의 하루 생산 계획과 결과를 정리합니다"
+      },
+      "reading": {
+        "level": 2,
+        "ko": "재료 재고와 생산 기록을 확인해요.",
+        "vi": "Kiểm tra tồn kho nguyên liệu và ghi chép sản xuất.",
+        "zh": "确认材料库存和生产记录。",
+        "en": "Check material stock and production records.",
+        "evidence": "재료가 부족하지 않은지 확인하고 구매팀에 알립니다"
+      }
+    },
+    "ex22": {
+      "speaking": {
+        "level": 3,
+        "ko": "고객이 요청한 변경 내용을 확인하고 선배와 상의해요.",
+        "vi": "Xác nhận yêu cầu thay đổi của khách và bàn với tiền bối.",
+        "zh": "确认客户提出的修改要求，并和前辈商量。",
+        "en": "Confirm the changes customers request and discuss them with senior designers.",
+        "evidence": "고객이 요청한 변경 내용을 도면에 반영합니다"
+      },
+      "writing": {
+        "level": 2,
+        "ko": "도면과 재료 종류, 수량을 계산해 기록해요.",
+        "vi": "Ghi lại bản vẽ và tính toán loại, số lượng vật liệu.",
+        "zh": "计算并记录材料种类和数量，以及图纸内容。",
+        "en": "Calculate and record material types and quantities for the drawings.",
+        "evidence": "필요한 재료의 종류와 수량을 계산합니다"
+      },
+      "reading": {
+        "level": 3,
+        "ko": "선박 규칙에 맞는지 규정을 읽고 선배와 확인해요.",
+        "vi": "Đọc quy định để kiểm tra có đúng quy tắc tàu biển không và xác nhận với tiền bối.",
+        "zh": "阅读规定，和前辈一起确认是否符合船舶规则。",
+        "en": "Read the rules and check with a senior that the design complies.",
+        "evidence": "선박 규칙에 맞는지 선배 설계원과 확인합니다"
+      }
+    },
+    "ex23": {
+      "speaking": {
+        "level": 2,
+        "ko": "잘 팔리는 상품을 찾아 팀에 제안해요.",
+        "vi": "Tìm sản phẩm bán chạy và đề xuất với nhóm.",
+        "zh": "找出好卖的商品并向团队提议。",
+        "en": "Find best-selling products and suggest them to the team.",
+        "evidence": "주문과 후기를 확인해 잘 팔리는 상품을 제안합니다"
+      },
+      "writing": {
+        "level": 2,
+        "ko": "상품 이름과 설명을 현지 고객에게 맞게 써요.",
+        "vi": "Viết tên và mô tả sản phẩm cho phù hợp với khách hàng địa phương.",
+        "zh": "按当地顾客的习惯写商品名称和说明。",
+        "en": "Write product names and descriptions suited to local customers.",
+        "evidence": "상품 이름과 설명을 현지 고객에게 맞게 씁니다"
+      },
+      "reading": {
+        "level": 2,
+        "ko": "주문과 후기를 읽고 반응을 확인해요.",
+        "vi": "Đọc đơn hàng và đánh giá để nắm phản hồi của khách.",
+        "zh": "阅读订单和评价，确认顾客反馈。",
+        "en": "Read orders and reviews to check how customers respond.",
+        "evidence": "주문과 후기를 확인해 잘 팔리는 상품을 제안합니다"
+      }
+    },
+    "ex24": {
+      "speaking": {
+        "level": 3,
+        "ko": "손님의 체크인과 체크아웃을 돕고 불편을 들어요.",
+        "vi": "Hỗ trợ khách nhận phòng, trả phòng và lắng nghe điều khách chưa hài lòng.",
+        "zh": "帮顾客办理入住和退房，并听取他们的不便。",
+        "en": "Help guests check in and out, and listen to any complaints.",
+        "evidence": "손님의 체크인과 체크아웃을 돕습니다"
+      },
+      "writing": {
+        "level": 2,
+        "ko": "전화와 온라인 예약 내용을 확인하고 변경 기록을 남겨요.",
+        "vi": "Kiểm tra đặt chỗ qua điện thoại, trực tuyến và ghi lại thay đổi.",
+        "zh": "确认电话和网上预约，并记录变更内容。",
+        "en": "Check phone and online bookings and note any changes.",
+        "evidence": "전화와 온라인 예약을 확인하고 바꿉니다"
+      },
+      "reading": {
+        "level": 3,
+        "ko": "예약 정보와 주변 관광지, 교통편 안내를 확인해요.",
+        "vi": "Kiểm tra thông tin đặt phòng, điểm tham quan và giao thông quanh khách sạn.",
+        "zh": "确认预约信息以及周边景点和交通指南。",
+        "en": "Check booking details and info on nearby sights and transport.",
+        "evidence": "주변 관광지와 교통편을 안내합니다"
+      }
+    },
+    "ex25": {
+      "speaking": {
+        "level": 3,
+        "ko": "일본과 중국 구매 담당자에게 수산물을 소개해요.",
+        "vi": "Giới thiệu hải sản với người phụ trách thu mua của Nhật Bản và Trung Quốc.",
+        "zh": "向日本和中国的采购负责人介绍水产品。",
+        "en": "Introduce seafood to buyers in Japan and China.",
+        "evidence": "일본과 중국의 구매 담당자에게 수산물을 소개합니다"
+      },
+      "writing": {
+        "level": 3,
+        "ko": "가격 제안서와 제품 설명서를 만들어요.",
+        "vi": "Làm bảng chào giá và tài liệu giới thiệu sản phẩm.",
+        "zh": "制作报价书和产品说明书。",
+        "en": "Put together price proposals and product sheets.",
+        "evidence": "가격 제안서와 제품 설명서를 만듭니다"
+      },
+      "reading": {
+        "level": 3,
+        "ko": "해외 시장의 가격과 인기 상품 자료를 조사해 읽어요.",
+        "vi": "Đọc và tìm hiểu giá cả, sản phẩm bán chạy ở thị trường nước ngoài.",
+        "zh": "阅读并调查海外市场的价格和热门商品资料。",
+        "en": "Read up on prices and popular products in overseas markets.",
+        "evidence": "해외 시장의 가격과 인기 상품을 조사합니다"
+      }
+    },
+    "ex26": {
+      "speaking": {
+        "level": 3,
+        "ko": "유학생의 고민을 듣고 알맞은 기관에 연결해요.",
+        "vi": "Lắng nghe nỗi lo của du học sinh và kết nối với cơ quan phù hợp.",
+        "zh": "倾听留学生的烦恼，并帮他们联系合适的机构。",
+        "en": "Listen to international students' concerns and connect them to the right office.",
+        "evidence": "유학생의 고민을 듣고 알맞은 기관에 연결합니다"
+      },
+      "writing": {
+        "level": 2,
+        "ko": "상담 내용을 정리하고 안내문을 만들어요.",
+        "vi": "Tổng hợp nội dung tư vấn và viết thông báo hướng dẫn.",
+        "zh": "整理咨询内容，并制作说明文。",
+        "en": "Write up consultation notes and make guidance notices.",
+        "evidence": "상담 내용을 정리하고 안내문을 만듭니다"
+      },
+      "reading": {
+        "level": 2,
+        "ko": "학교 서류와 행사 일정 안내를 읽고 확인해요.",
+        "vi": "Đọc và kiểm tra giấy tờ của trường và lịch sự kiện.",
+        "zh": "阅读并确认学校材料和活动日程。",
+        "en": "Read and check school documents and event schedules.",
+        "evidence": "학교 서류와 행사 일정을 안내합니다"
+      }
+    },
+    "ex27": {
+      "speaking": {
+        "level": 2,
+        "ko": "행사장에서 외국인 참가자를 안내해요.",
+        "vi": "Hướng dẫn khách tham dự nước ngoài tại hội trường.",
+        "zh": "在会场为外国参加者做引导。",
+        "en": "Guide international participants at the event venue.",
+        "evidence": "행사장에서 외국인 참가자를 안내합니다"
+      },
+      "writing": {
+        "level": 2,
+        "ko": "참가자 명단과 이름표, 설문 결과를 정리해요.",
+        "vi": "Làm danh sách khách mời, bảng tên và tổng hợp kết quả khảo sát.",
+        "zh": "整理参加者名单、名牌和问卷结果。",
+        "en": "Prepare the participant list and name tags, and organize survey results.",
+        "evidence": "국제행사의 참가자 명단과 이름표를 준비합니다"
+      },
+      "reading": {
+        "level": 2,
+        "ko": "발표자 자료와 도착 시간을 읽고 확인해요.",
+        "vi": "Đọc và kiểm tra tài liệu của diễn giả và giờ đến.",
+        "zh": "阅读并确认演讲者资料和到达时间。",
+        "en": "Check speakers' materials and arrival times.",
+        "evidence": "발표자의 자료와 도착 시간을 확인합니다"
+      }
+    },
+    "ex28": {
+      "speaking": {
+        "level": 1,
+        "ko": "손님에게 빵을 소개하고 계산할 때 쉬운 한국어를 써요.",
+        "vi": "Dùng tiếng Hàn đơn giản khi giới thiệu bánh và tính tiền cho khách.",
+        "zh": "向顾客介绍面包、结账时用简单的韩语。",
+        "en": "Use simple Korean when introducing bread and taking payment.",
+        "evidence": "손님에게 빵을 소개하고 계산합니다"
+      },
+      "writing": {
+        "level": 1,
+        "ko": "어려운 글쓰기는 없고, 간단한 메모만 있으면 돼요.",
+        "vi": "Không cần viết nhiều, chỉ cần ghi chú đơn giản.",
+        "zh": "不需要写复杂的文字，只要简单记个便条。",
+        "en": "No real writing needed, just simple notes at most.",
+        "evidence": "한국어 기초 수준"
+      },
+      "reading": {
+        "level": 1,
+        "ko": "가격표와 짧은 안내문을 읽을 정도면 돼요.",
+        "vi": "Chỉ cần đọc được bảng giá và thông báo ngắn.",
+        "zh": "能读懂价格牌和简短的通知就行。",
+        "en": "Enough to read price tags and short notices.",
+        "evidence": "한국어 기초 수준"
+      }
+    },
+    "ex29": {
+      "speaking": {
+        "level": 2,
+        "ko": "디자인한 이유를 말로 설명하고 마케팅팀 의견을 들어요.",
+        "vi": "Giải thích lý do thiết kế và lắng nghe ý kiến của nhóm tiếp thị.",
+        "zh": "说明设计的理由，并听取市场团队的意见。",
+        "en": "Explain why you designed something and listen to the marketing team.",
+        "evidence": "디자인한 이유를 말로 설명할 수 있는 분"
+      },
+      "writing": {
+        "level": 2,
+        "ko": "상품 페이지와 광고에 들어갈 글자와 문구를 써요.",
+        "vi": "Viết chữ và câu chữ cho trang sản phẩm và quảng cáo.",
+        "zh": "写商品页面和广告要用的文字和文案。",
+        "en": "Write the text and copy for product pages and ads.",
+        "evidence": "온라인 상품 페이지와 광고 이미지를 디자인합니다"
+      },
+      "reading": {
+        "level": 2,
+        "ko": "마케팅팀 의견을 읽고 디자인에 반영해요.",
+        "vi": "Đọc ý kiến của nhóm tiếp thị và đưa vào thiết kế.",
+        "zh": "阅读市场团队的意见并反映到设计中。",
+        "en": "Read the marketing team's feedback and apply it to the design.",
+        "evidence": "마케팅팀의 의견을 듣고 디자인을 고칩니다"
+      }
+    },
+    "ex30": {
+      "speaking": {
+        "level": 3,
+        "ko": "신입 개발자와 코드를 검토하며 의견을 나눠요.",
+        "vi": "Cùng lập trình viên mới rà soát mã nguồn và trao đổi ý kiến.",
+        "zh": "和新手开发者一起审查代码并交流意见。",
+        "en": "Review code with junior developers and share feedback.",
+        "evidence": "신입 개발자의 코드를 함께 검토합니다"
+      },
+      "writing": {
+        "level": 3,
+        "ko": "오류 원인과 해결 내용을 문서로 남겨요.",
+        "vi": "Ghi lại nguyên nhân lỗi và cách khắc phục thành tài liệu.",
+        "zh": "把错误原因和解决方法写成文档留下。",
+        "en": "Write up the cause of errors and how you fixed them.",
+        "evidence": "서버의 오류 기록을 살피고 문제를 해결합니다"
+      },
+      "reading": {
+        "level": 3,
+        "ko": "서버의 오류 기록을 읽고 문제를 찾아요.",
+        "vi": "Đọc nhật ký lỗi của máy chủ để tìm ra vấn đề.",
+        "zh": "阅读服务器错误日志，找出问题。",
+        "en": "Read server error logs and find the problem.",
+        "evidence": "서버의 오류 기록을 살피고 문제를 해결합니다"
+      }
+    }
+  }
+}
