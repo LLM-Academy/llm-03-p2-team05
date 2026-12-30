@@ -96,7 +96,7 @@ export default function Documents({ schema }) {
   const card = s => <Sentence key={s.key} s={s} cv={cv} onOpen={setEv} onEdit={setEd} />;
   const TABS = [['letter', t('자기소개서'), FileText], ['resume', t('이력서'), IdCard], ['portfolio', t('포트폴리오'), LayoutGrid]];
   const HINT = cv ? t('표준 이력서 양식입니다. 기간을 바꾸면 미리보기에 바로 반영됩니다. PDF 인쇄/저장으로 제출용 파일을 만드세요.')
-    : pf ? t('지원 직무 트랙에 맞춘 카드형입니다. 빈 결과물 자리는 지원 전에 직접 채우세요.')
+    : pf ? t('지원 직무 분야에 따라 양식이 달라집니다. 결과물 링크·이미지는 이 브라우저에만 저장되고 서버로 보내지 않습니다.')
       : t('지원 동기 · 직무 관련 경험 · 입사 후 포부 세 부분의 문단형 자기소개서입니다.');
   let sec = '';
   return <Page wide title={t('문장마다 근거를 확인하세요')} sub={<span lang="ko">{postName(S)}</span>}>
