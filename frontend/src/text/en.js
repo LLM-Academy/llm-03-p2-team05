@@ -160,9 +160,9 @@ export default {
   /* ---------- 맞춰 보기 ---------- */
   '근거 보기': 'See evidence',
   '비슷한 경험 말하기': 'Add a similar experience',
-  '원하는 것': 'Job needs',
-  '중심 경험': 'Main experience',
-  '회사 문항': 'Company questions',
+  '원하는 것': 'Needs',
+  '중심 경험': 'Key experience',
+  '회사 문항': 'Questions',
   '공고가 원하는 것과 내 경험': 'What the job asks for and your experience',
   '맞춰 본 결과': 'Comparison result',
   'AI가 맞춰 본 결과라 틀릴 수 있습니다. 합격 가능성을 뜻하지 않습니다.': 'The AI made this comparison, so it may be wrong. It does not show your chance of being hired.',
@@ -229,8 +229,8 @@ export default {
   '글을 만들기 위해 내 조건과 답변, 고른 공고가 외부 AI로 전송되고 AI 회사가 일정 기간 보관할 수 있다는 데 동의합니다. 이름, 연락처, 외국인등록번호는 적지 않겠습니다.': 'I agree that my details, answers and chosen job posting are sent to an outside AI to write my documents, and that the AI company may keep them for a period of time. I will not write my name, contact details or alien registration number.',
   /* ---------- 시작 화면 ---------- */
   '처음으로': 'Back to start',
-  '대화 이어 가기': 'Continue the conversation',
-  '대화 시작하기': 'Start the conversation',
+  '대화 이어 가기': 'Continue chat',
+  '대화 시작하기': 'Start chat',
   '이어 하기': 'Continue',
   '시작하기': 'Start',
   '모국어로 경험 말하기': 'Talk about your experience in your own language',

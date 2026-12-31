@@ -83,7 +83,7 @@ fieldset{border:0;padding:0;margin:0 0 22px}fieldset:last-child{margin:0}legend{
 .barnote{margin:0 0 10px}
 @media(min-width:861px){.bar.stick{margin-inline:-14px;padding-inline:14px;display:flex;align-items:center;justify-content:space-between;gap:24px}.bar.stick .bartop{flex:1}.barnote{margin:0}.bar.stick .barin{flex-wrap:nowrap;flex:none}}
 @media(max-width:860px){.bar.stick{margin-inline:-20px;padding-inline:20px}.barnote{font-size:14px;line-height:1.45}}
-@media(max-width:560px){.barin>button{flex:1 1 40%;padding-inline:12px}.barin>.main{flex:1 1 100%;order:-1}.stick .barin{flex-wrap:nowrap}.stick .barin>button{flex:1;order:0;font-size:16px;padding-inline:8px}}
+@media(max-width:560px){.barin>button{flex:1 1 40%;padding-inline:12px}.barin>.main{flex:1 1 100%;order:-1}.stick .barin{flex-wrap:nowrap}.stick .barin>button{flex:1 1 auto;order:0;font-size:16px;padding-inline:8px}}
 
 /* ---------- 알림 ---------- */
 .note,.err,.busy{padding:13px 16px;border-radius:var(--rt);margin:14px 0}.note{background:var(--ask-bg);color:#4d3000}.err{background:var(--bad-bg);color:var(--bad);font-weight:600}.err .row{margin:8px 0 0}
@@ -194,7 +194,7 @@ details>summary{cursor:pointer;min-height:44px;padding-block:9px;font-weight:700
 .busyt{flex:1 1 200px;min-width:0}.busyt b{display:block;line-height:1.45}.busyt small{display:block;font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}.busy button{white-space:nowrap}
 .bartop .busy,.bartop .err{margin:0}.bartop .err .row{margin:8px 0 0}@media(max-width:860px){.bartop .busy,.bartop .err{margin-bottom:10px}}
 [data-screen=chat] .busy{margin-top:0}[aria-busy=true] :is(input,textarea,select,.chips label){opacity:.6}
-@media(max-width:560px){.tabs{gap:16px}.tabs button{font-size:15px}.steps{gap:4px}.steps li{flex:1 1 auto}.steps button{font-size:13px;letter-spacing:-.02em;white-space:nowrap}.nav .brand:lang(vi){font-size:16px}.meter{flex-wrap:wrap}.meter span{padding:9px 8px;font-size:14px}.toolbar button{padding-inline:4px;font-size:14px}.txt,.fact .main{font-size:17px}.quote{margin-left:0}.langs{font-size:16px;letter-spacing:-.02em;padding:0 30px 0 2px}}
+@media(max-width:560px){.tabs{gap:16px;overflow-x:auto;scrollbar-width:none}.tabs button{font-size:15px;white-space:nowrap;flex:none}.steps{gap:4px}.steps li{flex:1 1 auto}.steps button{font-size:13px;letter-spacing:-.02em;white-space:nowrap}.nav .brand:lang(vi){font-size:16px}.meter{flex-wrap:wrap}.meter span{padding:9px 8px;font-size:14px}.toolbar button{padding-inline:4px;font-size:14px}.txt,.fact .main{font-size:17px}.quote{margin-left:0}.langs{font-size:16px;letter-spacing:-.02em;padding:0 30px 0 2px}}
 /* 폭 350px 아래의 좁은 폰: 베트남어 단계 이름이 서로 겹치지 않게 */
 @media(max-width:350px){.steps{gap:3px}.steps button:lang(vi){font-size:12px;letter-spacing:-.045em}.brand:lang(vi),.brand:lang(en),.brand:lang(zh){font-size:15px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
@@ -937,13 +937,19 @@ html[data-screen=documents] .doc-toolbar{margin:2px 0 10px}
 .op-panel .src{margin:0 0 12px}
 .op-panel .row{margin-top:4px}
 @media(max-width:1023px){.op-2col .op-side{margin-top:14px}}
-/* 모바일: 서류 탭 4개가 한 줄에 들어가게(아이콘을 접고 글자를 조금 줄인다) */
+/* 모바일: 서류 탭 4개는 2×2 그리드(베트남어처럼 긴 번역 글자가 겹치거나 잘리지 않게, 아이콘은 접는다) */
 @media(max-width:560px){
-  .doc-toolbar .seg:first-child button{padding-inline:6px;font-size:14.5px;gap:0}
+  .doc-toolbar .seg:first-child{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;width:100%;padding:4px;border-radius:18px;overflow:visible}
+  .doc-toolbar .seg:first-child button{min-width:0;width:100%;min-height:44px;padding:6px 10px;border-radius:12px;font-size:14px;line-height:1.25;white-space:normal;justify-content:center;gap:0}
   .doc-toolbar .seg:first-child button svg{display:none}
   .doc-onepager{padding:22px 18px 22px}
   .op-title{font-size:20px}
   .op-bi-line{grid-template-columns:56px minmax(0,1fr)}
+}
+/* 아주 좁은 폰(360px 등): 'One-page proposal' 같은 영문 탭도 한 줄에 들어가게 글자를 조금 줄인다 */
+@media(max-width:380px){
+  .doc-toolbar .seg:first-child button{font-size:13.5px;padding-inline:6px}
+  .tabs{gap:10px}
 }
 /* 인쇄·PDF: 1장 제안 종이 한 장만 A4로 깔끔하게 */
 @media print{

@@ -5,6 +5,7 @@ import { copyText, selectAll } from '../copy.js';
 import { written } from '../text/index.js';
 import { Btn, Sheet, Status, Tag, TwoLang } from './ui.jsx';
 import { away, checkPost, choose, chosen } from '../flow.js';
+import { payText } from '../words.js';
 import KB from '../data/koreanBreakdown.json';
 import { explainTerms } from '../jobTerms.js';
 
@@ -29,6 +30,8 @@ export function KoreanRow({ job }) {
     <span className="kb-item"><b>{t('읽기')}</b> <Dots n={r} /></span>
   </span>;
 }
+/* 번역이 없어 한국어 원문이 그대로 남는 값(예: 실제 공고의 'TOPIK 4급 이상')은 lang="ko"로 감싼다 */
+const koLang = s => (typeof s === 'string' && /[가-힣]/.test(s) ? <span lang="ko">{s}</span> : s);
 /* 상세 창: 이 공고가 실제로 뭘 하는지 3영역으로 풀어 쓴 상자. 근거는 공고 원문 그대로 */
 export function KoreanBox({ job }) {
   const S = useStore(), t = useT(), b = breakdownOf(job?.id);
@@ -100,8 +103,8 @@ export function JobSheet({ m, inline }) {
   const S = useStore(), t = useT(), ends = useEnds(), p = m.job, picked = S.pick === p.id, l = m.link;
   const close = () => set({ sheet: null });
   return <Panel inline={inline} title={<span lang="ko">{p.title}</span>} name={p.title} onClose={close} foot={picked ? (inline ? <Tag kind="ok">{t('고른 공고 ✓')}</Tag> : <Btn main onClick={close}>{t('고른 공고 ✓')}</Btn>) : <Btn main onClick={() => choose(p.id)}>{t('이 공고 고르기')}</Btn>}>
-    <p className="mute" lang="ko">{[p.company, p.area, p.employment, p.salary && '연봉 ' + p.salary].filter(Boolean).join(' · ')}</p>
-    <p><Tag kind="mine">{ends(p.deadline)}</Tag> {p.korean && <><Tag>{t('한국어')} {t(p.korean)}</Tag> </>}{t(p.category)}</p>
+    <p className="mute" lang="ko">{[p.company, p.area, p.employment, payText(p.salary)].filter(Boolean).join(' · ')}</p>
+    <p><Tag kind="mine">{ends(p.deadline)}</Tag> {p.korean && <><Tag>{t('한국어')} {koLang(t(p.korean))}</Tag> </>}{koLang(t(p.category))}</p>
     {p.duties && <p lang="ko">{p.duties}</p>}
     {m.recheck && <p className="note"><b>{t('다시 확인 필요. ')}</b>{t('팀이 확인한 지 오래된 공고입니다. 아직 모집 중인지 원래 공고에서 먼저 보세요.')}</p>}
     <KoreanBox job={p} />

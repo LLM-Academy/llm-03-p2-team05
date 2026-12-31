@@ -8,6 +8,7 @@ import { ShiftBadge } from '../components/ShiftBadge.jsx';
 import { useEnds } from '../components/jobparts.jsx';
 import { SAMPLE, compareData } from '../compare.js';
 import { canGo, confirmed, go, makeDocsFor, openCompare } from '../flow.js';
+import { payText } from '../words.js';
 
 /* 공고 한 장. side: 'a' | 'b'. rows: 순위가 붙은 경험(배지 포함). out: 순위 밖 경험 */
 function JobCard({ side, m, rows, out, demo, other }) {
@@ -19,7 +20,7 @@ function JobCard({ side, m, rows, out, demo, other }) {
         <p className="cmp-kicker">{t(side === 'a' ? '공고 A' : '공고 B')} · {t(j.category)}</p>
         <h2 id={'cmp-title-' + side} className="cmp-title" lang="ko">{j.title}</h2>
         <p className="cmp-co" lang="ko">{[j.company, j.area].filter(Boolean).join(' · ')}</p>
-        <p className="cmp-pay" lang="ko">{[j.employment, j.salary && '연봉 ' + j.salary].filter(Boolean).join(' · ')}{!j.salary && <span lang={S.ui}> · {t('급여 안 적혀 있음')}</span>}</p>
+        <p className="cmp-pay" lang="ko">{[j.employment, payText(j.salary)].filter(Boolean).join(' · ')}{!j.salary && <span lang={S.ui}> · {t('급여 안 적혀 있음')}</span>}</p>
       </div>
       <Tag kind={j.deadline ? 'mine' : 'ask'}>{ends(j.deadline)}</Tag>
     </header>

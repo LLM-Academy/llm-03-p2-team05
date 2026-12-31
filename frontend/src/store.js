@@ -34,6 +34,11 @@ const KEY = 'busan-job-buddy-2', IDLE = 60 * 60 * 1000;
 /* 잠깐 쓰는 값은 적지 않는다 */
 const SKIP = ['busy', 'long', 'started', 'err', 'note', 'sheet', 'copied'];
 const box = (() => { try { const b = globalThis.sessionStorage; b.setItem(KEY + '-test', '1'); b.removeItem(KEY + '-test'); return b; } catch { return null; } })();
+/* 화면 언어만은 새 탭·재방문에서도 유지되게 localStorage에 따로 적어 둔다. 이름·경험·서류 같은 작업 내용은 지금처럼 이 탭의 sessionStorage에만 둔다 */
+const UI_KEY = 'busan-job-buddy-ui', UI_LANGS = ['ko', 'vi', 'zh', 'en'];
+const store = (() => { try { const b = globalThis.localStorage; b.setItem(UI_KEY + '-test', '1'); b.removeItem(UI_KEY + '-test'); return b; } catch { return null; } })();
+function savedUi() { try { const k = store?.getItem(UI_KEY); return UI_LANGS.includes(k) ? k : ''; } catch { return ''; } }
+function keepUi(ui) { try { if (store && UI_LANGS.includes(ui) && store.getItem(UI_KEY) !== ui) store.setItem(UI_KEY, ui); } catch { /* 넘어간다 */ } }
 /* 저장을 막아 둔 브라우저에서는 false. 화면 안내도 달라진다 */
 export const canKeep = !!box;
 /* 학생이 넣은 것이 있는지. 처음부터 들어 있는 가상 조건과 화면 언어는 세지 않는다 */
@@ -53,14 +58,18 @@ function cleanSlots(v) {
   return out;
 }
 function load() {
+  const kept = savedUi();
   try {
     const { at, state } = JSON.parse(box.getItem(KEY));
-    const s = { ...fresh(state.ui), ...state, pfSlots: cleanSlots(state.pfSlots) };
+    /* 이 탭에 적어 둔 언어가 있으면 그것을, 없으면(새 탭) 지난번에 고른 언어를 쓴다 */
+    const ui = UI_LANGS.includes(state.ui) ? state.ui : (kept || 'ko');
+    const s = { ...fresh(ui), ...state, ui, pfSlots: cleanSlots(state.pfSlots) };
+    keepUi(ui);
     if (!hasWork(s)) return s;
     if (Date.now() - at < IDLE) return { ...s, note: { kind: 'restored', screen: s.screen } };
     box.removeItem(KEY);
-    return { ...fresh(state.ui, state.lang), note: { kind: 'expired', screen: 'start' } };
-  } catch { return fresh(); }
+    return { ...fresh(ui, state.lang), note: { kind: 'expired', screen: 'start' } };
+  } catch { return fresh(kept || 'ko', kept || 'ko'); }
 }
 
 let S = load(), touched = Date.now(), queued = false;
@@ -76,7 +85,7 @@ const later = () => { if (!queued) { queued = true; queueMicrotask(save); } };
 export const get = () => S;
 export function set(patch) {
   S = { ...S, ...(typeof patch === 'function' ? patch(S) : patch) };
-  touched = Date.now(); later();
+  touched = Date.now(); keepUi(S.ui); later();
   subs.forEach(f => f());
 }
 /* 화면과 이 탭에 적어 둔 것을 모두 지운다. 부르던 서버 요청은 flow.js의 clearAll이 먼저 멈춘다 */
