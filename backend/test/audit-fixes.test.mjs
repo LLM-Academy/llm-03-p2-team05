@@ -52,14 +52,15 @@ test('4. 긴 사례 제목의 문장도 고칠 수 있고, 60자가 넘는 제�
   await using({ ai }, async app => assert.equal((await app.call('/api/documents', { consent: true, type: 'portfolio', student, facts, posting })).body.sentences[0].section, '경험 1'))();
 });
 
-test('5. 공고 질문 단계에서도 학생이 바꾼 언어를 따라간다', async () => {
+test('5. 공고 질문 단계에서도 고른 언어로 묻고, 고르지 않았으면 답변 언어를 따라간다', async () => {
   const qa = [{ kind: 'basic', question: 'q', answer: 'Tôi bán hàng.', posting: '' }, { kind: 'posting', question: 'q', answer: 'I helped customers in English.', posting: 'ex01' }];
   for (const done of [false, true]) {
     const ai = (t, x, s) => t === 'posting' ? { done, lang: 'en', about: '고객 응대', question: done ? '' : 'Have you explained products?', question_ko: '제품을 설명해 본 적이 있나요?' } : fakeAI(t, x, s);
     await using({ ai }, async app => {
-      const r = (await app.call('/api/interview/next', { consent: true, student: { ...student, language: 'vi' }, qa, posting })).body;
-      assert.equal(r.question.lang, 'en');
-      if (done) { assert.equal(r.question.kind, 'why'); assert.match(r.question.text, /^Why do you want/); }
+      const go = async language => (await app.call('/api/interview/next', { consent: true, student: { ...student, language }, qa, posting })).body.question;
+      const none = await go(''), en = await go('en'), vi = await go('vi');
+      assert.equal(none.lang, 'en'); assert.equal(en.lang, 'en'); assert.equal(vi.lang, 'vi', '영어로 답했어도 고른 베트남어로 묻는다');
+      if (done) { assert.equal(vi.kind, 'why'); assert.match(vi.text, /^Vì sao bạn muốn/); assert.match(none.text, /^Why do you want/); }
     })();
   }
 });

@@ -3,13 +3,15 @@ import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import * as options from './options.js';
 import { makeAgent } from './agent.js';
-import { AIError, withDailyLimit, requestMeta, clientIP } from './ai.js';
+import { AIError, withDailyLimit, withIPLimit, requestMeta, clientIP } from './ai.js';
 import { privateInfo, mask } from './evidence.js';
 import { validLang } from './lang.js';
 import { needCheck, jobText, postingWarnings, today } from './jobs.js';
 import { verifyCompany } from './companyVerify.js';
 import { visaSignal } from './visaSignal.js';
 import { extractPosting, fetchExternalText, parseExternalUrl, MAX_RAW_TEXT, MAX_URL } from './externalPosting.js';
+import { makeSafeFetch } from './safeFetch.js';
+import { readPostingPage, PAGE_BYTES } from './postingPage.js';
 import { TRACK_IDS, TRACK_PRESETS, BLOCK_IDS, STANDARD_HEADINGS, TOOL_CATALOG } from './docSchema.js';
 import { detectFields } from './jobFields.js';
 import { checkPastedUrl, findHttpsUrl, parsePastedFallback, applyAiFields, pastedJobText, PASTED_MIN, PASTED_MAX } from './pastedJob.js';
@@ -17,6 +19,11 @@ import { checkPastedUrl, findHttpsUrl, parsePastedFallback, applyAiFields, paste
 class HttpError extends Error { constructor(status, code, message) { super(message); this.status = status; this.code = code; } }
 const bad = m => new HttpError(400, 'bad_request', m);
 const AI_MESSAGE = { ai_busy: [429, '지금은 AI를 쓰는 사람이 많습니다. 잠시 뒤에 다시 해 주세요.'], ai_limit: [429, '오늘 쓸 수 있는 AI 횟수를 모두 썼습니다.'], ai_failed: [502, 'AI의 답을 받지 못했습니다. 다시 해 주세요.'] };
+
+/* 공고 주소를 못 읽었을 때. 어느 경우든 글을 붙여넣으면 이어서 할 수 있다 */
+const URL_CLOSED = '이 사이트는 주소만으로 읽을 수 없어요. 공고 내용을 복사해서 아래 칸에 붙여넣어 주세요.';
+const URL_UNREAD = '이 주소에서 공고 내용을 읽지 못했어요. 공고 내용을 복사해서 아래 칸에 붙여넣어 주세요.';
+const URL_LIMIT = '지금은 주소로 읽을 수 있는 횟수를 모두 썼어요. 공고 내용을 복사해서 아래 칸에 붙여넣어 주세요.';
 
 /* ---------- 화면이 보낸 값 검사 ---------- */
 function str(v, name, max, required) {
@@ -171,7 +178,7 @@ const PAGE_HEAD = { 'cache-control': 'no-store', 'x-content-type-options': 'nosn
 
 export function createApp({
   ai, jobs: source, mode = 'fake', origins = [], log = console.log, day, stale, dataSource = 'demo',
-  companyVerifier = verifyCompany, externalFetch = globalThis.fetch, publicDataApiKey = process.env.PUBLIC_DATA_API_KEY,
+  companyVerifier = verifyCompany, externalFetch = makeSafeFetch({ maxBytes: PAGE_BYTES }), publicDataApiKey = process.env.PUBLIC_DATA_API_KEY,
   externalFetchLimit = 100, externalFetchDay = () => new Date().toDateString(),
   serveLegacyUi = process.env.SERVE_LEGACY_UI === 'true', enableExternalAnalyze = process.env.ENABLE_EXTERNAL_ANALYZE === 'true'
 }) {
@@ -179,6 +186,8 @@ export function createApp({
   const agent = makeAgent(ai);
   /* 외부 공고 주소는 하루 횟수 제한을 둔다 (같은 withDailyLimit 패턴). rawText 분석은 제한하지 않는다 */
   const fetchExternalLimited = withDailyLimit(url => fetchExternalText(url, { fetchImpl: externalFetch }), externalFetchLimit, externalFetchDay);
+  /* 학생이 넣은 공고 주소 한 쪽 읽기. 같은 하루 횟수를 쓰고, 한 사람이 다 쓰지 못하게 IP마다도 나눈다 */
+  const readPage = withIPLimit(withDailyLimit(url => readPostingPage(url, { fetchImpl: externalFetch, max: PASTED_MAX }), externalFetchLimit, externalFetchDay), { perMin: 10, perDay: 50 });
   const consent = b => { if (b.consent !== true) throw new HttpError(403, 'no_consent', 'AI로 보내는 데 먼저 동의해야 합니다.'); };
   const GET = {
     /* 기본으로는 옛 화면(backend/public, 비자·회사 확인 포함) 대신 API 상태만 돌려준다. 레거시 화면은 SERVE_LEGACY_UI=true일 때만 */
@@ -223,28 +232,38 @@ export function createApp({
       catch { company = { status: 'unverified', reason: 'api_error', nts: { status: 'unverified', label: '확인 불가', b_stt_cd: '', taxType: '', endDate: '', reason: 'api_error' }, nps: { matched: false, status: 'unverified', workplaceName: '', subscriberCount: null, asOf: '', reason: 'api_error' } }; }
       return { ok: true, source, url: url || null, finalUrl, fetched, notice: '', text, extracted, company, visaSignal: visaSignal(text) };
     },
-    /* 공고 직접 붙여넣기: 글(필수, 100~12,000자)과 원문 링크(선택, https만)를 공고 표준 객체로 정리한다.
+    /* 찾은 공고 넣기: 글(100~12,000자)이나 원문 링크(https만) 가운데 하나는 있어야 한다. 글이 있으면 글을 쓰고, 링크만 있으면 그 쪽을 읽는다. 공고 표준 객체로 정리해 돌려준다.
        AI=claude일 때만 AI로 구조화하고, AI가 실패하거나 AI=fake면 규칙만으로 만든다 */
     '/api/jobs/parse-external': async (b, sig) => {
       if (mode === 'claude') consent(b);
-      const raw = str(b.text, 'text', PASTED_MAX, true);
-      if (raw.length < PASTED_MIN) throw bad('공고 내용이 너무 짧습니다. 100자 이상 붙여넣어 주세요.');
+      const pasted = str(b.text, 'text', PASTED_MAX);
+      if (pasted && pasted.length < PASTED_MIN) throw bad('공고 내용이 너무 짧습니다. 100자 이상 붙여넣어 주세요.');
       const urlIn = str(b.url === undefined || b.url === null ? '' : b.url, 'url', MAX_URL);
       const checked = checkPastedUrl(urlIn);
       if (urlIn && !checked.ok) throw new HttpError(400, 'bad_url', '원문 링크는 https://로 시작하는 주소만 넣을 수 있습니다.');
+      if (!pasted && !checked.url) throw bad('공고 주소나 공고 내용 가운데 하나는 넣어 주세요.');
       const language = readLangField(b.language, 'language');
-      const text = mask(raw);
+      let page = null;
+      if (!pasted) {
+        try { page = await readPage(checked.url); }
+        catch (e) { if (e instanceof AIError && e.code === 'ai_limit') throw new HttpError(429, 'url_limit', URL_LIMIT); throw e; }
+        if (!page.ok) { log('공고 주소를 읽지 못함(' + page.reason + ')'); throw ['paste_only', 'robots'].includes(page.reason) ? new HttpError(422, 'url_closed', URL_CLOSED) : new HttpError(422, 'url_unread', URL_UNREAD); }
+      }
+      const text = mask(page ? page.text : pasted);
       const url = checked.url || findHttpsUrl(text);
-      const base = parsePastedFallback(text, { url, day: day || today() });
+      /* 주소로 읽은 쪽은 조회 수처럼 볼 때마다 바뀌는 글이 섞여 있어, 번호를 주소로 만든다(같은 공고가 두 번 쌓이지 않게) */
+      const base = parsePastedFallback(text, { url, day: day || today(), key: page ? url : '', heading: page?.title });
       let job = base;
       if (mode === 'claude') {
-        try { job = applyAiFields(base, await agent.parsePosting({ text, language }, sig), text); }
+        try { job = applyAiFields(base, await agent.parsePosting({ text, language, page: !!page }, sig), text); }
         catch (e) {
           if (sig?.aborted) throw e;
           log('붙여넣은 공고를 AI로 정리하지 못해 규칙으로 정리했습니다(' + (e?.code || e?.name || 'error') + ')');
         }
       }
-      return { ok: true, job };
+      /* 웹 쪽에는 메뉴가 섞여 있다. 회사, 제목, 하는 일 가운데 하나라도 못 찾았으면 엉뚱한 공고를 보여 주지 말고 붙여넣어 달라고 한다 */
+      if (page && !(job.company && job.title && job.duties)) throw new HttpError(422, 'url_unread', URL_UNREAD);
+      return { ok: true, job, from: page ? 'url' : 'text' };
     },
     '/api/fit': (b, sig) => { const x = { student: readStudent(b.student), facts: readFacts(b.facts, true), posting: readPosting(b.posting, jobs(), true) }; consent(b); return agent.fit(x, sig); },
     '/api/documents': (b, sig) => { const x = { type: pick(b.type, ['letter', 'resume', 'portfolio'], 'type'), student: readStudent(b.student), facts: readFacts(b.facts, true), posting: readPosting(b.posting, jobs(), true) }; x.main = readMain(b.main, x.facts); x.questions = readQuestions(b.questions, x.type); consent(b); return agent.write(x, sig); },

@@ -44,7 +44,7 @@
 ## 로컬에서 도는 것과 다른 점
 
 - `GET /`는 기본으로 JSON 상태만 돌려준다. 옛 vanilla 화면(`backend/public/`, 비자 신호등·회사 확인 포함)은 `SERVE_LEGACY_UI=true`일 때만 나온다.
-- `POST /api/jobs/analyze-external`(외부 공고 주소 분석)은 보완 기획안에서 제외해 기본으로 닫혀 있다. 로컬에서 볼 때만 `ENABLE_EXTERNAL_ANALYZE=true`.
+- `POST /api/jobs/analyze-external`(외부 공고 주소 분석)은 보완 기획안에서 제외해 기본으로 닫혀 있다. 로컬에서 볼 때만 `ENABLE_EXTERNAL_ANALYZE=true`. 화면의 '공고 주소'로 가져오기는 이것과 별개인 `POST /api/jobs/parse-external`이고 늘 열려 있다.
 - AI 호출은 같은 IP에서 1분 60회·하루 180회, 서버 전체로 하루 200회(`AI_DAILY_LIMIT`)까지다. 넘으면 429 `ai_limit`이 오고 서버 전체 한도는 줄지 않는다.
 - AI 키가 비어 있으면 서버는 시작할 때 이유를 알려 주고 멈춘다. 키 없이 화면만 볼 때는 `AI=fake`.
 

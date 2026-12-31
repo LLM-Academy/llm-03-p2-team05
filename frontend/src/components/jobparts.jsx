@@ -4,7 +4,7 @@ import { set, useStore, useT } from '../store.js';
 import { copyText, selectAll } from '../copy.js';
 import { written } from '../text/index.js';
 import { Btn, Sheet, Status, Tag, TwoLang } from './ui.jsx';
-import { choose, chosen, oneStopDocs, parsePaste } from '../flow.js';
+import { choose, chosen, go, oneStopDocs, parsePaste } from '../flow.js';
 import { payText } from '../words.js';
 import KB from '../data/koreanBreakdown.json';
 import { explainTerms } from '../jobTerms.js';
@@ -61,11 +61,11 @@ export function KoreanBox({ job }) {
   </section>;
 }
 /* 상세 창: 공고에 실제로 적힌 말만 보고 헷갈리는 표현을 풀어 준다(접힌 채로 시작) */
-export function JobTerms({ job }) {
+export function JobTerms({ job, open }) {
   const S = useStore(), t = useT(), groups = explainTerms(job);
   if (!groups.length) return null;
   const ui = S.ui || 'ko', n = groups.reduce((a, g) => a + g.items.length, 0);
-  return <details className="terms">
+  return <details className="terms" open={open || undefined}>
     <summary>{t('이 공고에서 헷갈리는 표현 풀어 보기')}<span className="terms-n" aria-hidden="true">{n}</span></summary>
     <p className="src">{t('공고에 적힌 말만 보고 풀어 줘요.')}</p>
     {groups.map(g => <div key={g.id} className="term-group">
@@ -111,7 +111,7 @@ function Panel({ title, name, onClose, foot, footClass, inline, children }) {
   return <section className="inspector" aria-label={name || title}><div className="sheethead"><h3>{title}</h3></div><div className="sheetbody">{children}</div>{foot && <div className={'sheetfoot' + (footClass ? ' ' + footClass : '')}>{foot}</div>}</section>;
 }
 /* 회사에 물어볼 것. 한국어 질문을 한 번에 복사해 회사에 보낼 수 있다 */
-function Ask({ items }) {
+export function Ask({ items }) {
   const t = useT(), box = useRef(null), [done, setDone] = useState('');
   const copy = async () => { const ok = await copyText(items.join('\n')); setDone(ok ? 'ok' : 'manual'); if (!ok) selectAll(box.current.querySelector('ul')); };
   return items?.length > 0 && <div ref={box}><List kind="ask" title={t('회사에 물어볼 것')} items={items} />
@@ -124,8 +124,7 @@ export function JobSheet({ m, inline }) {
   const oneStop = () => { if (!inline) set({ sheet: null }); oneStopDocs(); };
   return <Panel inline={inline} title={<span lang="ko">{p.title}</span>} name={p.title} onClose={close} footClass={picked && !inline ? 'stack' : undefined}
     foot={picked
-      ? (inline ? <><Btn main onClick={oneStop}>{t('서류 한 번에 만들기')}</Btn><Tag kind="ok">{t('고른 공고 ✓')}</Tag></>
-        : <><Btn main onClick={oneStop}>{t('서류 한 번에 만들기')}</Btn><Btn plain onClick={close}>{t('고른 공고 ✓')}</Btn></>)
+      ? <><Btn main onClick={() => go('plan')}>{t('지원 준비하기')}</Btn><Btn plain onClick={oneStop}>{t('서류 한 번에 만들기')}</Btn></>
       : <Btn main onClick={() => choose(p.id)}>{t('이 공고 고르기')}</Btn>}>
     <p className="mute" lang="ko">{[p.company, p.area, p.employment, payText(p.salary)].filter(Boolean).join(' · ')}</p>
     <p><Tag kind="mine">{ends(p.deadline)}</Tag> {p.korean && <><Tag>{!saysKorean(S.ui, p.korean) && t('한국어') + ' '}{koLang(t(p.korean))}</Tag> </>}{koLang(t(p.category))}</p>
@@ -149,7 +148,7 @@ export function JobSheet({ m, inline }) {
       {p.workDays && <Lines kind="mine" title={t('근무 시간')} text={p.workDays} />}</details>}
     <JobTerms job={p} />
     {p.documents && <p className="src">{t('제출 서류: ')}<span lang="ko">{p.documents}</span></p>}
-    <p className="src">{p.url && <><a className="joblink" href={p.url} target="_blank" rel="noopener noreferrer">{t('원문 공고 보기')} ↗</a> · </>}{p.source === 'pasted' ? t('붙여넣은 공고라 원문과 마감일을 꼭 다시 확인하세요.') : t(p.checkedOn + '에 확인한 내용입니다. 지원하기 전에 원래 공고를 다시 보세요.')}</p>
+    <p className="src">{p.url && <><a className="joblink" href={p.url} target="_blank" rel="noopener noreferrer">{t('원문 공고 보기')} ↗</a> · </>}{p.source === 'pasted' ? t('직접 넣은 공고라 원문과 마감일을 꼭 다시 확인하세요.') : t(p.checkedOn + '에 확인한 내용입니다. 지원하기 전에 원래 공고를 다시 보세요.')}</p>
   </Panel>;
 }
 export function PasteSheet({ inline }) {
@@ -158,14 +157,16 @@ export function PasteSheet({ inline }) {
   return <Panel inline={inline} title={S.rec?.jobs.length < FEW ? t('찾은 공고 붙여넣기') : t('다른 공고 붙여넣기')} onClose={close} footClass="stack"
     foot={<><Btn main onClick={parsePaste}>{t('이 공고 분석하기')}</Btn><Btn plain onClick={close}>{t('닫기')}</Btn></>}>
     <div className="pasteform">
-      <p className="mute">{t('공고 내용을 그대로 붙여 넣으세요. 회사·직무·조건·업무를 정리해 목록 맨 위에 추가합니다. 전화번호와 이메일은 지웁니다.')}</p>
-      <label htmlFor="post">{t('공고 본문 (필수)')}</label>
-      <textarea id="post" rows={9} lang="ko" value={S.text} maxLength={12000} placeholder={t('예: 회사명, 모집 직무, 업무 내용, 자격 요건, 근무 지역, 마감일을 공고에서 그대로 복사해 붙여넣으세요.')} onChange={e => set({ text: e.target.value })} />
-      <p className="src">{len} / 12,000 · {t('100자 이상 붙여넣어 주세요.')}</p>
-      <label htmlFor="paste-url">{t('원문 링크 (선택)')}</label>
-      <input id="paste-url" type="url" inputMode="url" value={S.pasteUrl || ''} maxLength={2000} placeholder="https://..." onChange={e => set({ pasteUrl: e.target.value })} />
-      <p className="src">{t('https://로 시작하는 주소만 넣을 수 있어요.')}</p>
+      <p className="mute">{t('공고 주소나 공고 내용 가운데 하나만 넣으면 돼요. 회사·직무·업무를 정리해 목록 맨 위에 추가합니다.')}</p>
+      <label htmlFor="paste-url">{t('공고 주소')}</label>
+      <input id="paste-url" type="url" inputMode="url" autoComplete="off" value={S.pasteUrl || ''} maxLength={2000} placeholder="https://..." onChange={e => set({ pasteUrl: e.target.value })} />
+      <p className="src">{t('고용24, 공공기관, 대학, 회사 홈페이지의 공고는 주소만 넣어도 돼요.')}</p>
+      {/* 주소를 못 읽으면 "아래 칸에 붙여넣어 주세요"가 바로 이 자리에 나온다 */}
       <Status />
+      <label htmlFor="post">{t('공고 내용')}</label>
+      <p className="src">{t('사람인, 잡코리아 같은 채용 사이트의 공고는 내용을 복사해서 넣어 주세요. 전화번호와 이메일은 지웁니다.')}</p>
+      <textarea id="post" rows={6} lang="ko" value={S.text} maxLength={12000} placeholder={t('예: 회사명, 모집 직무, 업무 내용, 자격 요건, 근무 지역, 마감일을 공고에서 그대로 복사해 붙여넣으세요.')} onChange={e => set({ text: e.target.value })} />
+      <p className="src">{len} / 12,000 · {t('100자 이상 붙여넣어 주세요.')}</p>
     </div>
   </Panel>;
 }
@@ -174,7 +175,7 @@ export function Found() {
   const S = useStore(), t = useT();
   return <section className="found">
     <h2>{t('직접 찾은 공고가 있나요?')}</h2>
-    <p>{t('고용24나 사람인에서 본 공고를 붙여 넣으면, 그 공고에 맞춰 서류를 만들어요.')}</p>
+    <p>{t('공고 주소나 공고 내용을 넣으면, 그 공고에 맞춰 서류를 만들어요.')}</p>
     <Btn main={!chosen(S)} onClick={() => set({ sheet: 'paste' })}>{t('찾은 공고 붙여넣기')}</Btn>
   </section>;
 }
@@ -183,7 +184,7 @@ export function More() {
   const S = useStore(), t = useT(), near = S.rec?.near || [];
   return <div className="more">
     {!(S.rec?.jobs.length < FEW) && <button type="button" className="pastebtn" onClick={() => set({ sheet: 'paste' })}>
-      <b>{t('다른 공고 붙여넣기')}</b><span>{t('공고 내용을 붙여넣으면 이 목록 맨 위에 추가돼요')}</span>
+      <b>{t('다른 공고 붙여넣기')}</b><span>{t('공고 주소나 내용을 넣으면 이 목록 맨 위에 추가돼요')}</span>
     </button>}
     {near.length > 0 && <details className="card relax"><summary>{t('조건 조금 완화해서 더 보기')}<span className="cnt">{near.length}</span></summary>
       <p className="src">{t('조건 하나만 맞지 않아 숨겨 둔 공고예요. 걸린 이유를 보고 지원할 수 있는지 직접 판단해 보세요.')}</p>

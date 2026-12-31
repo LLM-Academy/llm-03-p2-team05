@@ -14,13 +14,14 @@ import Profile from './screens/Profile.jsx';
 import Chat from './screens/Chat.jsx';
 import Experience from './screens/Experience.jsx';
 import Jobs from './screens/Jobs.jsx';
+import Plan from './screens/Plan.jsx';
 import Fit from './screens/Fit.jsx';
 import Documents from './screens/Documents.jsx';
 import Compare from './screens/Compare.jsx';
 import Alba from './screens/Alba.jsx';
 import { OneStopSheet } from './components/OneStop.jsx';
 
-const SCREENS = { start: Start, alba: Alba, profile: Profile, chat: Chat, experience: Experience, jobs: Jobs, fit: Fit, documents: Documents, compare: Compare };
+const SCREENS = { start: Start, alba: Alba, profile: Profile, chat: Chat, experience: Experience, jobs: Jobs, plan: Plan, fit: Fit, documents: Documents, compare: Compare };
 /* 단계 칸을 누르면 갈 화면 */
 const STEP_SCREEN = ['profile', 'chat', 'experience', 'jobs', 'documents'];
 /* 좁은 화면(≤560px)에서는 언어 메뉴를 짧은 이름(VI·中文·EN·한국)으로 줄여 OhMyJob 로고와 나란히 맞춘다 */
@@ -88,7 +89,8 @@ export default function App() {
       </div>}
       {step >= 0 && <ol className="in steps">{STEPS.map((s, i) => {
         const to = STEP_SCREEN[i], can = i !== step && canGo(to);
-        return <li key={i} className={i === step ? 'on' : i < step ? 'done' : ''} aria-current={i === step ? 'step' : undefined}>
+        const part = i === step && S.prog !== null;
+        return <li key={i} className={i === step ? (part ? 'on filling' : 'on') : i < step ? 'done' : ''} style={part ? { '--p': Math.round(S.prog * 100) + '%' } : undefined} aria-current={i === step ? 'step' : undefined}>
           <button type="button" disabled={!can || !!S.busy} onClick={() => go(to)}>{t(s)}</button></li>;
       })}</ol>}
     </header>

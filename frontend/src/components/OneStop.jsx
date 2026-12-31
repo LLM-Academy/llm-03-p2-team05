@@ -4,6 +4,7 @@ import { Check, X } from 'lucide-react';
 import { useStore, useT } from '../store.js';
 import { TEXT } from '../text/index.js';
 import { Btn, Sheet, Status } from './ui.jsx';
+import { Dori } from './Dori.jsx';
 import { closeOneStop, showMadeDocs } from '../flow.js';
 
 const LABEL = { fit: '1/4 공고 조건 비교', letter: '2/4 자기소개서', resume: '3/4 이력서', portfolio: '4/4 포트폴리오' };
@@ -20,6 +21,7 @@ export function OneStopSheet() {
       : <Btn main onClick={closeOneStop}>{t('닫기')}</Btn>)
     : undefined;
   return <Sheet title={t('서류 한 번에 만들기')} onClose={closeOneStop} foot={foot} footClass={os.stopped && made ? 'stack' : undefined}>
+    {!os.stopped && <Dori className="os-dori" pose={os.done ? 'yay' : 'write'} size={132} />}
     <p className="mute">{t('공고에 맞춰 4가지를 차례로 만듭니다. 중간에 멈추면 만든 서류는 그대로 남아요.')}</p>
     <ol className="os-steps">{os.steps.map((st, i) => <li key={st.key} className={'os-step ' + st.status}>
       <span className="os-mark" aria-hidden="true">{st.status === 'done' || st.status === 'reused' ? <Check size={16} strokeWidth={3} /> : st.status === 'running' ? <span className="spin" /> : st.status === 'failed' ? <X size={16} strokeWidth={3} /> : <i>{i + 1}</i>}</span>

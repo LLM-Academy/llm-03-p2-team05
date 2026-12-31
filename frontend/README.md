@@ -32,6 +32,7 @@ npm run build    # dist/에 올릴 파일
 | #chat 경험 대화 | screens/Chat.jsx | interview/next |
 | #experience 경험 확인 | screens/Experience.jsx | facts |
 | #jobs 공고 (상세·붙여넣기는 위에 뜨는 창) | screens/Jobs.jsx | jobs/recommend, postings/check |
+| #plan 지원 준비 (마감까지 할 일 5개, 캘린더) | screens/Plan.jsx, 계산은 plan.js (`npm test`) | 없음 |
 | #fit 맞춰 보기 | screens/Fit.jsx | fit |
 | #documents 서류와 근거 확인 | screens/Documents.jsx | documents(letter·resume·portfolio), documents/verify |
 | #compare 두 공고 비교 | screens/Compare.jsx | 없음 (이미 받은 추천·확인한 경험으로 계산. 공고를 아직 안 불러왔으면 jobs/recommend) |
