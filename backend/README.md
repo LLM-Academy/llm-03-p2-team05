@@ -17,7 +17,7 @@ npm install && npm start
 1. `npm install` (`@anthropic-ai/sdk`가 `package.json`에 들어 있다)
 2. `.env.example`을 `.env`로 복사하고 `AI=claude`, `ANTHROPIC_API_KEY=...`를 넣는다.
 
-키는 `.env`에만 적는다. 화면 코드나 저장소에 올리지 않는다. 키가 비어 있으면 서버는 시작할 때 이유를 알려 주고 멈춘다. 하루 AI 호출은 `AI_DAILY_LIMIT`(기본 500, `.env.example`·`render.yaml` 200), 같은 IP는 1분 `AI_IP_LIMIT_PER_MIN`(20)·하루 `AI_IP_DAILY_LIMIT`(60)번까지다.
+키는 `.env`에만 적는다. 화면 코드나 저장소에 올리지 않는다. 키가 비어 있으면 서버는 시작할 때 이유를 알려 주고 멈춘다. 하루 AI 호출은 `AI_DAILY_LIMIT`(기본 500, `.env.example`·`render.yaml` 200), 같은 IP는 1분 `AI_IP_LIMIT_PER_MIN`(60)·하루 `AI_IP_DAILY_LIMIT`(180)번까지다.
 
 ## 회사별 한 장 작업물 (`POST /api/documents/one-pager`)
 

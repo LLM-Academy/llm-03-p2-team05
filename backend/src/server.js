@@ -41,7 +41,9 @@ if (mode === 'claude') {
   if (!key) delete env.ANTHROPIC_API_KEY; // 빈 값이면 ANTHROPIC_AUTH_TOKEN으로 인증한다
   let client;
   try { client = new sdk.default(); } catch (e) { stop('AI=claude 설정을 읽지 못했습니다: ' + (e?.message || e)); }
-  const daily = count('AI_DAILY_LIMIT', 500), perMin = count('AI_IP_LIMIT_PER_MIN', 20), perDay = count('AI_IP_DAILY_LIMIT', 60);
+  const daily = count('AI_DAILY_LIMIT', 500), perMin = count('AI_IP_LIMIT_PER_MIN', 60), perDay = count('AI_IP_DAILY_LIMIT', 180);
+  /* 배포한 곳에 설정이 빠져도 알 수 있게 실제로 쓰는 값을 남긴다 */
+  console.log(`AI 제한: 전체 하루 ${daily}번, 같은 IP 하루 ${perDay}번, 1분 ${perMin}번`);
   /* IP 제한을 바깥에 두어, IP 제한에 걸린 요청은 서버 전체의 하루 한도를 쓰지 않는다 */
   ai = withIPLimit(withDailyLimit(claudeAI(client, { model: env.AI_MODEL || undefined }), daily), { perMin, perDay });
 } else if (mode !== 'fake') stop('AI는 fake나 claude여야 합니다.');

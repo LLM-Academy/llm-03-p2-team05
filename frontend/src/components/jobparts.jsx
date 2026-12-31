@@ -8,6 +8,7 @@ import { choose, chosen, go, oneStopDocs, parsePaste } from '../flow.js';
 import { payText } from '../words.js';
 import KB from '../data/koreanBreakdown.json';
 import { explainTerms } from '../jobTerms.js';
+import { matchText } from '../matchText.js';
 
 /* ---------- 한국어 실력 구체화: 미리 만들어 둔 3영역(말하기·듣기/쓰기/읽기) 수준 ---------- */
 const SKILLS = [['speaking', '말하기·듣기'], ['writing', '쓰기'], ['reading', '읽기']];
@@ -102,8 +103,13 @@ export function useEnds() {
   const t = useT();
   return d => (!d ? t('마감일 확인 필요') : d === '상시' ? t('상시 채용') : t(Number(d.slice(5, 7)) + '월 ' + Number(d.slice(8)) + '일 마감'));
 }
+/* 화면 언어로 옮겨 보여 준다. both면(회사에 보낼 질문) 복사될 한국어도 아래에 함께 둔다 */
+function Said({ text, both }) {
+  const S = useStore(), t = useT(), said = S.ui !== 'ko' && matchText(text, t);
+  return said ? <>{said}{both && <span className="ko" lang="ko">{text}</span>}</> : <span lang="ko">{text}</span>;
+}
 function List({ kind, title, items }) {
-  return items?.length > 0 && <div className={'list ' + kind}><Tag kind={kind}>{title} {items.length}</Tag><ul>{items.map((x, i) => <li key={i} lang="ko">{x}</li>)}</ul></div>;
+  return items?.length > 0 && <div className={'list ' + kind}><Tag kind={kind}>{title} {items.length}</Tag><ul>{items.map((x, i) => <li key={i}><Said text={x} both={kind === 'ask'} /></li>)}</ul></div>;
 }
 /* 줄로 나뉜 글(자격 요건·우대 사항·복리 후생 등). 붙여넣은 공고 상세에서 보여 준다 */
 function Lines({ kind, title, text }) {
@@ -195,7 +201,7 @@ export function More() {
       <p className="src">{t('조건 하나만 맞지 않아 숨겨 둔 공고예요. 걸린 이유를 보고 지원할 수 있는지 직접 판단해 보세요.')}</p>
       <ul className="nearlist">{near.map(m => <li key={m.id}>
         <b lang="ko">{m.company} {m.title}</b>
-        <span className="whyline">{t('걸린 이유:')} <span lang="ko">{m.reason}</span></span>
+        <span className="whyline">{t('걸린 이유:')} <Said text={m.reason} /></span>
       </li>)}</ul>
     </details>}
   </div>;

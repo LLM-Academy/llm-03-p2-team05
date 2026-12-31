@@ -5,6 +5,7 @@ import { Check } from 'lucide-react';
 import { set, useStore, useT } from '../store.js';
 import { DoriSay } from '../components/Dori.jsx';
 import { Bar, Btn, Page, Sheet, Status } from '../components/ui.jsx';
+import { FormFill } from '../components/FormFill.jsx';
 import { Ask, JobTerms, useEnds } from '../components/jobparts.jsx';
 import { applied, compare, docDone, fits, go, hasDoc, markPlan, planOf, showJobs } from '../flow.js';
 import { alarmsFor, daysLeft, dayStrip, dorisMood, googleCalendar, icsFile, planSteps, STEPS, today } from '../plan.js';
@@ -95,11 +96,13 @@ export default function Plan() {
       </button>
       {s.key === 'apply' && s.done && <Btn small plain onClick={() => markPlan({ applied: '' })}>{t('아직 안 했어요')}</Btn>}
     </li>)}</ol>
+    {now === 'apply' && <div className="linkrow"><Btn small plain onClick={() => setOpen('fill')}>{t('지원서 칸 채우기')} ›</Btn></div>}
     <Bar stick top={S.busy || S.err ? <Status /> : null}>
       <Btn main onClick={main[1]}>{main[0]}</Btn>
       {asking ? <Btn onClick={() => markPlan({ applied: day })}>{t('지원했어요')}</Btn> : dated && <Btn onClick={() => setOpen('cal')}>{t('캘린더에 마감일 넣기')}</Btn>}
     </Bar>
     {open === 'read' && <Explain job={job} ask={ask} onClose={() => setOpen('')} />}
+    {open === 'fill' && <FormFill onClose={() => setOpen('')} />}
     {open === 'cal' && <Calendar job={job} left={left} onClose={() => setOpen('')} />}
   </Page>;
 }
