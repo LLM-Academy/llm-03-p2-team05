@@ -53,10 +53,10 @@ export default function Chat({ opt }) {
   const quick = v => { set({ draft: v }); answer(); };
   /* 빠른 답은 대화 언어로. 화면 언어로 아직 대화할 수 없으면(중국어, 영어) 학생이 읽을 수 있게 화면 언어로 보여 주고 그대로 보낸다 */
   const no = on(4) && !opt.languages[S.ui] ? S.ui : S.lang, NO = tr(no, '없어요');
-  /* 입력칸을 글 길이에 맞춘다. 가장 큰 높이는 styles.css의 .grow-box */
+  /* 입력칸을 글 길이에 맞춘다. 가장 큰 높이는 styles.css의 .grow-box. scrollHeight는 소수점을 버리므로 1을 더해야 한 줄일 때 스크롤 막대가 생기지 않는다 */
   useLayoutEffect(() => {
     const e = box.current; if (!e || !on(1)) return;
-    const y = scrollY; e.style.height = 'auto'; e.style.height = e.scrollHeight + e.offsetHeight - e.clientHeight + 'px'; if (scrollY !== y) scrollTo(0, y);
+    const y = scrollY; e.style.height = 'auto'; e.style.height = e.scrollHeight + e.offsetHeight - e.clientHeight + 1 + 'px'; if (scrollY !== y) scrollTo(0, y);
   }, [S.draft, open, S.busy]);
   const label = i => on(2) && order(S.qa, i) > 0 && t(order(S.qa, i) === MAX ? '마지막 질문' : (S.qa[i].posting ? '공고 질문 ' : '질문 ') + order(S.qa, i));
   const about = x => x.about ? <span className="meta"><span className="metak">{t('공고에서')}</span><span lang="ko">{x.about}</span></span> : null;

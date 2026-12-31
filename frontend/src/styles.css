@@ -83,13 +83,15 @@ fieldset{border:0;padding:0;margin:0 0 22px}fieldset:last-child{margin:0}legend{
 .consent{font-size:15px;margin-bottom:16px;padding:0}
 .bar.stick{position:sticky;bottom:0;z-index:4;background:#fff;border-top:1px solid var(--line);box-shadow:0 -8px 20px -12px rgba(15,29,36,.18);padding-block:14px calc(14px + env(safe-area-inset-bottom))}
 .barnote{margin:0 0 10px}
-@media(min-width:861px){.bar.stick{margin-inline:-14px;padding-inline:14px;display:flex;align-items:center;justify-content:space-between;gap:24px}.bar.stick .bartop{flex:1}.barnote{margin:0}.bar.stick .barin{flex-wrap:nowrap;flex:none}}
+@media(min-width:861px){.bar.stick{margin-inline:-14px;padding-inline:14px;display:flex;align-items:center;justify-content:space-between;gap:24px}.bar.stick .bartop{flex:1}.barnote{margin:0}.bar.stick .barin{flex-wrap:nowrap;flex:none}
+  /* 기다리는 칸이나 오류가 뜨면 버튼과 나란히 두지 않고 윗줄을 통째로 쓴다(나란히 두면 글이 좁게 접히고 취소 버튼이 칸 밖으로 나간다) */
+  .bar.stick:has(.busy,.err){flex-wrap:wrap;justify-content:flex-end;gap:12px}.bar.stick .bartop:has(.busy,.err){flex:1 1 100%}}
 @media(max-width:860px){.bar.stick{margin-inline:-20px;padding-inline:20px}.barnote{font-size:14px;line-height:1.45}}
 @media(max-width:560px){.barin>button{flex:1 1 40%;padding-inline:12px}.barin>.main{flex:1 1 100%;order:-1}.stick .barin{flex-wrap:nowrap}.stick .barin>button{flex:1 1 auto;order:0;font-size:16px;padding-inline:8px}}
 
 /* ---------- 알림 ---------- */
 .note,.err,.busy{padding:13px 16px;border-radius:var(--rt);margin:14px 0}.note{background:var(--ask-bg);color:#4d3000}.err{background:var(--bad-bg);color:var(--bad);font-weight:600}.err .row{margin:8px 0 0}
-.busy{scroll-margin-block:16px 100px;background:var(--soft);color:var(--fink);display:flex;gap:12px;align-items:center}@media(max-width:560px){.busy{flex-wrap:wrap}.busy button{flex:1 1 100%}}
+.busy{scroll-margin-block:16px 100px;background:var(--soft);color:var(--fink);display:flex;gap:12px;align-items:center}.busy button{flex:none}@media(max-width:560px){.busy{flex-wrap:wrap}.busy button{flex:1 1 100%}}
 .spin{width:20px;height:20px;border-radius:50%;border:3px solid #0002;border-top-color:var(--chk);animation:r 1s linear infinite;flex:none;display:inline-block}
 @keyframes r{to{transform:rotate(360deg)}}
 .tag{display:inline-block;font-size:14px;font-weight:700;border-radius:8px;padding:2px 10px;line-height:1.7;background:var(--tint);color:var(--tink)}
@@ -896,7 +898,7 @@ html[data-screen=documents] .doc-toolbar{margin:2px 0 10px}
 .donecard-spark i:nth-child(3){left:30px;top:8px;width:8px;height:8px;background:#FBE08B}
 .donecard-spark i:nth-child(4){left:20px;top:18px;width:5px;height:5px;background:#8ed9ce;animation:twinkle 2.6s ease-in-out infinite}
 @keyframes twinkle{0%,100%{opacity:.35}50%{opacity:1}}
-.donecard-cta{display:flex;width:100%;margin-top:14px;min-height:54px;border-radius:14px;font-size:17px}
+.donecard-cta{display:flex;justify-content:center;width:100%;margin-top:14px;min-height:54px;border-radius:14px;font-size:17px}
 /* 입체 버튼: 아래 청록 두께가 눌리면 사라진다 */
 .tc{box-shadow:0 3px 0 #074E53;transition:transform .08s ease,box-shadow .08s ease}
 .tc:hover:not(:disabled){box-shadow:0 3px 0 #074E53}

@@ -9,9 +9,22 @@ test('도리 그림마다 움직임 값이 있다', () => {
   assert.deepEqual(Object.keys(RIG).sort(), pics);
   for (const [k, r] of Object.entries(RIG)) {
     assert.ok(r.eyes.length <= 2 && r.parts.length <= 3, k);
-    for (const x of [...r.eyes.flat(), ...r.parts.flatMap(p => p.slice(0, 6)), r.floor]) assert.ok(x > 0 && x < 400, k);
+    for (const x of [...r.eyes.flat(), ...r.parts.flatMap(p => p.slice(0, 6)), r.floor, ...r.neck]) assert.ok(x > 0 && x < 400, k);
     const m = moveAt(r, 1.3);
-    assert.equal(m.eye.length, 8); assert.equal(m.area.length, 12); assert.equal(m.turn.length, 12); assert.ok(m.turn.every(Number.isFinite), k);
+    assert.equal(m.eye.length, 8); assert.equal(m.area.length, 12); assert.equal(m.turn.length, 12); assert.ok([m.lean, m.tilt, m.hop, ...m.turn].every(Number.isFinite), k);
+  }
+});
+
+test('몸짓은 갑자기 튀지 않고, 한 번 움직이면 쉰다', () => {
+  for (const [k, r] of Object.entries(RIG)) {
+    let before = null, rest = 0;
+    for (let i = 0; i < 900; i++) {
+      const m = moveAt(r, i / 30), now = [m.lean, m.tilt, ...r.parts.map((_, j) => m.turn[j * 4 + 2])].map(x => x * 180 / Math.PI).concat(m.hop);
+      if (before) now.forEach((x, j) => assert.ok(Math.abs(x - before[j]) < 5, k + ' ' + j + '번 값이 ' + (i / 30).toFixed(2) + '초에 튄다'));
+      const a = r.act(i / 30); if ([a.lean, a.head, a.hop, ...a.turn].every(x => !x || Math.abs(x) < .01)) rest++;
+      before = now;
+    }
+    assert.ok(rest / 900 > .15, k + '가 쉬는 시간 ' + Math.round(rest / 9) + '%');
   }
 });
 
