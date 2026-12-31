@@ -568,7 +568,7 @@ export default {
   '사진·정치성향·희망연봉처럼 한국에서 보지 않는 항목은 과하게 적지 않아요.': 'Skip items Korean employers do not look at, such as photo, political leaning or desired salary.',
   '단순한 직무 나열 대신 상황 → 한 일 → 결과 순서의 근거 있는 문장으로 써요.': 'Instead of listing tasks, write grounded sentences in the order situation → what you did → result.',
   '1장 안팎의 짧은 호흡으로, 겸손함과 근거의 균형을 맞춰요.': 'Keep it short, around one page, balancing modesty with concrete evidence.',
-  'I 중심의 액션 동사 대신 한국 신입다운 차분한 존댓말(~haetseumnida)로 써요.': 'Instead of "I"-led action verbs, use calm Korean polite endings (~haetseumnida) fitting a new hire.',
+  'I 중심의 액션 동사 대신 한국 신입다운 차분한 존댓말(~했습니다)로 써요.': 'Instead of "I"-led action verbs, use calm Korean polite endings (~haetseumnida) fitting a new hire.',
   '수치 과장과 추상어(synergy, passionate)는 빼고 검증된 사실만 적어요.': 'Drop inflated numbers and buzzwords (synergy, passionate); write only verified facts.',
   '지원 동기와 입사 후 계획을 짧은 문단으로 분명하게 보여 줘요.': 'State your motivation and plans after joining clearly in short paragraphs.',
   '영어권': 'English',

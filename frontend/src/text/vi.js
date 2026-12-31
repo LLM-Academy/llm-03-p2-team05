@@ -568,7 +568,7 @@ export default {
   '사진·정치성향·희망연봉처럼 한국에서 보지 않는 항목은 과하게 적지 않아요.': 'Ảnh, khuynh hướng chính trị, mức lương mong muốn... là những mục ở Hàn Quốc không xem đến nên đừng ghi quá nhiều.',
   '단순한 직무 나열 대신 상황 → 한 일 → 결과 순서의 근거 있는 문장으로 써요.': 'Thay vì liệt kê công việc đơn thuần, hãy viết câu có căn cứ theo thứ tự tình huống → việc đã làm → kết quả.',
   '1장 안팎의 짧은 호흡으로, 겸손함과 근거의 균형을 맞춰요.': 'Giữ nhịp ngắn gọn khoảng một trang, cân bằng giữa sự khiêm tốn và căn cứ cụ thể.',
-  'I 중심의 액션 동사 대신 한국 신입다운 차분한 존댓말(~haetseumnida)로 써요.': 'Thay vì động từ hành động chủ ngữ "I", hãy dùng kính ngữ điềm tĩnh kiểu nhân viên mới Hàn Quốc (~haetseumnida).',
+  'I 중심의 액션 동사 대신 한국 신입다운 차분한 존댓말(~했습니다)로 써요.': 'Thay vì động từ hành động chủ ngữ "I", hãy dùng kính ngữ điềm tĩnh kiểu nhân viên mới Hàn Quốc (~haetseumnida).',
   '수치 과장과 추상어(synergy, passionate)는 빼고 검증된 사실만 적어요.': 'Bỏ số liệu phóng đại và từ trừu tượng (synergy, passionate), chỉ ghi sự thật đã được kiểm chứng.',
   '지원 동기와 입사 후 계획을 짧은 문단으로 분명하게 보여 줘요.': 'Thể hiện rõ lý do ứng tuyển và kế hoạch sau khi vào làm bằng những đoạn ngắn.',
   '영어권': 'Tiếng Anh',

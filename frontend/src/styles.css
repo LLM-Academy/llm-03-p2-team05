@@ -1005,7 +1005,7 @@ html[data-screen=documents] .doc-toolbar{margin:2px 0 10px}
 .kb-skill b{font-weight:700}
 .kb-desc{display:block;min-width:0;margin-top:1px;font-size:15px;line-height:1.5;color:var(--ink)}
 .kb-ev{margin-top:6px;font-size:14px;color:var(--mute)}
-.kb-ev summary{display:flex;align-items:center;font-weight:600}
+.kb-ev summary{display:flex;align-items:center;gap:6px;font-weight:600}
 .kb-ev ul{margin:0 0 2px;padding-left:18px;list-style:disc}
 .kb-ev li{margin:3px 0;line-height:1.5}
 .kb-ev li b{color:var(--ink);font-weight:600;margin-right:4px}
@@ -1028,7 +1028,7 @@ html[data-screen=documents] .doc-toolbar{margin:2px 0 10px}
 .extra-cond{padding-block:6px}.extra-cond>summary{font-size:17px;color:var(--pth);padding-block:14px}.extra-cond[open]>summary{padding-bottom:6px}.extra-cond[open]{padding-bottom:20px}
 .consent-box{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px}
 .bar.stick .consent-box .consent{margin-bottom:0}
-.consent-more summary{display:inline;min-height:0;padding:0;font-size:13.5px;font-weight:600;color:var(--mute);text-decoration:underline;text-underline-offset:3px;list-style:none}
+.consent-more summary{display:inline-block;min-height:44px;line-height:44px;padding:0 12px 0 0;font-size:13.5px;font-weight:600;color:var(--mute);text-decoration:underline;text-underline-offset:3px;list-style:none}
 .consent-more summary::-webkit-details-marker{display:none}
 .consent-more summary::after{content:" \25BE";font-size:10px}
 .consent-more[open] summary::after{content:" \25B4"}
