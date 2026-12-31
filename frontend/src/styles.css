@@ -1324,6 +1324,8 @@ footer .wipe-link:hover:not(:disabled){background:none;color:var(--ink);text-dec
 .quiz-top .qprog-n{margin-left:auto;min-width:0;height:auto;padding:0;border:0;background:none;box-shadow:none;color:var(--mute);font-size:14px;font-weight:600}
 .quiz-back{flex:none;width:44px;height:44px;min-height:44px;padding:0;margin-left:-10px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;color:var(--mute)}
 .dsay{display:flex;align-items:center;gap:16px;margin-bottom:22px}
+.dori{position:relative;display:block}.dori img,.dori canvas{display:block;width:100%;height:100%;object-fit:contain}.dori canvas{position:absolute;inset:0}.dori canvas[hidden]{display:none}
+.os-dori{width:132px;height:132px;margin:0 auto 6px}@media(max-height:640px){.os-dori{width:84px;height:84px}}
 .dsay-pic{flex:none;width:132px;height:132px;object-fit:contain;animation:dori-hop .42s ease}
 @keyframes dori-hop{0%{transform:translateY(0) scale(1)}35%{transform:translateY(-10px) scale(1.03)}70%{transform:translateY(0) scale(1.02,.98)}100%{transform:none}}
 .dsay-bubble{position:relative;flex:1;border:2px solid var(--line);border-radius:20px;padding:16px 18px;background:#fff;font-size:18px;font-weight:600;line-height:1.5;overflow-wrap:anywhere}
@@ -1378,7 +1380,7 @@ footer .wipe-link:hover:not(:disabled){background:none;color:var(--ink);text-dec
 @media(max-height:560px){.dsay-pic{width:60px;height:60px}.dsay{margin-bottom:10px}.chatq .expchips,.chatq .cheer,.chatq .qhint{display:none}}
 
 /* ========== 화면 덜어내기(2026-12-31): 꼭 필요한 것만 두고 나머지는 접는다 ========== */
-.hero2-dori{width:180px;height:180px;object-fit:contain;margin-bottom:10px}
+.hero2-dori{width:180px;height:180px;margin-bottom:10px}
 .foot-more summary,.docmore>summary,.docmore details summary,.fitmore>summary,.restsents>summary,.alba-opt>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}
 footer .foot-more~.wipe-link{min-height:44px;padding-inline:0;font-size:14px}
 .foot-more summary{font-weight:600;text-decoration:underline;text-underline-offset:3px}.foot-more span{display:block;margin-bottom:6px}
