@@ -28,7 +28,7 @@ html[data-screen=start] .site-head{position:sticky;top:0;z-index:8;background:rg
 .head-in{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:72px;position:relative}
 .brand{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:10px;min-height:44px;font-size:20px;font-weight:800;letter-spacing:-.03em;white-space:nowrap}
 .brand:focus-visible{outline:3px solid var(--pt);outline-offset:3px}
-.brand-mark{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:10px;background:var(--pt);color:#fff;flex:none}
+.brand-mark{display:block;width:34px;height:34px;flex:none}
 .langs{margin-left:auto;width:auto;min-height:44px;padding:0 34px 0 14px;font-size:15px;font-weight:700;border-radius:999px;border-color:var(--line);background-color:#fff}
 .steps{display:flex;gap:8px;padding-bottom:8px}
 .steps li{flex:1;border-top:4px solid var(--line)}.steps .done,.steps .on{border-color:var(--ink)}
@@ -39,7 +39,7 @@ footer{border-top:1px solid var(--line);background:#FAFCFC;padding-block:28px ca
 footer .in{display:flex;flex-direction:column;align-items:flex-start;gap:6px}footer button{margin-top:10px}
 button.danger{background:var(--bad);border-color:var(--bad);color:#fff}button.danger:hover:not(:disabled){background:#8f1d17}.sheetfoot{gap:10px}
 @media(max-width:900px){
-  .head-in{min-height:60px;gap:4px}.brand{flex:1;font-size:18px}.brand-mark{width:30px;height:30px;border-radius:9px}
+  .head-in{min-height:60px;gap:4px}.brand{flex:1;font-size:18px}.brand-mark{width:30px;height:30px}
 }
 
 /* ---------- 화면 틀: 왼쪽 제목, 오른쪽 내용 ---------- */

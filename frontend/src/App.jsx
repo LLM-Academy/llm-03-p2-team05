@@ -2,7 +2,7 @@
    주소의 #뒤가 화면 이름이다(#profile, #chat …). 휴대폰의 뒤로 가기도 된다.
    머리에는 이름과 언어 고르기만 둔다. 화면 이동은 진행 단계 칸과 각 화면의 버튼이 맡는다 */
 import { useEffect, useRef, useState } from 'react';
-import { Sparkles } from 'lucide-react';
+import symbol from './assets/symbol.png';
 import { canKeep, get, hasWork, set, useStore, useT } from './store.js';
 import { STEPS, STEP_OF } from './words.js';
 import { LANGS } from './text/index.js';
@@ -68,7 +68,7 @@ export default function App() {
   return <>
     <header className="site-head">
       <div className="in head-in">
-        <button type="button" className="brand" disabled={!!S.busy} onClick={() => go('start')}><span className="brand-mark" aria-hidden="true"><Sparkles size={17} /></span>{t('부산취업짝꿍')}</button>
+        <button type="button" className="brand" disabled={!!S.busy} onClick={() => go('start')}><img className="brand-mark" src={symbol} alt="" />OhMyJob</button>
         <select className="langs" aria-label={t('화면 언어')} value={S.ui} onChange={e => pickUi(e.target.value)}>{LANGS.map(([k, n]) => <option key={k} value={k} lang={k}>{n}</option>)}</select>
       </div>
       {step >= 0 && <ol className="in steps">{STEPS.map((s, i) => {
