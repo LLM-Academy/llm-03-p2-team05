@@ -32,7 +32,7 @@ function Sentence({ s, cv, onOpen }) {
     {S.lang !== 'ko' && S.trans && s.native && <p className="src" lang={S.lang}>{s.native}</p>}
     {s.reason && !mine && <p className={'why ' + s.status} lang="ko">{s.reason}</p>}
     {cv && on && <div className="period"><label htmlFor={'p' + s.key}>{t('한 기간')}</label>
-      <input id={'p' + s.key} value={s.period || ''} maxLength={100} placeholder="예: 2026년 3월부터 5개월" onChange={e => patchSentence(s.key, { period: e.target.value })} />
+      <input id={'p' + s.key} value={s.period || ''} maxLength={100} placeholder={t('예: 2026년 3월부터 5개월')} onChange={e => patchSentence(s.key, { period: e.target.value })} />
       {!s.period && <p className="src">{t('비어 있으면 직접 적어 주세요. 이력서에 한국어로 들어갑니다.')}</p>}</div>}
     <div className="acts">
       {refs.length > 0 && <Btn small plain onClick={() => onOpen(s)}>{t('근거 ')}{refs.length} ›</Btn>}

@@ -32,7 +32,7 @@ export function OutputPreview() {
   return <section className="outp" aria-labelledby="out-title">
     <div className="in out-grid">
       <Reveal className="out-copy">
-        <h2 className="out-title" id="out-title">{t('말은 편하게 하세요.\n검증은 짝꿍이 합니다.')}</h2>
+        <h2 className="out-title" id="out-title">{t('말은 편하게 하세요.\n검증은 OhMyJob이 합니다.')}</h2>
         <p className="out-sub">{t('생각나는 대로 모국어로 말하면, 근거 없는 과장은 거르고 면접에서 읽히는 내 말투로 정리해요.')}</p>
       </Reveal>
       <Reveal className="out-media" delay={120}>

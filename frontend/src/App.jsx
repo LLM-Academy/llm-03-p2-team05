@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import symbol from './assets/symbol.png';
 import { canKeep, get, hasWork, set, useStore, useT } from './store.js';
 import { STEPS, STEP_OF } from './words.js';
-import { LANGS } from './text/index.js';
+import { LANGS, LANGS_SHORT } from './text/index.js';
 import { api, isMock } from './api.js';
 import { canGo, clearAll, go, stop } from './flow.js';
 import { Sheet, Status } from './components/ui.jsx';
@@ -23,9 +23,16 @@ import { OneStopSheet } from './components/OneStop.jsx';
 const SCREENS = { start: Start, alba: Alba, profile: Profile, chat: Chat, experience: Experience, jobs: Jobs, fit: Fit, documents: Documents, compare: Compare };
 /* 단계 칸을 누르면 갈 화면 */
 const STEP_SCREEN = ['profile', 'chat', 'experience', 'jobs', 'documents'];
+/* 좁은 화면(≤560px)에서는 언어 메뉴를 짧은 이름(VI·中文·EN·한국)으로 줄여 OhMyJob 로고와 나란히 맞춘다 */
+const NARROW_Q = '(max-width: 560px)';
+function useNarrow() {
+  const [narrow, setNarrow] = useState(() => !!globalThis.matchMedia?.(NARROW_Q).matches);
+  useEffect(() => { const m = globalThis.matchMedia?.(NARROW_Q); if (!m) return; const f = () => setNarrow(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, []);
+  return narrow;
+}
 
 export default function App() {
-  const S = useStore(), t = useT(), [boot, setBoot] = useState({ opt: null, schema: null, mode: '', fail: false }), [wipe, setWipe] = useState(false);
+  const S = useStore(), t = useT(), narrow = useNarrow(), [boot, setBoot] = useState({ opt: null, schema: null, mode: '', fail: false }), [wipe, setWipe] = useState(false);
   useEffect(() => {
     /* 서류 양식(직무 프리셋·도구 목록)은 doc-schema에서 받는다. 없거나 옛 서버여도 화면은 일반 양식으로 뜨게 둔다 */
     Promise.all([api('options'), api('health'), api('doc-schema').catch(() => null)]).then(([opt, h, schema]) => {
@@ -59,9 +66,10 @@ export default function App() {
   useEffect(() => { document.documentElement.lang = S.ui === 'zh' ? 'zh-CN' : S.ui; document.title = 'OhMyJob'; }, [S.ui]);
 
   const Screen = SCREENS[S.screen] || Start, step = STEP_OF[S.screen];
-  /* 화면 언어를 바꾸면, 대화를 시작하기 전이고 대화 언어를 따로 고르지 않았을 때만 대화 언어도 함께 바꾼다 */
+  /* 화면 언어를 바꾸면 대화 언어도 함께 바꾼다. 대화가 이미 있어도 헤더에서 ko/vi/zh/en을 고르면
+     다음 질문이 바로 그 언어로 나오고, 질문의 한국어 뜻 줄은 화면 언어가 한국어일 때만 기본으로 켠다 */
   const talk = k => (boot.opt?.languages[k] ? k : 'ko');
-  const pickUi = k => set(s => (!s.qa.length && s.lang === talk(s.ui) ? { ui: k, lang: talk(k) } : { ui: k }));
+  const pickUi = k => set(s => { const l = talk(k); return { ui: k, lang: l, gloss: l === 'ko' }; });
   /* 기다리는 동안에는 내용을 바꾸지 못하게 한다. 읽고 펼쳐 보는 것과 취소는 된다 */
   const hold = e => {
     if (!S.busy || !e.target.closest('button,input,textarea,select,label') || e.target.closest('.busy,summary,.x') || e.key === 'Tab') return;
@@ -71,7 +79,7 @@ export default function App() {
     <header className="site-head">
       <div className="in head-in">
         <button type="button" className="brand" disabled={!!S.busy} onClick={() => go('start')}><img className="brand-mark" src={symbol} alt="" />OhMyJob</button>
-        <select className="langs" aria-label={t('화면 언어')} value={S.ui} onChange={e => pickUi(e.target.value)}>{LANGS.map(([k, n]) => <option key={k} value={k} lang={k}>{n}</option>)}</select>
+        <select className="langs" aria-label={t('화면 언어')} value={S.ui} onChange={e => pickUi(e.target.value)}>{(narrow ? LANGS_SHORT : LANGS).map(([k, n]) => <option key={k} value={k} lang={k}>{n}</option>)}</select>
       </div>
       {/* 투트랙: 시작 화면과 알바 화면에서는 단계 칸 대신 깔끔한 2개 탭만 둔다 */}
       {(S.screen === 'start' || S.screen === 'alba') && <div className="in tracks" role="tablist" aria-label={t('서비스 고르기')}>
@@ -93,8 +101,7 @@ export default function App() {
     </main>
     <footer><div className="in"><span>{t('완성한 글은 직접 읽고 직접 내세요. 대신 지원하지 않아요.')}</span>
       <span>{t('비자가 궁금하면 외국인종합안내센터(국번 없이 1345)에 물어보세요. 이 서비스는 비자 허가를 보장하지 않아요.')}</span>
-      <span>{canKeep ? t('쓰던 내용은 우리 서버가 아니라 이 브라우저에만 7일 동안 저장돼요. 공용 컴퓨터면 다 쓴 뒤 맨 아래의 "모두 지우기"를 눌러 주세요.') : t('이 브라우저에서는 쓰던 내용을 남길 수 없어요. 새로고침하면 지워져요.')}</span>
-      {hasWork(S) && <button type="button" className="small" onClick={() => setWipe(true)}>{t('모두 지우기')}</button>}</div></footer>
+      <span>{canKeep ? t('쓰던 내용은 우리 서버가 아니라 이 브라우저에만 7일 동안 저장돼요. 공용 컴퓨터면 다 쓴 뒤 맨 아래의 "모두 지우기"를 눌러 주세요.') : t('이 브라우저에서는 쓰던 내용을 남길 수 없어요. 새로고침하면 지워져요.')}{hasWork(S) && <> · <button type="button" className="wipe-link" onClick={() => setWipe(true)}>{t('모두 지우기')}</button></>}</span></div></footer>
     <OneStopSheet />
     {wipe && <Sheet title={t('모두 지울까요?')} onClose={() => setWipe(false)} foot={<><button type="button" onClick={() => setWipe(false)}>{t('그대로 두기')}</button><button type="button" className="danger" onClick={() => { setWipe(false); clearAll(); }}>{t('모두 지우기')}</button></>}>
       <p>{t('내 조건, 대화, 고른 공고, 서류가 이 브라우저에서 지워져요. 되돌릴 수 없으니 필요한 글은 먼저 복사해 두세요.')}</p>

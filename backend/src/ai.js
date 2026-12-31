@@ -37,9 +37,9 @@ export function claudeAI(client, { model = 'claude-opus-5-6', log = console.log 
 }
 
 /* 가짜 AI: 키 없이 화면을 만들 때 쓴다. 근거 없음과 직접 확인 상태도 볼 수 있게 일부러 섞는다 */
-/* 가짜 AI의 언어: 화면이 알려 준 값, 없으면 답변의 글자로 어림한다. 정해진 질문은 한국어, 베트남어, 영어만 있고 나머지는 영어로 묻는다 */
-const FAKE_Q = { ko: '그때 어떤 일을 맡았나요?', vi: 'Lúc đó bạn phụ trách việc gì?', en: 'What was your role at that time?' };
-const FAKE_P = { ko: '다른 사람의 질문에 답해 준 경험이 있나요? 없으면 없다고 해도 됩니다.', vi: 'Bạn đã từng giúp ai giải đáp thắc mắc chưa? Nếu chưa có, bạn cứ nói là chưa có.', en: 'Have you ever answered other people\'s questions? If not, just say so.' };
+/* 가짜 AI의 언어: 화면이 알려 준 값, 없으면 답변의 글자로 어림한다. 질문 표에 없는 언어는 영어로 묻는다 */
+const FAKE_Q = { ko: '그때 어떤 일을 맡았나요?', vi: 'Lúc đó bạn phụ trách việc gì?', zh: '那时你负责什么工作？', en: 'What was your role at that time?' };
+const FAKE_P = { ko: '다른 사람의 질문에 답해 준 경험이 있나요? 없으면 없다고 해도 됩니다.', vi: 'Bạn đã từng giúp ai giải đáp thắc mắc chưa? Nếu chưa có, bạn cứ nói là chưa có.', zh: '你有过回答别人问题的经历吗？没有的话直接说没有也可以。', en: 'Have you ever answered other people\'s questions? If not, just say so.' };
 export async function fakeAI(task, { input }) {
   const said = [...(input.qa || []).map(x => x.answer), ...(input.facts || []).map(f => f.quote || '')].join(' ');
   const lang = validLang(input.student?.language) || guessLang(said), other = lang && lang !== 'ko';

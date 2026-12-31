@@ -4,6 +4,7 @@ import { startApp, students } from './helper.js';
 import { fakeAI } from '../src/ai.js';
 import { buildSources, checkSentence, quantities } from '../src/evidence.js';
 import { guessLang, langName } from '../src/lang.js';
+import { HOW_KO, makeAgent } from '../src/agent.js';
 
 const { language, ...noLang } = students[0].student;
 const using = (opt, f) => async () => { const app = await startApp(opt); try { await f(app); } finally { await app.close(); } };
@@ -22,6 +23,50 @@ test('영어로 말한 경험도 한국어 근거로 정리하고, 언어 코드
   const r = await app.call('/api/facts', { consent: true, student: noLang, qa: [{ kind: 'basic', question: 'q', answer: 'I worked at a cafe for 1 year.' }] });
   assert.equal(r.status, 200); assert.equal(r.body.lang, 'en'); assert.match(r.body.facts[0].ko, /1 year/);
 }));
+
+test('중국어(zh) 정해진 질문 5종은 AI 번역 호출 없이 중국어로 바로 나온다', async () => {
+  const calls = [], ai = (t, x, s) => { calls.push(t); return t === 'question' ? { done: true, lang: 'zh', question: '', question_ko: '' } : fakeAI(t, x, s); };
+  const agent = makeAgent(ai), zh = { ...students[0].student, language: 'zh' };
+  const first = await agent.nextQuestion({ student: zh, qa: [] });
+  assert.equal(first.question.kind, 'basic'); assert.equal(first.question.lang, 'zh'); assert.match(first.question.text, /最难忘/);
+  /* 답변을 한국어로 적어도 화면에서 고른 대화 언어(zh)를 따른다 */
+  const how = await agent.nextQuestion({ student: zh, qa: [{ kind: 'basic', question: first.question.text, answer: '카페에서 아르바이트를 했어요.' }] });
+  assert.equal(how.question.ko, HOW_KO); assert.equal(how.question.lang, 'zh'); assert.match(how.question.text, /具体/);
+  assert.deepEqual(calls, [], '첫 질문과 HOW는 표에서 바로 꺼내 AI를 부르지 않는다');
+  /* 다른 경험도 있나요(OTHER) */
+  const other = await agent.nextQuestion({ student: zh, qa: [{ kind: 'basic', question: 'q', answer: 'a' }, { kind: 'basic', question: HOW_KO, answer: 'b' }] });
+  assert.equal(other.question.kind, 'basic'); assert.match(other.question.text, /其他经历/); assert.equal(other.question.lang, 'zh');
+  assert.deepEqual(calls, ['question'], '되묻기 질문(AI) 뒤 done이면 OTHER를 zh 표에서 꺼낸다');
+  /* 공고 질문을 마친 뒤 WHY → PLAN */
+  const posting = { key: 'ex01', text: '해운대 매장 판매 담당' };
+  const pqa = [{ kind: 'basic', question: 'q', answer: 'a', posting: '' }, { kind: 'posting', question: 'q', answer: 'a', posting: 'ex01' }, { kind: 'posting', question: 'q', answer: 'a', posting: 'ex01' }];
+  const why = await agent.nextQuestion({ student: zh, qa: pqa, posting });
+  assert.equal(why.question.kind, 'why'); assert.equal(why.question.lang, 'zh'); assert.match(why.question.text, /应聘/);
+  const plan = await agent.nextQuestion({ student: zh, qa: [...pqa, { kind: 'why', question: 'q', answer: 'a', posting: 'ex01' }], posting });
+  assert.equal(plan.question.kind, 'plan'); assert.equal(plan.question.lang, 'zh'); assert.match(plan.question.text, /进入这家公司/);
+  assert.deepEqual(calls, ['question'], '고정 질문 5종은 zh 표에서 바로 나와 AI를 부르지 않는다');
+});
+
+test('student.language(ko·vi·en·zh)가 고정 질문에 정확히 반영된다', async () => {
+  const expect = { ko: /학교, 아르바이트/, vi: /Hãy kể về/, en: /remember most/, zh: /最难忘/ };
+  for (const lang of Object.keys(expect)) {
+    const calls = [], ai = (t, x, s) => { calls.push(t); return fakeAI(t, x, s); };
+    const agent = makeAgent(ai), student = { ...students[0].student, language: lang };
+    const r = await agent.nextQuestion({ student, qa: [] });
+    assert.equal(r.question.lang, lang); assert.match(r.question.text, expect[lang]); assert.equal(calls.length, 0, lang + ' 첫 질문은 AI 호출 0');
+    /* 답변 언어와 상관없이 화면이 보낸 student.language를 따른다 */
+    const h = await agent.nextQuestion({ student, qa: [{ kind: 'basic', question: r.question.text, answer: 'Tôi làm thêm ở quán cà phê.' }] });
+    assert.equal(h.question.lang, lang); assert.equal(h.question.ko, HOW_KO); assert.match(h.question.text, lang === 'ko' ? /구체적으로/ : lang === 'vi' ? /cụ thể/ : lang === 'en' ? /how exactly/ : /具体/);
+  }
+});
+
+test('중국어 대화 요청이 HTTP로도 고정 질문을 중국어로 돌려준다', async () => {
+  const calls = [], ai = (t, x, s) => { calls.push(t); return fakeAI(t, x, s); };
+  await using({ ai }, async app => {
+    const r = await ask(app, { student: { ...students[0].student, language: 'zh' }, qa: [] });
+    assert.equal(r.question.lang, 'zh'); assert.match(r.question.text, /最难忘/); assert.equal(calls.length, 0);
+  })();
+});
 
 test('잘못된 언어 값은 돌려보내고, 빈 값은 받는다', using({}, async app => {
   const go = l => app.call('/api/facts', { consent: true, student: { ...noLang, language: l }, qa: [{ kind: 'basic', question: 'q', answer: 'a' }] }).then(r => r.status);
