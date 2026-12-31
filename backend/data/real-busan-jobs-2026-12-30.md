@@ -1,11 +1,13 @@
 # 실제 부산 외국인·베트남 유학생 공고 15건 초안 (원문 확인 기준)
 
+> **지금 표는 49건입니다(2026-12-31 기준 모집 중 44건). 아래의 15건, 10건은 처음 조사한 수입니다.** 더한 공고는 "2026-12-31 추가"와 "두 번째 추가"에 있습니다.
+>
 > **2026-12-31 라이브 기본 공고 표입니다.** 서버(`server.js`)가 이 문서와 같은 폴더의 CSV(`backend/data/real-busan-jobs-2026-12-30.csv`, 15건)를 기본으로 읽어, **서버가 켜진 날(한국 날짜) 기준 모집 중인 공고만** 보여 줍니다(`openOnly`). 2026-12-31 기준 **10건(real01~real10)만 노출**되고, 마감된 연습용 5건(real11~real15)은 자동으로 빠집니다. 가상 공고 30건은 `JOBS_FILE=../subin/2026-12-29-가상-공고-30건.csv`로 지정할 때만 씁니다.
 > **출처가 서로 다른 부분:** ① `real02` 마감일은 인크루트 2027-01-14와 사람인 재공고 2027-01-28이 달라 CSV `마감일` 칸에 둘 다 적었습니다(서버는 앞의 날짜 2027-01-14로 읽습니다. 2026-12-31 원문 확인 시 인크루트 페이지는 2027-01-14 23:59 마감). ② `real10` 근무지는 워크24·사람인 목록의 "부산 부산진구"와 공고 설명문의 "경남 창원시 성산구 창곡로 40"이 달라 확인이 필요합니다(CSV는 부산진구로 적고 메모. 2026-12-31 워크24 원문의 근무 예정지·주소는 부산 부산진구, 창원 문구는 원문에 없었습니다). 자세한 내용은 아래 "합치기 전에 확인이 필요한 것" 참고.
 
 - **작성일 / 확인 날짜:** 2026-12-30
 - **작성:** AI 조사(서브에이전트, 읽기 전용 조사)
-- **CSV:** `backend/data/real-busan-jobs-2026-12-30.csv` (UTF-8 BOM, 25컬럼, 헤더는 `subin/2026-12-29-가상-공고-30건.csv`와 동일)
+- **CSV:** `backend/data/real-busan-jobs-2026-12-30.csv` (UTF-8 BOM, 27컬럼. 끝의 `필수 국적`·`우대 국적`을 빼면 헤더는 `subin/2026-12-29-가상-공고-30건.csv`와 동일)
 - **쓰는 곳:** 라이브 기본 공고 표(서버 `openOnly`로 오늘 기준 모집 중 공고만 노출). 산문 문서·표는 이 CSV의 근거 기록이다.
 - **원칙:** 원문 페이지에 적힌 내용만 채웠다. 원문에 없는 항목은 빈 칸(`""`)으로 두었다. 업무 내용은 옮겨 적지 않고 짧게 요약했다.
 - **상태 구분:** CSV에는 상태 칸이 없으므로 **현재 모집 중 10건(real01~real10)** 과 **모집 마감(연습용) 5건(real11~real15)** 을 이 문서의 표와 아래 목록으로 구분해 두었다. 합칠 때 상태가 필요하면 이 목록을 기준으로 하거나 `마감일`로 거른다. 2026-12-30 기준 상태이며 이후 바뀔 수 있다.
@@ -25,6 +27,64 @@
 | real08 | 에듀랩 부산 | 프리랜서 영어 특별활동 보조강사 | 부산 중구/전역 | 비자 상관없음(D-2 가능) | (우대: 한국어 Intermediate) | 시급 35,000원부터 | 2027-02-14 | 코워크 | https://kowork.kr/post/9099 |
 | real09 | 주식회사 이커넥트 | 마케팅 아르바이트(지원·번역·리서치) | 부산 해운대구 | C-4, D-2, D-4, D-10, H-1, F-1, F-2, F-3, F-4, F-5, F-6 | TOPIK 4급 이상 | 시급 12,000원 | 2026-12-31 | 잡플로이 | https://www.jobploy.kr/ko/recruit/officegeneral-affairs-busan-busan-marketing-part-time-staff |
 | real10 | (주)현전사 | Physical AI 경력 필드 엔지니어 | 부산 부산진구 | D-10, E-7 | (미기재) | 회사 내규(면접 후 결정) | 2027-01-07 | 워크24(마이부산 경유) | https://www.work24.go.kr/wk/a/b/1500/empDetailAuthView.do?infoTypeCd=CSI&infoTypeGroup=tb_workinfogubun&wantedAuthNo=55785599 |
+
+### 2026-12-31 추가 (모집 중 5건, 원문 확인)
+
+D-10 학생에게 맞는 공고가 적어 더했다. 사람인 공고 원문을 열어 확인했고, `real17`과 `real18`의 비자와 한국어 수준은 사람인의 외국인 채용 사이트 코메이트의 부산 목록에 적힌 값이다. 그래서 이 문서의 "15건", "10건"은 2026-12-30 처음 조사한 수이고, 지금 표는 20건(2026-12-31 기준 모집 중 15건)이다.
+
+| 번호 | 회사 | 직무 | 근무 지역 | 비자 | 한국어 | 연봉 | 마감일 | 원문 링크 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| real16 | 픽쓰 | 동남아권 해외 마케팅 담당자(베트남, 태국) | 부산진구 | (미기재) | (미기재) | 면접 후 결정 | 채용 시 마감 | https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55870504 |
+| real17 | (주)씨넷 | 선박 사이버보안팀 기술 수행 엔지니어 | 영도구 | E-7 | 기초 회화 가능 | 회사 내규 | 채용 시 마감 | https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55675582 |
+| real18 | 고모텍(주) | HA연구실 설계원 | 강서구 | D-10, E-7, F-5, F-6, 확인필요 | 일상 대화 가능 | 연봉 3,600만원 | 2027-01-14 | https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55844652 |
+| real19 | (주)아델라태산 | 호텔 아델라 프런트팀 | 영도구 | (미기재) | (미기재) | 면접 후 결정 | 2027-01-31 | https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55940530 |
+| real20 | 퀸즈파크여성병원 | 외국인 환자 통역 및 마케팅 | 해운대구 | (미기재) | (미기재) | 면접 후 결정 | 2027-02-21 | https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55913375 |
+
+- **비자가 미기재인 3건:** 외국인을 뽑는다고 적혀 있지 않다. `real16`은 베트남어, `real19`는 베트남어를 우대한다고만 적혀 있고, `real20`은 어떤 언어인지 적혀 있지 않다. 화면에서는 "D-10 비자도 지원할 수 있나요?"를 회사에 물어볼 것으로 보여 준다.
+- **마감일이 빈 2건:** "채용 시 마감"이라 날짜를 비웠다. 언제든 닫힐 수 있으니 1월 4일과 발표 전날 원문을 다시 연다.
+- **넣지 않은 것:** 엠케이디 Agent AI 개발자는 마이부산에 "모집 중"으로 남아 있지만 원문에서는 마감됐다. 씨넷 기술 설계 엔지니어는 2027-01-03 마감이라 뺐다. 부산에서 외국인을 뽑는 신입 웹 개발 공고는 찾지 못했다.
+
+### 2026-12-31 두 번째 추가 (일반 공고 29건, 원문 확인)
+
+마케팅·사무·판매·통역 공고가 적어 국적 제한이 적혀 있지 않은 **일반 공고**를 더했다(real21~real49). 사람인과 고용24 원문을 하나씩 열어 확인했다. 지금 표는 **49건(2026-12-31 기준 모집 중 44건, 2027-01-08 기준 42건)**이고, 위의 15건·20건은 그 전에 조사한 수다.
+
+| 번호 | 회사 | 직무 | 근무 지역 | 비자 | 필수 언어 | 급여 | 마감일 | 원문 링크 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| real21 | (주)엘시티매니지먼트 | 엘시티 더 레지던스 호텔 프런트 | 해운대구 | (미기재) | - | 연봉 3,000만원 | 상시 | https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55942616 |
+| real22 | (주)아이에이치엠 | 호텔토브 객실영업 프런트 | 중구 | (미기재) | - | 면접 후 결정 | 2027-01-20 | https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55941262 |
+| real23 | 남부공항서비스(주) | 김해국제공항 고객지원 (기간제) | 강서구 | (미기재) | - | 월급 264만원 | 2027-01-13 | https://www.work24.go.kr/wk/a/b/1500/empDetailAuthView.do?wantedAuthNo=K130232612300035&infoTypeCd=VALIDATION&infoTypeGroup=tb_workinfoworknet |
+| real24 | (주)골프프렌드 | 해운대점 골프용품 판매·고객응대 | 해운대구 | (미기재) | - | 연봉 3,620만원 | 2027-01-10 | https://www.work24.go.kr/wk/a/b/1500/empDetailAuthView.do?wantedAuthNo=K130112612240004&infoTypeCd=VALIDATION&infoTypeGroup=tb_workinfoworknet |
+| real25 | (주)로얄드림투어 | 여행 상담·예약 담당 (하나투어 공식인증예약센터) | 사하구 | (미기재) | - | 월급 223만원 이상 | 2027-02-27 (채용 시까지, 고용24에 걸린 날짜) | https://www.work24.go.kr/wk/a/b/1500/empDetailAuthView.do?wantedAuthNo=K130052612280013&infoTypeCd=VALIDATION&infoTypeGroup=tb_workinfoworknet |
+| real26 | (주)큐로드 | 글로벌 고객지원(CS) 담당 (중국어) | 해운대구 | (미기재) | 중국어 | 면접 후 결정 | 2027-01-11 | https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55926486 |
+| real27 | (주)에이치와이지 | 해외영업 | 해운대구 | (미기재) | 영어 | 면접 후 결정 | 2027-01-29 | https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55964755 |
+| real28 | (주)두양테크 | 해외영업 (조선 기자재·선박엔진 부품) | 동구 | (미기재) | - | 면접 후 결정 | 2027-01-31 | https://www.work24.go.kr/wk/a/b/1500/empDetailAuthView.do?wantedAuthNo=235078&infoTypeCd=KOS&infoTypeGroup=tb_workinfogubun |
+| real29 | 한국유수압 | 유압 부품 해외 영업·관리 | 강서구 | (미기재) | 영어 | 연봉 3,200만원 ~ 5,000만원 | 2027-02-27 (채용 시까지, 고용24에 걸린 날짜) | https://www.work24.go.kr/wk/a/b/1500/empDetailAuthView.do?wantedAuthNo=K130232612280059&infoTypeCd=VALIDATION&infoTypeGroup=tb_workinfoworknet |
+| real30 | (주)옥광엔지니어링 | 해외영업부 영업관리 | 사상구 | (미기재) | - | 연봉 3,300만원 ~ 3,800만원 (협의) | 2027-01-17 | https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55880761 |
+| real31 | (주)지비엘에스 | 중화권·국내 영업보조 | 강서구 | (미기재) | 중국어 | 면접 후 결정 | 2027-01-22 | https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55914604 |
+| real32 | 영미 | 화장품 글로벌 마케팅·경영지원 | 금정구 | (미기재) | - | 시급 10,700원 이상 | 2027-01-11 (채용 시까지, 고용24에 걸린 날짜) | https://www.work24.go.kr/wk/a/b/1500/empDetailAuthView.do?wantedAuthNo=K130112611120037&infoTypeCd=VALIDATION&infoTypeGroup=tb_workinfoworknet |
+| real33 | 자연가득찬 | 브랜드 콘텐츠 디자이너 (SNS 마케팅) | 강서구 | (미기재) | - | 월급 250만원 ~ 350만원 | 2027-02-02 (채용 시까지, 고용24에 걸린 날짜) | https://www.work24.go.kr/wk/a/b/1500/empDetailAuthView.do?wantedAuthNo=K130232612080007&infoTypeCd=VALIDATION&infoTypeGroup=tb_workinfoworknet |
+| real34 | (주)에스더블유플래닛 | 인테리어 콘텐츠 마케터 (레몬하우스) | 금정구 | (미기재) | - | 면접 후 결정 | 2027-01-29 | https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55963696 |
+| real35 | (주)스마트빅 | 글로벌 게임 서비스 운영·번역 | 해운대구 | (미기재) | - | 연봉 3,000만원 | 2027-02-01 | https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55740686 |
+| real36 | 세신유엔씨(주) | 중국어 통역·제품 발주 | 강서구 | F-2, F-5, F-6 외 | 중국어 | 시급 13,000원 | 2027-02-27 (채용 시까지, 고용24에 걸린 날짜) | https://www.work24.go.kr/wk/a/b/1500/empDetailAuthView.do?wantedAuthNo=K130232612290026&infoTypeCd=VALIDATION&infoTypeGroup=tb_workinfoworknet |
+| real37 | (주)지비즈 | 일본어 통번역·무역 | 해운대구 | (미기재) | 일본어 | 월급 230만원 | 2027-02-20 (채용 시까지, 고용24에 걸린 날짜) | https://www.work24.go.kr/wk/a/b/1500/empDetailAuthView.do?wantedAuthNo=KF10092612220004&infoTypeCd=VALIDATION&infoTypeGroup=tb_workinfoworknet |
+| real38 | (주)케이엠이 | 중국 무역 담당 | 사상구 | (미기재) | 중국어 | 면접 후 결정 | 2027-01-22 | https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55913338 |
+| real39 | (주)그릿 | 러시아사업부 무역·수산·선박대리점 | 중구 | (미기재) | 러시아어 | 연봉 3,960만원 ~ 4,166만원 (2027년 대졸 신입 기준) | 2027-01-29 | https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55967085 |
+| real40 | (주)노르딕아이스 | 무역영업 (수출입) | 서구 | (미기재) | - | 면접 후 결정 | 2027-01-22 | https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55913674 |
+| real41 | (주)현대식모 | 해외영업 (무역사무) | 강서구 | (미기재) | 영어 | 면접 후 결정 | 2027-01-28 | https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55953353 |
+| real42 | (주)엠에이치로지스 | 해운·항공 수출입 포워딩 | 중구 | (미기재) | - | 월급 250만원 | 2027-01-21 (채용 시까지, 고용24에 걸린 날짜) | https://www.work24.go.kr/wk/a/b/1500/empDetailAuthView.do?wantedAuthNo=K130042612220036&infoTypeCd=VALIDATION&infoTypeGroup=tb_workinfoworknet |
+| real43 | (주)아토무역 | 식품 수입 무역사원 | 서구 | (미기재) | 영어 | 연봉 3,500만원 이상 | 2027-01-10 | https://www.work24.go.kr/wk/a/b/1500/empDetailAuthView.do?wantedAuthNo=KJ20282612080001&infoTypeCd=VALIDATION&infoTypeGroup=tb_workinfoworknet |
+| real44 | (주)라스텍 | 무역(영업)사무, A/S 지원 | 강서구 | (미기재) | 영어 | 연봉 3,600만원 이상 | 2027-02-06 (채용 시까지, 고용24에 걸린 날짜) | https://www.work24.go.kr/wk/a/b/1500/empDetailAuthView.do?wantedAuthNo=K130232612070091&infoTypeCd=VALIDATION&infoTypeGroup=tb_workinfoworknet |
+| real45 | 에스텍 | 선박 의장품 해외영업부 무역사무원 | 강서구 | (미기재) | - | 연봉 2,700만원 ~ 2,800만원 | 2027-02-06 (채용 시까지, 고용24에 걸린 날짜) | https://www.work24.go.kr/wk/a/b/1500/empDetailAuthView.do?wantedAuthNo=K130232612070093&infoTypeCd=VALIDATION&infoTypeGroup=tb_workinfoworknet |
+| real46 | 대흥기업 | 선박서류 전산입력 | 중구 | (미기재) | - | 월급 240만원 (식대 월 20만원 별도) | 2027-01-29 (채용 시까지, 고용24에 걸린 날짜) | https://www.work24.go.kr/wk/a/b/1500/empDetailAuthView.do?wantedAuthNo=K130042612300033&infoTypeCd=VALIDATION&infoTypeGroup=tb_workinfoworknet |
+| real47 | (주)위더스파크 | 경영지원팀 사무보조 | 해운대구 | (미기재) | - | 면접 후 결정 | 2027-01-27 | https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55944463 |
+| real48 | (주)랑스파트너스 | 외국인 취업지원·유학생 교육 프로그램 운영 | 해운대구 | (미기재) | - | 면접 후 결정 | 2027-01-09 | https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=55808476 |
+| real49 | (주)한길전자 | 영업팀 관리(사무) | 금정구 | (미기재) | - | 연봉 3,300만원 | 2027-01-14 | https://www.work24.go.kr/wk/a/b/1500/empDetailAuthView.do?wantedAuthNo=K130112612310024&infoTypeCd=VALIDATION&infoTypeGroup=tb_workinfoworknet |
+
+- **외국인을 뽑는다는 뜻이 아니다:** 비자 칸이 빈 28건은 원문에 비자 이야기가 없거나, 어떤 비자인지 적혀 있지 않다. 화면에는 "비자는 회사에 물어보기"를 붙이고, 물어볼 질문을 함께 보여 준다. 외국인 지원을 직접 언급한 공고는 `real26`(비자 기재 요청), `real32`(유학생 환영), `real36`(정착 비자 우대), `real38`(외국인 지원 가능)이다.
+- **"채용 시까지" 공고의 날짜:** 원문은 "채용 시까지"이고, CSV의 날짜는 고용24 목록에 걸린 마감일이다. 그 전에 닫힐 수 있으니 1월 4일과 발표 전날 원문을 다시 연다.
+- **지원 전에 꼭 볼 것:** `real37`은 부산여성경력온센터의 여성인턴사업과 이어진 채용이다. `real33`은 정규직이라는 설명과 계약직 2개월이라는 조건이 함께 적혀 있다. `real43`은 근무 시간이 두 가지로 적혀 있다. `real23`은 1월 14일부터 6월 30일까지의 기간제다.
+- **국적 칸을 새로 넣었다:** `필수 국적`(real01 베트남, real04 네팔·스리랑카)과 `우대 국적`(real03, real06, real07, real09). 전에는 이 칸이 없어서 국적이 맞지 않는 공고도 추천됐다. real04는 본문에 두 나라 사람을 구한다고 적혀 있어 필수로 넣었다.
+- **넣지 않은 것:** 본문이 그림뿐이라 다 읽지 못한 공고, 관련 경력 3년이 필요한 공고, 화장품법 자격이 필요한 공고, 고를 수 없는 언어(몽골어, 인도네시아어)가 필수인 공고, 발표 전에 닫히는 공고.
 
 ## 한눈에 보기 ② 모집 마감 (연습용, 2026-12-30 기준 이미 닫힘)
 

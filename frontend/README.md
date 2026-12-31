@@ -36,13 +36,15 @@ npm run build    # dist/에 올릴 파일
 | #documents 서류와 근거 확인 | screens/Documents.jsx | documents(letter·resume·portfolio), documents/verify |
 | #compare 두 공고 비교 | screens/Compare.jsx | 없음 (이미 받은 추천·확인한 경험으로 계산. 공고를 아직 안 불러왔으면 jobs/recommend) |
 
-서류 화면은 제출용 3종 양식(자기소개서·이력서·포트폴리오)으로 보여 주고 `PDF 인쇄/저장`(window.print)으로 A4로 인쇄한다. 직무 프리셋·도구 목록은 `GET /api/doc-schema`에서 받고, 없으면 공통 양식으로 그린다. 도구 막대의 `근거 보기`를 끄면 종이와 버튼만 남는다.
+서류 화면은 제출용 3종 양식(자기소개서·이력서·포트폴리오)으로 보여 주고 `PDF 인쇄/저장`(window.print)으로 A4로 인쇄한다. 직무 프리셋·도구 목록은 `GET /api/doc-schema`에서 받고, 없으면 공통 양식으로 그린다. 문장 확인은 확인이 필요한 문장만 먼저 보이고 나머지는 접혀 있다. 글 복사·PDF 저장 외의 버튼은 `더 보기` 안에 있다.
+
+지금 화면에서 숨긴 기능(두 공고 비교, 1장 제안, 나라별 CV 비교)은 코드가 그대로 있고 `src/show.js`의 값을 `true`로 바꾸면 다시 보인다.
 
 두 공고 비교(#compare)는 같은 확인 경험(`facts`)으로 추천 공고 A·B를 나란히 놓고, 분야별 직무 낱말이 경험 문장에 겹친 수와 `link.refs`(이어지는 점의 근거)로 경험 순위를 매긴다(`src/compare.js`, AI 점수·합격 가능성 아님). 확인한 경험과 추천이 없으면 예시 자료(`SAMPLE`)로 화면을 먼저 보여 준다. 계산 규칙은 체험용 규칙이며 서버 API는 바꾸지 않았다.
 
 ## 디자인
 
-깊은 청록(teal) 정체성: 흰 바탕(`#FFFFFF`), 강조 `#0B6E75`(진하기 `#085459`, 옅은 칸 `#EAF4F5`), 얇은 선. 글꼴은 Pretendard(베트남어는 Be Vietnam Pro), 아이콘은 `lucide-react`. 스타일은 `src/styles.css` 하나이고, 색은 그 파일의 teal 변수(`:root`)를 고친다. 시작 화면의 단계 탭·비교표·미리보기 카드는 `src/components/Landing.jsx`, 순위 변화 배지는 `src/components/ShiftBadge.jsx`에 있다.
+깊은 청록(teal) 정체성: 흰 바탕(`#FFFFFF`), 강조 `#0B6E75`(진하기 `#085459`, 옅은 칸 `#EAF4F5`), 얇은 선. 글꼴은 Pretendard(베트남어는 Be Vietnam Pro), 아이콘은 `lucide-react`. 스타일은 `src/styles.css` 하나이고, 색은 그 파일의 teal 변수(`:root`)를 고친다. 예전 시작 화면의 영상·단계 그림·`Landing.jsx`는 `old/첫화면-영상과-단계그림-2026-12-31/`로 옮겼다. 순위 변화 배지는 `src/components/ShiftBadge.jsx`에 있다.
 
 ## 파일
 

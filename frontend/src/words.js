@@ -22,6 +22,10 @@ export function cheerFor(S = {}) {
   const key = CHEER[lang] ? lang : 'ko';
   return { lang: key, text: CHEER[key] };
 }
+/* 공고 카드에 쓰는 짧은 지역: '부산 해운대구 (센텀중앙로 97 …)' → '부산 해운대구'. 전체 주소는 공고 상세에 있다 */
+export const nearArea = s => String(s || '').replace(/\s*\(.*$/, '').trim();
+/* 카드의 고용 형태·급여가 길면 괄호 안의 설명을 뺀다. 전체 글은 공고 상세에 있다 */
+export const shortPay = s => (s.length > 40 ? s.replace(/\s*\([^)]*\)/g, '') : s);
 /* 대화 답변에 나온 낱말로, 아직 고르지 않은 희망 직무를 찾는다. job은 프로필 칩 값(categories), label은 안내에 쓰는 이름 */
 export const JOB_HINTS = [
   { job: 'IT', label: 'IT·개발', re: /개발|코딩|프로그래|React|JavaScript|TypeScript|Python|Java|웹|앱|프론트|백엔드|데이터|IT/i },

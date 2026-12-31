@@ -2,16 +2,19 @@
    새로고침·탭 닫기 뒤에도 남도록 이 브라우저의 localStorage에만 적어 둔다. 7일 동안 쓰지 않으면 지운다(공용 컴퓨터 대비). */
 import { useSyncExternalStore } from 'react';
 import { tr } from './text/index.js';
+import { SHOW } from './show.js';
 
 /* 처음에는 화면도 대화도 한국어다. 다른 언어는 위쪽 메뉴에서 고른다 */
 export const fresh = (ui = 'ko', lang = 'ko') => ({
   ui, screen: 'start',
   /* 내 조건 */
   agree: false, lang, visa: 'D-10', topik: 4, kiip: 0, nationality: '', degree: '4년제 졸업', major: '경영학', school: '', cert: '', years: 0, langs: ['베트남어'], jobs: ['마케팅', '판매·상담'],
+  /* 조건 화면: pf는 몇 번째 질문인지, asked는 학생이 직접 답한 질문(위 예시값과 구분한다) */
+  pf: 0, asked: [],
   /* 대화와 경험. 질문 아래 한국어 뜻 줄(gloss)은 화면 언어가 한국어일 때만 기본으로 켠다 */
   qa: [], draft: '', gloss: ui === 'ko', asking: false, facts: [],
   /* 공고 */
-  rec: null, pick: null, job: null, text: '', pasteUrl: '', warn: [], sheet: null,
+  rec: null, pick: null, job: null, text: '', pasteUrl: '', warn: [], sheet: null, moreJobs: 0, // moreJobs: 공고 목록의 '더 보기'로 더 펼친 수
   /* pasted: 직접 붙여넣어 정리한 공고(맨 앞이 최신). autoJobs: 대화의 경험에서 자동으로 더한 희망 직무, autoOff: 사용자가 빼서 다시 더하지 않을 분야 */
   pasted: [], autoJobs: [], autoOff: [],
   /* alba: 알바 안전 체크(#alba)에 붙여넣은 글과 고른 조건. 서버로 보내지 않는다. talkDone: 질문이 끝나 '경험 확인하기'를 누르기 전 상태 */
@@ -49,7 +52,7 @@ function keepUi(ui) { try { if (store && UI_LANGS.includes(ui) && store.getItem(
 /* 저장을 막아 둔 브라우저에서는 false. 화면 안내도 달라진다 */
 export const canKeep = !!box;
 /* 학생이 넣은 것이 있는지. 처음부터 들어 있는 가상 조건과 화면 언어는 세지 않는다 */
-const MINE = ['agree', 'visa', 'topik', 'kiip', 'nationality', 'degree', 'major', 'school', 'cert', 'years', 'langs', 'jobs', 'draft', 'qa', 'facts', 'text', 'pasted', 'name', 'phone', 'email', 'alba'];
+const MINE = ['agree', 'asked', 'visa', 'topik', 'kiip', 'nationality', 'degree', 'major', 'school', 'cert', 'years', 'langs', 'jobs', 'draft', 'qa', 'facts', 'text', 'pasted', 'name', 'phone', 'email', 'alba'];
 const EMPTY = fresh();
 export const hasWork = s => MINE.some(k => JSON.stringify(s[k]) !== JSON.stringify(EMPTY[k]));
 /* 결과물 자리: http(s) 링크와 data: 이미지만 살린다. blob: 미리보기는 새로고침하면 사라지는 이 탭 전용 주소다 */
@@ -71,6 +74,9 @@ function load() {
     /* 이 탭에 적어 둔 언어가 있으면 그것을, 없으면(새 탭) 지난번에 고른 언어를 쓴다 */
     const ui = UI_LANGS.includes(state.ui) ? state.ui : (kept || 'ko');
     const s = { ...fresh(ui), ...state, ui, pfSlots: cleanSlots(state.pfSlots) };
+    /* 지금 숨긴 화면에서 멈췄던 사람은 갈 수 있는 곳에서 다시 시작한다 */
+    if (s.screen === 'compare' && !SHOW.compare) s.screen = s.rec ? 'jobs' : 'start';
+    if (s.tab === 'onepager' && !SHOW.onePager) s.tab = 'letter';
     keepUi(ui);
     if (!hasWork(s)) return s;
     if (Date.now() - at < IDLE) return { ...s, note: { kind: 'restored', screen: s.screen } };
