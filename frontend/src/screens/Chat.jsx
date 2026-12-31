@@ -97,9 +97,11 @@ export default function Chat({ opt }) {
     <div className="expchips" role="group" aria-label={t('경험 칩')}>
       {EXP_CHIPS.map(k => <button key={k} type="button" className="chip" onClick={() => addFrame(k)}>{t(k)}</button>)}
     </div>
-    <form className={'composer' + (SR ? ' has-mic' : '')} onSubmit={send}>
+    <form className="composer" onSubmit={send}>
       <label htmlFor="draft" className="sr">{t('내 답변')}</label>
-      <textarea id="draft" className={on(1) ? 'grow-box' : undefined} ref={box} rows={2} lang={written(S.lang, S.draft)} value={S.draft} maxLength={2000} placeholder={t('여기에 답을 적어 주세요')} onChange={e => set({ draft: e.target.value })}
+      {/* 마이크와 보내기 버튼은 입력칸 안 오른쪽 아래에 둔다 */}
+      <div className="inbox">
+      <textarea id="draft" className={on(1) ? 'grow-box' : undefined} ref={box} rows={1} lang={written(S.lang, S.draft)} value={S.draft} maxLength={2000} placeholder={t('여기에 답을 적어 주세요')} onChange={e => set({ draft: e.target.value })}
         onKeyDown={e => {
           /* Enter로 보내기, Shift+Enter는 줄바꿈, 한글·중국어·일본어 IME 조합 중(229)에는 보내지 않는다 */
           if (e.key !== 'Enter' || e.shiftKey) return;
@@ -107,8 +109,10 @@ export default function Chat({ opt }) {
           e.preventDefault();
           if (!S.busy) answer();
         }} />
+      <div className="tools">
       {SR && <button type="button" className={'mic' + (micOn ? ' on' : '')} aria-pressed={micOn} aria-label={micOn ? t('음성 입력 멈추기') : t('음성으로 말하기')} onClick={toggleMic}>{micOn ? <MicOff size={20} aria-hidden="true" /> : <Mic size={20} aria-hidden="true" />}</button>}
       <button type="button" onClick={send} className="main send" disabled={!S.draft.trim()} aria-label={t('답변 보내기')}>↑</button>
+      </div></div>
       <p className="src">{[...S.draft].length} / 2000 · {t('이름, 전화번호, 이메일, 외국인등록번호는 적지 마세요.')}</p>
       {(micOn || micMsg) && <p className="src micmsg" role="status">{micOn ? t('듣고 있어요. 말해 주세요…') : micMsg}</p>}
     </form>
