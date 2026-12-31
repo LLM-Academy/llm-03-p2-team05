@@ -69,7 +69,7 @@ export function Status({ stay }) {
   </div>;
 }
 /* 위에 뜨는 창 */
-export function Sheet({ title, name, onClose, children, foot }) {
+export function Sheet({ title, name, onClose, children, foot, footClass }) {
   const ref = useRef(null), t = useT();
   /* 시트가 DOM에 붙기 전(첫 렌더)에 열기 전 포커스를 기억해 둔다. 자식의 autoFocus가 먼저 포커스를 가져가도 돌려줄 곳을 잃지 않는다 */
   const [back] = useState(() => document.activeElement);
@@ -101,7 +101,7 @@ export function Sheet({ title, name, onClose, children, foot }) {
     <div className="sheet" role="dialog" aria-modal="true" aria-label={name || title} tabIndex={-1} ref={ref}>
       <div className="sheethead"><h3>{title}</h3><button type="button" className="plain x" aria-label={t('닫기')} onClick={onClose}>✕</button></div>
       <div className="sheetbody">{children}</div>
-      {foot && <div className="sheetfoot">{foot}</div>}
+      {foot && <div className={'sheetfoot' + (footClass ? ' ' + footClass : '')}>{foot}</div>}
     </div>
   </div>, document.body);
 }

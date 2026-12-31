@@ -11,6 +11,8 @@ import { verifyCompany } from './companyVerify.js';
 import { visaSignal } from './visaSignal.js';
 import { extractPosting, fetchExternalText, parseExternalUrl, MAX_RAW_TEXT, MAX_URL } from './externalPosting.js';
 import { TRACK_IDS, TRACK_PRESETS, BLOCK_IDS, STANDARD_HEADINGS, TOOL_CATALOG } from './docSchema.js';
+import { detectFields } from './jobFields.js';
+import { checkPastedUrl, findHttpsUrl, parsePastedFallback, applyAiFields, pastedJobText, PASTED_MIN, PASTED_MAX } from './pastedJob.js';
 
 class HttpError extends Error { constructor(status, code, message) { super(message); this.status = status; this.code = code; } }
 const bad = m => new HttpError(400, 'bad_request', m);
@@ -128,13 +130,27 @@ const readQuestions = (v, type) => {
   if (list.length && type !== 'letter') throw bad('questions는 자기소개서에만 쓸 수 있습니다.');
   return list;
 };
-/* 공고는 우리 표의 번호(id)나 붙여 넣은 글(text)로 보낸다 */
+/* 공고는 우리 표의 번호(id), 붙여 넣은 글(text), 또는 붙여넣은 공고 객체(source: 'pasted')로 보낸다 */
 function readPosting(v, jobs, required) {
   if (!v && !required) return null;
   v = obj(v);
   if (v.text !== undefined) {
     const text = mask(str(v.text, 'posting.text', 8000, true));
     return { key: v.id ? str(v.id, 'posting.id', 60) : 'text-' + createHash('sha256').update(text).digest('hex').slice(0, 10), text };
+  }
+  /* 붙여넣은 공고는 공고 표에 없다. 공고 객체의 칸으로 글을 만들어 근거(P)로 쓴다 */
+  const pastedId = typeof v.id === 'string' && v.id.startsWith('pasted-');
+  if (v.source === 'pasted' || (pastedId && !jobs.some(j => j.id === v.id))) {
+    const id = str(v.id, 'posting.id', 60);
+    const company = mask(str(typeof v.company === 'string' ? v.company : '', 'posting.company', 100));
+    const title = mask(str(typeof v.title === 'string' ? v.title : '', 'posting.title', 100));
+    const duties = mask(str(typeof v.duties === 'string' ? v.duties : '', 'posting.duties', 3000));
+    const text = pastedJobText({ ...v, company, title, duties });
+    if (!title && !duties) {
+      if (id) throw new HttpError(404, 'not_found', '이 공고는 목록에서 빠졌습니다. 다른 공고를 고르거나 job.company·title·duties를 보내 주세요.');
+      throw bad('posting에 공고 내용이 있어야 합니다.');
+    }
+    return { key: id || 'pasted-' + createHash('sha256').update(text).digest('hex').slice(0, 10), text };
   }
   const job = jobs.find(j => j.id === v.id);
   if (!job) throw v.id ? new HttpError(404, 'not_found', '이 공고는 목록에서 빠졌습니다. 다른 공고를 골라 주세요.') : bad('posting에 id나 text가 있어야 합니다.');
@@ -174,7 +190,9 @@ export function createApp({
   };
   const POST = {
     '/api/interview/next': (b, sig) => { const x = { student: readStudent(b.student), qa: readQa(b.qa), posting: readPosting(b.posting, jobs()) }; consent(b); return agent.nextQuestion(x, sig); },
-    '/api/facts': (b, sig) => { const x = { student: readStudent(b.student), qa: readQa(b.qa, true) }; consent(b); return agent.organize(x, sig); },
+    /* #chat에서 정리한 경험(facts)에서 직무 분야를 찾아 함께 돌려준다. 화면은 아직 고르지 않은 분야를 희망 직무에 자동으로 더한다.
+       가짜 AI가 붙이는 "(예시 번역)" 표시는 경험 내용이 아니므로 빼고 본다 */
+    '/api/facts': async (b, sig) => { const x = { student: readStudent(b.student), qa: readQa(b.qa, true) }; consent(b); const r = await agent.organize(x, sig); return { ...r, fields: detectFields(r.facts.map(f => f.ko.replace(/\([^)]*예시 번역\)/g, ' ')).join('\n')) }; },
     '/api/jobs/recommend': async (b, sig) => { const x = { student: readStudent(b.student), facts: readFacts(b.facts) }; if (x.facts.length) consent(b); const r = await agent.recommendJobs(x, jobs(), sig, day, stale); return { ...r, source: dataSource }; },
     '/api/postings/check': b => { const p = readPosting({ text: b.text }, jobs(), true); return { id: p.key, text: p.text, warnings: postingWarnings(p.text, readStudent(b.student)) }; },
     '/api/jobs/analyze-external': async b => {
@@ -204,6 +222,29 @@ export function createApp({
       try { company = await companyVerifier({ bizNo: extracted.bizNo, companyName: extracted.companyName, apiKey: publicDataApiKey }); }
       catch { company = { status: 'unverified', reason: 'api_error', nts: { status: 'unverified', label: '확인 불가', b_stt_cd: '', taxType: '', endDate: '', reason: 'api_error' }, nps: { matched: false, status: 'unverified', workplaceName: '', subscriberCount: null, asOf: '', reason: 'api_error' } }; }
       return { ok: true, source, url: url || null, finalUrl, fetched, notice: '', text, extracted, company, visaSignal: visaSignal(text) };
+    },
+    /* 공고 직접 붙여넣기: 글(필수, 100~12,000자)과 원문 링크(선택, https만)를 공고 표준 객체로 정리한다.
+       AI=claude일 때만 AI로 구조화하고, AI가 실패하거나 AI=fake면 규칙만으로 만든다 */
+    '/api/jobs/parse-external': async (b, sig) => {
+      if (mode === 'claude') consent(b);
+      const raw = str(b.text, 'text', PASTED_MAX, true);
+      if (raw.length < PASTED_MIN) throw bad('공고 내용이 너무 짧습니다. 100자 이상 붙여넣어 주세요.');
+      const urlIn = str(b.url === undefined || b.url === null ? '' : b.url, 'url', MAX_URL);
+      const checked = checkPastedUrl(urlIn);
+      if (urlIn && !checked.ok) throw new HttpError(400, 'bad_url', '원문 링크는 https://로 시작하는 주소만 넣을 수 있습니다.');
+      const language = readLangField(b.language, 'language');
+      const text = mask(raw);
+      const url = checked.url || findHttpsUrl(text);
+      const base = parsePastedFallback(text, { url, day: day || today() });
+      let job = base;
+      if (mode === 'claude') {
+        try { job = applyAiFields(base, await agent.parsePosting({ text, language }, sig), text); }
+        catch (e) {
+          if (sig?.aborted) throw e;
+          log('붙여넣은 공고를 AI로 정리하지 못해 규칙으로 정리했습니다(' + (e?.code || e?.name || 'error') + ')');
+        }
+      }
+      return { ok: true, job };
     },
     '/api/fit': (b, sig) => { const x = { student: readStudent(b.student), facts: readFacts(b.facts, true), posting: readPosting(b.posting, jobs(), true) }; consent(b); return agent.fit(x, sig); },
     '/api/documents': (b, sig) => { const x = { type: pick(b.type, ['letter', 'resume', 'portfolio'], 'type'), student: readStudent(b.student), facts: readFacts(b.facts, true), posting: readPosting(b.posting, jobs(), true) }; x.main = readMain(b.main, x.facts); x.questions = readQuestions(b.questions, x.type); consent(b); return agent.write(x, sig); },
