@@ -85,7 +85,7 @@ export default {
   '그만 답하고 경험 정리하기': 'Dừng trả lời và sắp xếp trải nghiệm',
   '질문 #': 'Câu hỏi $1',
   '공고 질문 #': 'Câu hỏi về việc này $1',
-  '최대 #개': 'tối đa $1 câu',
+  '마지막 질문': 'Câu hỏi cuối',
   '정리하기': 'Sắp xếp',
   '내 답변': 'Câu trả lời của bạn',
   '여기에 답을 적어 주세요': 'Viết câu trả lời ở đây',

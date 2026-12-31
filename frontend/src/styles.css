@@ -140,12 +140,12 @@ fieldset{border:0;padding:0;margin:0 0 22px}fieldset:last-child{margin:0}legend{
 .end{scroll-margin-bottom:270px}
 .meta{font-size:14px;color:var(--mute);margin-top:10px}.metak{font-weight:800;margin-right:8px}
 .bubble{padding:12px 20px;margin:6px 0;max-width:86%;width:fit-content;font-size:17px;overflow-wrap:anywhere}
-.bubble.a{align-self:flex-end}.bubble.a b{display:block;font-size:13px;font-weight:600;opacity:.8}.bubble.q .ko{color:inherit;opacity:.8}
+.bubble.a{align-self:flex-end}.bubble.q .ko{color:inherit;opacity:.8}
 .typing{display:flex;gap:6px;padding:20px}.typing i{width:8px;height:8px;border-radius:50%;background:currentColor;animation:blink 1.2s infinite}.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
 @keyframes blink{0%,80%,100%{opacity:.25}40%{opacity:1}}
 .dock{position:sticky;bottom:0;background:var(--panel,var(--bg));padding-block:12px calc(6px + env(safe-area-inset-bottom));margin-top:14px;z-index:2}
 .quick{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.chip{min-height:44px;padding:6px 16px;font-size:15px}
-.composer{display:grid;grid-template-columns:1fr 56px;gap:10px;align-items:end}.composer .src{grid-column:1/-1;margin:0;font-size:13px}
+.composer{display:grid;grid-template-columns:1fr 56px;gap:10px;align-items:center}.composer .src{grid-column:1/-1;margin:0;font-size:13px}
 .send{width:56px;height:56px;padding:0;font-size:24px}
 
 /* ---------- 경험, 맞춰 보기, 서류의 항목 ---------- */
@@ -222,6 +222,11 @@ header{border-bottom:1px solid var(--line)}
 .fact.on{background:var(--tint);border-color:#a9d3d6}.fact.on .quote p{background:#fff}
 .sent.ask,.need.ask{background:#fffaf0;border-color:#ecd49a}.sent.bad{background:#fff7f5;border-color:#efc1bb}
 .bubble{border-radius:20px}.bubble.q{background:var(--soft);border-bottom-left-radius:6px}.bubble.a{background:var(--pt);color:#fff;border-bottom-right-radius:6px}
+/* 되묻는 캐릭터 도리: 동그란 얼굴, 이름, 말풍선 */
+.dori{display:flex;align-items:flex-start;gap:10px;max-width:92%;margin-top:10px}
+.dori-face{width:44px;height:44px;border-radius:50%;background:#DDF0FB;object-fit:cover;flex:none}
+.dori-say{display:flex;flex-direction:column;align-items:flex-start}.dori-name{font-size:14px;font-weight:700;line-height:1.4}.dori-no{font-weight:500;color:var(--mute)}
+.dori .bubble.q{max-width:100%;margin-top:4px;border-radius:6px 20px 20px 20px}
 .chip{border-radius:999px}.chip.strong{background:var(--tint);border-color:var(--tint)}
 .inspector,.previewbody:not(.inspector *){border:1px solid var(--line);border-radius:20px}.previewbody{padding:6px 26px 16px}
 .sheet{background:#fff;border-radius:20px}
@@ -241,7 +246,6 @@ button.ro:hover:not(:disabled){background:var(--soft)}button.ro.on,button.ro.on:
 /* ---------- 대화와 공고 다듬기 ---------- */
 .end.last{scroll-margin-bottom:10px}
 .grow-box{resize:none;max-height:158px;overflow-y:auto}@media(max-height:600px){.grow-box{max-height:130px}}
-.qno{display:block;font-size:13px;font-weight:700;color:var(--pt);margin-bottom:2px}
 .finish{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
 .tight{padding-top:14px}.tight .lead{margin-bottom:10px}.tight .lead h1{font-size:24px;margin-bottom:4px}.tight .lead .mute{font-size:14px;line-height:1.5;margin:0}
 .tight .aj{gap:4px}.tight .linkrow button{font-size:15px;text-align:left}.tight .ro{padding-block:14px}

@@ -6,6 +6,7 @@ import { RETRY, cheerFor } from '../words.js';
 import { tr, written } from '../text/index.js';
 import { on } from '../trial.js';
 import { answer, answered, finish, go, next, organize, retryLast } from '../flow.js';
+import dori from '../assets/dori.png';
 
 /* 몇 번째 질문인지. 서버는 처음 대화와 공고마다 최대 4개를 묻고 일찍 끝낼 수도 있어서, 남은 수가 아니라 "최대 4개"로 알린다.
    학생이 "더 말하기"로 연 질문은 세지 않는다 */
@@ -13,6 +14,12 @@ const MAX = 4;
 const order = (qa, i) => { const x = qa[i]; if (x.extra) return 0; const n = qa.slice(0, i + 1).filter(y => (x.posting ? y.posting === x.posting : !y.posting)).length; return n <= MAX ? n : 0; };
 /* 지금 대화 갈래에서 답한 질문 수(최대 4). '더 말하기'로 연 질문은 세지 않고, 공고 질문은 그 공고의 질문만 센다 */
 const counted = qa => { const last = qa.at(-1); if (!last) return 0; const cur = last.posting || null; return Math.min(MAX, qa.filter(x => x.answer && !x.extra && (cur ? x.posting === cur : !x.posting)).length); };
+
+/* 묻는 쪽은 캐릭터 도리다. 메신저처럼 왼쪽에 얼굴, 그 옆에 이름과 말풍선을 둔다 */
+const Dori = ({ ui, no, children }) => <div className="dori">
+  <img className="dori-face" src={dori} alt="" />
+  <div className="dori-say"><span className="dori-name">{ui === 'ko' ? '도리' : 'Dori'}{no && <span className="dori-no"> · {no}</span>}</span>{children}</div>
+</div>;
 
 export default function Chat({ opt }) {
   const S = useStore(), t = useT(), end = useRef(null), box = useRef(null), cheer = cheerFor(S);
@@ -42,14 +49,13 @@ export default function Chat({ opt }) {
     <div className="chat" aria-live="polite">
       {S.qa.map((x, i) => <div key={i} className="pair">
         {x.about && <span className="meta"><span className="metak">{t('공고에서')}</span><span lang="ko">{x.about}</span></span>}
-        <div className="bubble q" lang={S.lang}>
-          {on(2) && order(S.qa, i) > 0 && <b className="qno" lang={S.ui}>{t((x.posting ? '공고 질문 ' : '질문 ') + order(S.qa, i))}{i === S.qa.length - 1 && <> · {t('최대 ' + MAX + '개')}</>}</b>}
+        <Dori ui={S.ui} no={on(2) && order(S.qa, i) > 0 && t(order(S.qa, i) === MAX ? '마지막 질문' : (x.posting ? '공고 질문 ' : '질문 ') + order(S.qa, i))}><div className="bubble q" lang={S.lang}>
           {x.question}
           {S.lang !== 'ko' && S.gloss && x.ko && <span className="ko" lang="ko">{x.ko}</span>}
-        </div>
-        {x.answer && <div className="bubble a" lang={written(S.lang, x.answer)}><b>{t('내 답변 ')}{i + 1}</b>{x.answer}</div>}
+        </div></Dori>
+        {x.answer && <div className="bubble a" lang={written(S.lang, x.answer)}><span className="sr">{t('내 답변 ')}{i + 1}</span>{x.answer}</div>}
       </div>)}
-      {S.busy && <div className="bubble q typing" role="status" aria-label={t(S.busy)}><i /><i /><i /></div>}
+      {S.busy && <Dori ui={S.ui}><div className="bubble q typing" role="status" aria-label={t(S.busy)}><i /><i /><i /></div></Dori>}
     </div>
     <Status />
     {!on(3) && <div ref={end} className="end" />}

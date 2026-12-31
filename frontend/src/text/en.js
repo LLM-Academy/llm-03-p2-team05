@@ -85,7 +85,7 @@ export default {
   '그만 답하고 경험 정리하기': 'Stop here and organize my experience',
   '질문 #': 'Question $1',
   '공고 질문 #': 'Job question $1',
-  '최대 #개': 'up to $1',
+  '마지막 질문': 'Last question',
   '정리하기': 'Organize',
   '내 답변': 'My answer',
   '여기에 답을 적어 주세요': 'Type your answer here',
