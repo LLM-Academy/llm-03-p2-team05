@@ -849,7 +849,10 @@ export default {
   '이름이 비어 있어요. "완성본"에서 적어 주세요.': 'Chưa có tên. Hãy điền tên trong mục bản hoàn chỉnh.',
   '나머지 문장 #개 보기': 'Xem $1 câu còn lại',
   '문장 #개 보기·고치기': 'Xem và sửa $1 câu',
-  '비자는 회사에 물어보기': 'Hỏi công ty về visa',
+  '비자로 골라 보기': 'Chọn theo visa',
+  '{visa} 적힌 공고': 'Có ghi {visa}',
+  '비자 확인 필요': 'Cần hỏi visa',
+  '{visa} 적혀 있음': 'Có ghi {visa}',
   '고용24나 사람인에서 본 공고를 붙여 넣으면, 그 공고에 맞춰 서류를 만들어요.': 'Dán tin bạn thấy trên Work24 hoặc Saramin, chúng tôi sẽ viết hồ sơ theo tin đó.',
   /* ---------- 공고 주소로 가져오기 ---------- */
   '공고 주소나 공고 내용 가운데 하나만 넣으면 돼요. 회사·직무·업무를 정리해 목록 맨 위에 추가합니다.': 'Chỉ cần nhập link hoặc nội dung tin tuyển dụng. Chúng tôi sẽ tóm tắt công ty, vị trí, công việc và thêm lên đầu danh sách.',

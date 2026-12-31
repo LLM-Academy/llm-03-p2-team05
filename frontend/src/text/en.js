@@ -849,7 +849,10 @@ export default {
   '이름이 비어 있어요. "완성본"에서 적어 주세요.': 'Your name is empty. Please add it in the finished version.',
   '나머지 문장 #개 보기': 'See the other sentences ($1)',
   '문장 #개 보기·고치기': 'View or edit sentences ($1)',
-  '비자는 회사에 물어보기': 'Ask the company about your visa',
+  '비자로 골라 보기': 'Filter by visa',
+  '{visa} 적힌 공고': 'Lists {visa}',
+  '비자 확인 필요': 'Check visa',
+  '{visa} 적혀 있음': '{visa} is listed',
   '고용24나 사람인에서 본 공고를 붙여 넣으면, 그 공고에 맞춰 서류를 만들어요.': 'Paste a posting you saw on Work24 or Saramin and we will write your documents for it.',
   /* ---------- 공고 주소로 가져오기 ---------- */
   '공고 주소나 공고 내용 가운데 하나만 넣으면 돼요. 회사·직무·업무를 정리해 목록 맨 위에 추가합니다.': 'Enter either the link or the text of the posting. We organize the company, role and duties and add it to the top of the list.',

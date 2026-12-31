@@ -201,7 +201,7 @@ export const showJobs = step(async () => {
   const r = await call('jobs/recommend', { facts: [] }, '맞는 공고를 찾고 있습니다', showJobs);
   if (!r) return;
   const S = get(), gone = S.job && S.job.source !== 'pasted' && !fits(r).some(j => j.job.id === S.pick);
-  set({ rec: r, moreJobs: 0, screen: 'jobs', ...(gone ? { ...away(S), pick: null, job: null } : {}) });
+  set({ rec: r, moreJobs: 0, visaPick: 'all', screen: 'jobs', ...(gone ? { ...away(S), pick: null, job: null } : {}) });
 });
 export const linkUp = step(async () => {
   const r = await call('jobs/recommend', { facts: confirmed() }, '내 경험과 이어지는 점을 찾고 있습니다', linkUp);
@@ -224,7 +224,7 @@ export const parsePaste = step(async () => {
   const job = r.job;
   set(s => ({
     /* 칸을 비워 두어야 다음 공고에 앞 공고의 글이 섞이지 않는다 */
-    pasted: [job, ...(s.pasted || []).filter(j => j.id !== job.id)], pick: job.id, job, text: '', pasteUrl: '',
+    visaPick: 'all', pasted: [job, ...(s.pasted || []).filter(j => j.id !== job.id)], pick: job.id, job, text: '', pasteUrl: '',
     questions: [], asking: false, warn: [], ...away(s), err: null, screen: 'jobs',
     sheet: globalThis.matchMedia?.('(min-width: 960px)').matches ? null : 'job:' + job.id
   }));

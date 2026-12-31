@@ -82,16 +82,21 @@ export function whyOf(m, t) {
 }
 /* 공고에 내 비자가 적혀 있지 않아 회사에 물어봐야 하는 공고. 서버가 준 질문에 비자 질문이 있는지로 안다 */
 export const asksVisa = m => (m.ask || []).some(x => /비자도 지원할 수 있나요/.test(x));
+/* 공고에 내 비자가 적혀 있는 공고('ok')인지, 회사에 물어봐야 하는 공고('ask')인지. 붙여넣은 공고는 맞춰 본 결과가 없어 빈칸이다 */
+export const visaOf = (m, visa) => ((m.good || []).includes('공고에 ' + visa + ' 표시가 있음') ? 'ok' : asksVisa(m) ? 'ask' : '');
 /* 맞는 공고가 이 수보다 적으면 '찾은 공고 붙여넣기'를 크게 보여 준다 */
 export const FEW = 3;
 /* 지금 보여 줄 공고: 붙여넣은 공고(맨 위) > 추천 공고 > 누른 공고 > 고른 공고 > 첫 공고 */
 export function useJobs() {
   const S = useStore(), r = S.rec, more = r?.more || [];
+  /* 비자로 골라 보기. 두 종류가 모두 있을 때만 고를 수 있고, '더 보기'에 숨은 공고까지 함께 거른다. 붙여넣은 공고는 '전체'에서만 보인다 */
+  const fit = [...(r?.jobs || []), ...more], kinds = new Set(fit.map(m => visaOf(m, S.visa))), canFilter = kinds.has('ok') && kinds.has('ask');
+  const visaPick = canFilter ? S.visaPick || 'all' : 'all', list = visaPick === 'all' ? fit : fit.filter(m => visaOf(m, S.visa) === visaPick), base = r?.jobs.length || 0;
   /* 고른 공고가 '더 보기' 안에 있으면 거기까지 펼쳐 둔다 */
-  const open = Math.max(S.moreJobs || 0, more.findIndex(m => m.job.id === S.pick) + 1);
-  const all = [...(S.pasted || []).map(p => ({ job: p, good: [], lacking: [], ask: [], recheck: false, link: null, pasted: true })), ...(r?.jobs || []), ...more.slice(0, open)];
+  const open = Math.max(S.moreJobs || 0, list.findIndex(m => m.job.id === S.pick) + 1 - base);
+  const all = [...(visaPick === 'all' ? S.pasted || [] : []).map(p => ({ job: p, good: [], lacking: [], ask: [], recheck: false, link: null, pasted: true })), ...list.slice(0, base + open)];
   const sheetJob = S.sheet?.startsWith('job:') && all.find(m => 'job:' + m.job.id === S.sheet);
-  return { r, sheetJob, all, open, hidden: Math.max(0, more.length - open), shown: sheetJob || all.find(m => m.job.id === S.pick) || all[0], pasting: S.sheet === 'paste' || (chosen(S) && !S.job && !sheetJob) };
+  return { r, sheetJob, all, open, canFilter, visaPick, hidden: Math.max(0, list.length - base - open), shown: sheetJob || all.find(m => m.job.id === S.pick) || all[0], pasting: S.sheet === 'paste' || (chosen(S) && !S.job && !sheetJob) };
 }
 export function useEnds() {
   const t = useT();

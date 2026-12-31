@@ -1391,6 +1391,12 @@ footer .foot-more~.wipe-link{min-height:44px;padding-inline:0;font-size:14px}
 .fitmore{padding-block:8px;border-top:1px solid var(--line)}
 .restsents{border:1px solid var(--line);border-radius:16px;padding:4px 16px;margin:14px 0}
 .alba-opt>summary{font-size:15px}
+/* 비자로 골라 보기 버튼과 공고마다 붙는 비자 한 줄. 반복돼도 어지럽지 않게 바탕색 없이 글자색만 쓴다 */
+.visapick{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
+.visapick button{min-height:44px;padding:6px 16px;border:1.5px solid #d5e2e4;border-radius:999px;background:#fff;color:var(--ink);font-size:15px;font-weight:600}
+.visapick button[aria-pressed=true]{background:var(--pt);border-color:var(--pt);color:#fff}
+@media(max-width:560px){.visapick{gap:6px}.visapick button{padding:6px 12px;font-size:14px}}
+.visaline{font-size:14.5px;font-weight:700;margin-top:4px}.visaline.ok{color:var(--pt)}.visaline.ask{color:#A06800}
 .linkrow{display:flex;flex-wrap:wrap;gap:0 18px}.linkrow button{padding-inline:0;color:var(--pt)}
 .count b{font-size:26px;letter-spacing:-.03em}
 @media(min-width:960px){.aj.slim{grid-template-columns:minmax(0,1fr) 400px}}
