@@ -20,7 +20,8 @@ const SCHEMA = {
   repair: obj({ results: arr({ i: { type: 'integer' }, drop: bool, ko: str, native: str, refs }) }),
   portfolio: obj({ cases: arr({ title: str, sentences: arr({ part: { type: 'string', enum: ['상황', '한 일', '결과', '이어지는 점'] }, ko: str, native: str, kind: { type: 'string', enum: ['fact', 'wish'] }, refs }) }) }),
   verify: obj({ results: arr({ i: { type: 'integer' }, ok: bool, opinion: bool, problem: str }) }),
-  onepager: obj({ title: str, whyMe: arr({ ko: str, refs }), ideas: arr({ title: str, what: str, output: str }), bilingualSample: obj({ ko: str, native: str }) })
+  onepager: obj({ title: str, whyMe: arr({ ko: str, refs }), ideas: arr({ title: str, what: str, output: str }), bilingualSample: obj({ ko: str, native: str }) }),
+  parse: obj({ company: str, title: str, category: str, location: str, employment: str, salary: str, korean: str, deadline: str, duties: str, requirements: str })
 };
 
 /* ---------- 회사별 한 장 작업물: 입사 전 제안 · 아이디어 1장 ---------- */
@@ -353,5 +354,14 @@ export function makeAgent(ai) {
     return { badge: ONE_PAGER_BADGE, title, whyMe: whyMe.slice(0, 3), ideas, bilingualSample, disclaimer: ONE_PAGER_DISCLAIMER, sources: publicSources(src) };
   }
 
-  return { nextQuestion, organize, recommendJobs, fit, write, verifySentences, onePager };
+  /* 붙여넣은 공고 글에서 화면에 보여 줄 칸을 뽑는다. 글에 없는 값은 빈 글로 두게 하고, 앱이 한 번 더 근거를 대조한다 */
+  async function parsePosting({ text, language }, signal) {
+    const r = await ai('parse', {
+      system: RULE + '붙여넣은 채용 공고 글에서 화면에 보여 줄 칸을 뽑는다.\n- 글에 적힌 내용만 그대로 옮긴다. 적히지 않았거나 알 수 없으면 빈 글로 두고 추측해서 채우지 않는다.\n- company: 회사 이름. title: 채용 직무(포지션) 이름.\n- category: 직무 분야를 마케팅, 사무·인사, 판매·상담, 통역, IT, 기술·설계, 생산, 교육 중 하나로만 쓰고, 어느 것도 맞지 않으면 빈 글로 둔다.\n- location: 근무 지역. employment: 고용 형태(정규직, 계약직, 인턴 등).\n- salary: 글에 적힌 급여 문구를 그대로 옮긴다. 없으면 빈 글. 숫자를 바꾸거나 지어내지 않는다.\n- korean: 글에 적힌 한국어 요구 조건을 그대로 옮긴다(예: TOPIK 4급 이상, 한국어 능통). 없으면 빈 글.\n- deadline: 마감일이 적혀 있으면 YYYY-MM-DD로, 상시 모집이면 상시로, 없으면 빈 글로 둔다.\n- duties: 업무 내용을 글에 적힌 대로 1~3문장으로 정리한다. 글에 없는 일을 더하지 않는다.\n- requirements: 지원 자격·요건을 글에 적힌 대로 줄바꿈(\n)으로 나눠 적는다.\n' + (language ? '- 지원자의 언어는 ' + langName(language) + '이다. 칸의 내용은 공고에 적힌 한국어 그대로 쓴다.\n' : ''),
+      user: data(text), schema: SCHEMA.parse, input: { text, language }
+    }, signal);
+    return r && typeof r === 'object' ? r : {};
+  }
+
+  return { nextQuestion, organize, recommendJobs, fit, write, verifySentences, onePager, parsePosting };
 }

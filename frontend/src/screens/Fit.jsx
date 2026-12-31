@@ -3,7 +3,7 @@ import { useRef, useState } from 'react';
 import { set, useStore, useT } from '../store.js';
 import { LEVEL } from '../words.js';
 import { Bar, Btn, Status, Tag, TwoLang, Page } from '../components/ui.jsx';
-import { addNeedExperience, confirmed, go, write } from '../flow.js';
+import { addNeedExperience, confirmed, go, oneStopDocs, write } from '../flow.js';
 
 /* need 카드 하나. more면 "비슷한 경험 말하기"를 누른 자리에서 1줄 입력칸이 펼쳐지고, 추가하면 이 화면 그대로 다시 맞춰 본다 */
 export function NeedCard({ n, more }) {
@@ -98,6 +98,7 @@ export default function Fit() {
     <Bar>
       {S.refit ? <Btn onClick={() => set({ refit: false, screen: 'documents' })}>{t('쓰던 서류로')}</Btn> : <Btn onClick={() => go('experience')}>{t('경험 확인')}</Btn>}
       <Btn main off={facts.length > 0 && !S.main.length} onClick={() => write('letter')}>{t('자기소개서 쓰기')}</Btn>
+      <Btn main off={facts.length > 0 && !S.main.length} onClick={oneStopDocs}>{t('서류 한 번에 만들기')}</Btn>
     </Bar>
   </Page>;
 }

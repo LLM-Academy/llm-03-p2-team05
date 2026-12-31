@@ -17,6 +17,7 @@ import Jobs from './screens/Jobs.jsx';
 import Fit from './screens/Fit.jsx';
 import Documents from './screens/Documents.jsx';
 import Compare from './screens/Compare.jsx';
+import { OneStopSheet } from './components/OneStop.jsx';
 
 const SCREENS = { start: Start, profile: Profile, chat: Chat, experience: Experience, jobs: Jobs, fit: Fit, documents: Documents, compare: Compare };
 /* 단계 칸을 누르면 갈 화면 */
@@ -88,6 +89,7 @@ export default function App() {
       <span>{t('비자가 궁금하면 외국인종합안내센터(국번 없이 1345)에 물어보세요. 이 서비스는 비자 허가를 보장하지 않아요.')}</span>
       <span>{canKeep ? t('쓰던 내용은 우리 서버가 아니라 이 브라우저 탭에만 잠시 남아요. 탭을 닫거나 1시간 동안 쓰지 않으면 지워져요.') : t('이 브라우저에서는 쓰던 내용을 남길 수 없어요. 새로고침하면 지워져요.')}</span>
       {hasWork(S) && <button type="button" className="small" onClick={() => setWipe(true)}>{t('모두 지우기')}</button>}</div></footer>
+    <OneStopSheet />
     {wipe && <Sheet title={t('모두 지울까요?')} onClose={() => setWipe(false)} foot={<><button type="button" onClick={() => setWipe(false)}>{t('그대로 두기')}</button><button type="button" className="danger" onClick={() => { setWipe(false); clearAll(); }}>{t('모두 지우기')}</button></>}>
       <p>{t('내 조건, 대화, 고른 공고, 서류가 이 브라우저에서 지워져요. 되돌릴 수 없으니 필요한 글은 먼저 복사해 두세요.')}</p>
     </Sheet>}

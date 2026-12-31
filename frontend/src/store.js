@@ -11,7 +11,11 @@ export const fresh = (ui = 'ko', lang = 'ko') => ({
   /* 대화와 경험 */
   qa: [], draft: '', gloss: true, asking: false, facts: [],
   /* 공고 */
-  rec: null, pick: null, job: null, text: '', warn: [], sheet: null,
+  rec: null, pick: null, job: null, text: '', pasteUrl: '', warn: [], sheet: null,
+  /* pasted: 직접 붙여넣어 정리한 공고(맨 앞이 최신). autoJobs: 대화의 경험에서 자동으로 더한 희망 직무, autoOff: 사용자가 빼서 다시 더하지 않을 분야 */
+  pasted: [], autoJobs: [], autoOff: [],
+  /* oneStop: '서류 한 번에 만들기' 진행 상태(잠깐 쓰는 값) */
+  oneStop: null,
   /* 맞춰 보기와 서류. resumeProfile: 이력서를 쓸 때 서버가 돌려준 기본 칸(label, value) */
   fit: null, main: [], questions: [], refit: false, qs: null, sents: [], res: [], port: [], resumeProfile: null, sources: {}, tab: 'letter', filter: 'ask', trans: true, copied: '',
   /* onePager: 회사별 '입사 전 제안 · 아이디어 1장' 응답. 누르기 전에는 null(자동으로 부르지 않는다) */
@@ -32,7 +36,7 @@ export const fresh = (ui = 'ko', lang = 'ko') => ({
 /* 상태의 모양을 바꾸면 KEY의 숫자를 올린다. 옛 모양을 읽어 화면이 깨지지 않게 한다 */
 const KEY = 'busan-job-buddy-2', IDLE = 60 * 60 * 1000;
 /* 잠깐 쓰는 값은 적지 않는다 */
-const SKIP = ['busy', 'long', 'started', 'err', 'note', 'sheet', 'copied'];
+const SKIP = ['busy', 'long', 'started', 'err', 'note', 'sheet', 'copied', 'oneStop'];
 const box = (() => { try { const b = globalThis.sessionStorage; b.setItem(KEY + '-test', '1'); b.removeItem(KEY + '-test'); return b; } catch { return null; } })();
 /* 화면 언어만은 새 탭·재방문에서도 유지되게 localStorage에 따로 적어 둔다. 이름·경험·서류 같은 작업 내용은 지금처럼 이 탭의 sessionStorage에만 둔다 */
 const UI_KEY = 'busan-job-buddy-ui', UI_LANGS = ['ko', 'vi', 'zh', 'en'];
@@ -42,7 +46,7 @@ function keepUi(ui) { try { if (store && UI_LANGS.includes(ui) && store.getItem(
 /* 저장을 막아 둔 브라우저에서는 false. 화면 안내도 달라진다 */
 export const canKeep = !!box;
 /* 학생이 넣은 것이 있는지. 처음부터 들어 있는 가상 조건과 화면 언어는 세지 않는다 */
-const MINE = ['agree', 'visa', 'topik', 'kiip', 'nationality', 'degree', 'major', 'school', 'cert', 'years', 'langs', 'jobs', 'draft', 'qa', 'facts', 'text', 'name', 'phone', 'email'];
+const MINE = ['agree', 'visa', 'topik', 'kiip', 'nationality', 'degree', 'major', 'school', 'cert', 'years', 'langs', 'jobs', 'draft', 'qa', 'facts', 'text', 'pasted', 'name', 'phone', 'email'];
 const EMPTY = fresh();
 export const hasWork = s => MINE.some(k => JSON.stringify(s[k]) !== JSON.stringify(EMPTY[k]));
 /* 결과물 자리: http(s) 링크와 data: 이미지만 살린다. blob: 미리보기는 새로고침하면 사라지는 이 탭 전용 주소다 */

@@ -1028,3 +1028,24 @@ html[data-screen=documents] .doc-toolbar{margin:2px 0 10px}
 .consent-more[open] summary::after{content:" \25B4"}
 .consent-more[open]{flex-basis:100%}
 .consent-more p{margin:2px 0 0;font-size:13.5px;line-height:1.5;color:var(--mute);max-width:600px}
+
+/* ---------- 서류 한 번에 만들기(원스톱) · 공고 직접 붙여넣기 ---------- */
+.sheetfoot.stack{flex-wrap:wrap}
+.sheetfoot.stack>button.main{flex:1 1 100%;font-size:18px}
+.sheetfoot.stack>button:not(.main){flex:1 1 100%;min-height:48px}
+.pasteform label{margin-top:12px}
+.os-steps{display:grid;gap:8px;margin:16px 0 8px;padding:0;list-style:none}
+.os-step{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:#fff;flex-wrap:wrap}
+.os-step.running{border-color:var(--pt);background:var(--tint)}
+.os-step.failed{border-color:var(--bad);background:var(--bad-bg)}
+.os-mark{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;flex:none;border-radius:50%;border:2px solid var(--line);color:var(--mute);font-size:13px;font-weight:800;background:#fff}
+.os-step.running .os-mark,.os-step.done .os-mark,.os-step.reused .os-mark{border-color:var(--pt);color:var(--pt)}
+.os-step.done .os-mark,.os-step.reused .os-mark{background:var(--pt);color:#fff}
+.os-step.failed .os-mark{border-color:var(--bad);color:var(--bad)}
+.os-mark .spin{width:16px;height:16px;border-width:2px}
+.os-name{font-weight:700;flex:1 1 auto;min-width:0}
+.os-state{font-size:13.5px;font-weight:700;color:var(--mute);flex:none}
+.os-step.running .os-state{color:var(--pth)}
+.os-step.done .os-state,.os-step.reused .os-state{color:var(--ok)}
+.os-step.failed .os-state{color:var(--bad)}
+@media(max-width:560px){.os-step{padding:10px 12px}.os-state{flex-basis:100%;padding-left:38px}}

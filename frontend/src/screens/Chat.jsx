@@ -62,7 +62,13 @@ export default function Chat({ opt }) {
     <form className="composer" onSubmit={send}>
       <label htmlFor="draft" className="sr">{t('내 답변')}</label>
       <textarea id="draft" className={on(1) ? 'grow-box' : undefined} ref={box} rows={2} lang={written(S.lang, S.draft)} value={S.draft} maxLength={2000} placeholder={t('여기에 답을 적어 주세요')} onChange={e => set({ draft: e.target.value })}
-        onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send(e); }} />
+        onKeyDown={e => {
+          /* Enter로 보내기, Shift+Enter는 줄바꿈, 한글·중국어·일본어 IME 조합 중(229)에는 보내지 않는다 */
+          if (e.key !== 'Enter' || e.shiftKey) return;
+          if (e.nativeEvent?.isComposing || e.keyCode === 229) return;
+          e.preventDefault();
+          if (!S.busy) answer();
+        }} />
       <button type="button" onClick={send} className="main send" disabled={!S.draft.trim()} aria-label={t('답변 보내기')}>↑</button>
       <p className="src">{[...S.draft].length} / 2000 · {t('이름, 전화번호, 이메일, 외국인등록번호는 적지 마세요.')}</p>
     </form>
