@@ -35,13 +35,17 @@ export function Dori({ pose = 'ask', size = 132, className = '' }) {
     };
     /* 그림을 다 받기 전에 그리면 검은 네모가 나오므로 loaded를 기다린다 */
     const run = () => { if (dead || calm.matches) return still(); if (loaded && seen && !id) id = requestAnimationFrame(frame); };
+    const ready = () => src.decode().then(() => { loaded = true; run(); }, () => {});
     const eye = new IntersectionObserver(([x]) => { seen = x.isIntersecting; if (seen) run(); else stop(); });
     el.width = el.height = Math.min(400, Math.round(size * Math.min(3, devicePixelRatio || 1)));
-    eye.observe(src); calm.addEventListener('change', run); src.decode().then(() => { loaded = true; run(); }, () => {});
-    return () => { dead = true; stop(); eye.disconnect(); calm.removeEventListener('change', run); };
+    eye.observe(src); calm.addEventListener('change', run); ready(); src.addEventListener('load', ready);
+    return () => { dead = true; stop(); eye.disconnect(); calm.removeEventListener('change', run); src.removeEventListener('load', ready); };
   }, [pose, size]);
+  /* 새로 배포하면 전에 열어 둔 화면이 찾는 그림이 서버에 없을 수 있다. 한 번 더 받아 보고, 그래도 없으면 깨진 그림 대신 자리만 비워 둔다 */
+  const lost = e => { const x = e.currentTarget; if (x.dataset.again) x.style.visibility = 'hidden'; else { x.dataset.again = 1; x.src = POSE[pose] + '?again'; } };
+  const got = e => { e.currentTarget.style.visibility = ''; };
   return <span className={'dori ' + className} aria-hidden="true">
-    <img ref={img} src={POSE[pose]} width={size} height={size} alt="" /><canvas ref={pic} hidden />
+    <img ref={img} src={POSE[pose]} width={size} height={size} alt="" onError={lost} onLoad={got} /><canvas ref={pic} hidden />
   </span>;
 }
 

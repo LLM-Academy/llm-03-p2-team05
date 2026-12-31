@@ -1379,15 +1379,27 @@ footer .wipe-link:hover:not(:disabled){background:none;color:var(--ink);text-dec
 /* 휴대폰 자판이 올라와 화면이 낮아지면 도리를 줄여 질문과 입력칸을 함께 보여 준다 */
 @media(max-height:560px){.dsay-pic{width:60px;height:60px}.dsay{margin-bottom:10px}.chatq .expchips,.chatq .cheer,.chatq .qhint{display:none}}
 
+/* ========== 지원서 칸 채우기 창 ========== */
+.doc-bar-btns .pill.last{order:1}
+.ff-group{border-top:1px solid var(--line)}.ff-group>summary{display:flex;align-items:center;gap:8px;min-height:52px;font-size:17px;cursor:pointer}.ff-group>summary b{flex:1}.ff-group>summary span{display:inline-flex;align-items:center;gap:4px;font-size:14px;font-weight:600;color:var(--mute)}.ff-group>summary .all{color:var(--pt)}
+.ff-count{margin:6px 0 0}.ff-group ul{list-style:none;margin:0 0 10px;padding:0;border:1px solid var(--line);border-radius:16px}
+.ff-row{padding:12px 14px}.ff-row+.ff-row{border-top:1px solid var(--line)}
+.ff-top{display:flex;align-items:center;gap:8px;min-height:44px}.ff-name{flex:1;min-width:0;line-height:1.35;overflow-wrap:anywhere}.ff-name span{display:block;font-size:14px;color:var(--mute)}
+.ff-val{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}.ff-row .src{margin:4px 0 0}
+.ff-copy{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:44px}.ff-row.done .ff-copy{background:var(--tint);border-color:var(--pt);color:var(--pt)}
+.ff-pick{flex:none;font-size:14px;font-weight:600;color:var(--mute)}
+.ff-more{border-top:1px solid var(--line)}.ff-more>summary{min-height:48px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+.ff-more dl{margin:0}.ff-more dl>div{padding:8px 0}.ff-more dt span{margin-left:8px;color:var(--mute);font-size:14px}.ff-more dd{margin:2px 0 0;line-height:1.55}
+
 /* ========== 화면 덜어내기(2026-12-31): 꼭 필요한 것만 두고 나머지는 접는다 ========== */
 .hero2-dori{width:180px;height:180px;margin-bottom:10px}
 .foot-more summary,.docmore>summary,.docmore details summary,.fitmore>summary,.restsents>summary,.alba-opt>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}
 footer .foot-more~.wipe-link{min-height:44px;padding-inline:0;font-size:14px}
 .foot-more summary{font-weight:600;text-decoration:underline;text-underline-offset:3px}.foot-more span{display:block;margin-bottom:6px}
-.foot-more summary,.docmore>summary,.docmore details summary,.fitmore>summary,.restsents>summary,.alba-opt>summary{list-style:none}
-.foot-more summary::-webkit-details-marker,.docmore summary::-webkit-details-marker,.fitmore>summary::-webkit-details-marker,.restsents>summary::-webkit-details-marker,.alba-opt>summary::-webkit-details-marker{display:none}
-.docmore>summary::after,.docmore details summary::after,.fitmore>summary::after,.restsents>summary::after,.alba-opt>summary::after{content:"";flex:none;width:8px;height:8px;margin:-4px 4px 0 auto;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg)}
-.docmore[open]>summary::after,.docmore details[open]>summary::after,.fitmore[open]>summary::after,.restsents[open]>summary::after,.alba-opt[open]>summary::after{transform:rotate(225deg);margin-top:4px}
+.foot-more summary,.docmore>summary,.docmore details summary,.fitmore>summary,.restsents>summary,.alba-opt>summary,.ff-group>summary,.ff-more>summary{list-style:none}
+.foot-more summary::-webkit-details-marker,.docmore summary::-webkit-details-marker,.fitmore>summary::-webkit-details-marker,.restsents>summary::-webkit-details-marker,.alba-opt>summary::-webkit-details-marker,.ff-group>summary::-webkit-details-marker,.ff-more>summary::-webkit-details-marker{display:none}
+.docmore>summary::after,.docmore details summary::after,.fitmore>summary::after,.restsents>summary::after,.alba-opt>summary::after,.ff-group>summary::after,.ff-more>summary::after{content:"";flex:none;width:8px;height:8px;margin:-4px 4px 0 auto;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg)}
+.docmore[open]>summary::after,.docmore details[open]>summary::after,.fitmore[open]>summary::after,.restsents[open]>summary::after,.alba-opt[open]>summary::after,.ff-group[open]>summary::after,.ff-more[open]>summary::after{transform:rotate(225deg);margin-top:4px}
 .fitmore{padding-block:8px;border-top:1px solid var(--line)}
 .restsents{border:1px solid var(--line);border-radius:16px;padding:4px 16px;margin:14px 0}
 .alba-opt>summary{font-size:15px}

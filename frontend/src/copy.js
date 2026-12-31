@@ -8,7 +8,8 @@ export async function copyText(text) {
   const box = document.createElement('textarea'), back = document.activeElement;
   let ok = false, fired = false; const on = e => { fired = true; e.clipboardData?.setData('text/plain', text); e.preventDefault(); };
   box.value = text; box.readOnly = true; box.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
-  document.body.append(box); box.focus({ preventScroll: true }); box.setSelectionRange(0, text.length);
+  /* 창(dialog) 안에서 눌렀으면 그 안에 둔다. 창이 밖으로 나간 초점을 되돌려 선택이 풀리기 때문이다 */
+  (back?.closest?.('[role=dialog]') || document.body).append(box); box.focus({ preventScroll: true }); box.setSelectionRange(0, text.length);
   document.addEventListener('copy', on, true);
   try { ok = document.execCommand('copy'); } catch { /* 막힌 브라우저 */ }
   document.removeEventListener('copy', on, true); box.remove(); back?.focus?.({ preventScroll: true });

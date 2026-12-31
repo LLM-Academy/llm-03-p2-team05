@@ -1,11 +1,13 @@
 /* S6 서류: PC에서는 왼쪽에 완성본 종이를 고정해 두고 오른쪽에서 문장을 확인·고친다. 모바일은 [완성본 | 문장 확인] 두 탭.
    종이는 제출용 3종 양식으로 보고, 아래 고정 바에서 글로 복사하거나 PDF로 인쇄한다 */
 import { useEffect, useRef, useState } from 'react';
-import { Check, Columns2, Copy, FileText, IdCard, LayoutGrid, Lightbulb, Printer } from 'lucide-react';
+import { Check, ClipboardList, Columns2, Copy, FileText, IdCard, LayoutGrid, Lightbulb, Printer } from 'lucide-react';
 import { set, useStore, useT } from '../store.js';
 import { written } from '../text/index.js';
 import { Bar, Btn, Marked, Page, Sheet, Status, Tag } from '../components/ui.jsx';
 import { CoverPaper, OnePagerPaper, PortfolioPaper, ResumePaper } from '../components/DocPaper.jsx';
+import { FormFill } from '../components/FormFill.jsx';
+import { applyWay, saidDocs } from '../formFields.js';
 import { NeedCard, postName } from './Fit.jsx';
 import { copyText, selectAll } from '../copy.js';
 import { onePagerText } from '../docRender.js';
@@ -112,7 +114,7 @@ function CultureTip() {
 }
 
 export default function Documents({ schema }) {
-  const S = useStore(), t = useT(), [ev, setEv] = useState(null), [mobTab, setMobTab] = useState('edit');
+  const S = useStore(), t = useT(), [ev, setEv] = useState(null), [mobTab, setMobTab] = useState('edit'), [fill, setFill] = useState(false);
   const tab = S.tab, cv = tab === 'resume', pf = tab === 'portfolio', op = tab === 'onepager', cheer = cheerFor(S);
   const when = cv ? periodRows(S) : new Map();
   const noPeriod = [...when.values()].filter(s => !s.period?.trim()), noName = cv && !S.name.trim();
@@ -127,6 +129,8 @@ export default function Documents({ schema }) {
   const copy = async () => { const ok = await copyText(out); set({ copied: ok ? 'ok' : 'manual' }); };
   /* 자동 복사가 막히면 복사용 글자를 창에 펼쳐 전체를 선택해 둔다 */
   useEffect(() => { if (S.copied === 'manual') { const el = document.getElementById('final'); if (el) selectAll(el); } }, [S.copied]);
+  /* 온라인 지원서나 회사 양식으로 받는 공고면 칸 채우기를, 아니면 PDF를 앞세운다 */
+  const fillFirst = ['online', 'form'].includes(applyWay(saidDocs(S)));
   const card = s => <Sentence key={s.key} s={s} when={when.get(s.section)?.key === s.key} onOpen={setEv} />;
   const listOf = rows => { let sec = ''; return <ul className="sents">{rows.flatMap(s => [s.section !== sec ? <li key={'h' + s.key} className="sec">{t(sec = s.section)}</li> : null, card(s)])}</ul>; };
   const TABS = [['letter', t('자기소개서'), FileText], ['resume', t('이력서'), IdCard], ['portfolio', t('포트폴리오'), LayoutGrid], ...(SHOW.onePager ? [['onepager', t('1장 제안'), Lightbulb]] : [])];
@@ -223,6 +227,7 @@ export default function Documents({ schema }) {
           <div className="row">
             <Btn small onClick={() => (S.rec ? go('jobs') : showJobs())}>{t('다른 공고 고르기')}</Btn>
             <Btn small onClick={() => write(tab)}>{t('다시 쓰기')}</Btn>
+            {!pf && <Btn small off={!out} onClick={copy}>{t('글 전체 복사')}</Btn>}
             {S.fit && <Btn small onClick={() => set({ refit: true, screen: 'fit' })}>{t('중심 경험·문항 바꾸기')}</Btn>}
             {S.doc && <Btn small onClick={backToDocs}>{t('전에 쓴 서류 보기')}</Btn>}
             {SHOW.compare && !S.busy && <Btn small className="withicon" onClick={openCompare}><Columns2 size={16} aria-hidden="true" />{t('두 공고 비교')}</Btn>}
@@ -237,8 +242,9 @@ export default function Documents({ schema }) {
     {(items.length > 0 || (op && S.onePager)) && <div className="doc-bar no-print" role="region" aria-label={t('서류 내보내기')}>
       <div className="doc-bar-in">
         <div className="doc-bar-btns">
-          <button type="button" className="pill sm" disabled={!!S.busy || !out} onClick={copy}><Copy size={16} aria-hidden="true" />{t('글 복사')}</button>
-          <button type="button" className="pill main sm doc-print tc" onClick={() => window.print()}><Printer size={16} aria-hidden="true" />{t('PDF 저장')}</button>
+          {pf || op ? <button type="button" className="pill sm" disabled={!!S.busy || !out} onClick={copy}><Copy size={16} aria-hidden="true" />{t('글 복사')}</button>
+            : <button type="button" className={'pill sm' + (fillFirst ? ' main last' : '')} disabled={!!S.busy} onClick={() => setFill(true)}><ClipboardList size={16} aria-hidden="true" />{t('지원서 칸 채우기')}</button>}
+          <button type="button" className={'pill sm doc-print tc' + (fillFirst && !pf && !op ? '' : ' main')} onClick={() => window.print()}><Printer size={16} aria-hidden="true" />{t('PDF 저장')}</button>
         </div>
       </div>
     </div>}
@@ -248,6 +254,7 @@ export default function Documents({ schema }) {
       <div className={'final whole'} id="final" lang="ko" tabIndex={0}>{out || t('(넣은 문장이 없어요)')}</div>
     </Sheet>}
 
+    {fill && <FormFill onClose={() => setFill(false)} />}
     {ev && <EvidenceSheet s={ev} onClose={() => setEv(null)} />}
     {!op && items.length === 0 && <Bar><Btn onClick={() => go('fit')}>{t('맞춰 보기로')}</Btn></Bar>}
   </Page>;
