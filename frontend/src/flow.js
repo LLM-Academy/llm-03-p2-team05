@@ -49,6 +49,24 @@ export function backToDocs() {
   set({ ...noDocs, ...d, facts, main: facts.filter(f => f.on && !f.posting && mains.includes(f.quote)).map(f => f.id), doc: hasDocs(S) ? pack(S) : null, qa: S.qa.filter(x => x.answer), asking: false, warn: [], err: null, sheet: null, screen: 'documents' });
 }
 const sig = S => JSON.stringify(confirmed(S).map(f => [f.quote, f.ko]));
+/* 이력서의 기간은 경험(묶음)마다 하나만 쓴다. 기간을 적는 칸도 묶음마다 한 문장에만 둔다: 이미 적힌 문장, 없으면 첫 문장 */
+export function periodRows(S) {
+  const when = new Map();
+  for (const s of S.res.filter(used)) { const now = when.get(s.section); if (!now || (!now.period?.trim() && s.period?.trim())) when.set(s.section, s); }
+  return when;
+}
+
+/* ---------- 지원 준비(#plan) ---------- */
+export const planOf = (S = get()) => S.plan?.[S.pick] || {};
+export const markPlan = patch => set(s => ({ plan: { ...s.plan, [s.pick]: { ...planOf(s), ...patch } } }));
+export const applied = (S = get()) => !!planOf(S).applied;
+export const hasDoc = (S, type) => (type === 'letter' ? S.sents.length > 0 || !!S.qs : S.res.length > 0);
+/* 서류를 다 확인했는지: 정하지 않은 문장이 없고, 쓴 뒤에 경험이 바뀌지 않았고, 이력서는 기간과 이름도 있어야 한다 */
+export function docDone(S, type) {
+  const items = type === 'letter' ? S.sents : S.res;
+  if (!items.some(used) || items.some(waiting) || (S.made[type] && S.made[type] !== sig(S))) return false;
+  return type === 'letter' || (!!S.name.trim() && [...periodRows(S).values()].every(s => s.period?.trim()));
+}
 /* 서류를 쓴 뒤에 경험이 바뀌었는지 */
 export const stale = S => !!S.made[S.tab] && S.made[S.tab] !== sig(S);
 
@@ -194,7 +212,7 @@ export const linkUp = step(async () => {
 export function choose(id, text = '') {
   const S = get();
   const job = fits(S.rec).find(j => j.job.id === id)?.job || (S.pasted || []).find(j => j.id === id) || null;
-  set({ qa: S.qa.filter(x => x.answer), pick: id, job, text, warn: [], questions: [], asking: false, ...away(S), err: null, sheet: id === 'own' ? 'paste' : null });
+  set({ qa: S.qa.filter(x => x.answer), pick: id, job, text, warn: [], questions: [], asking: false, ...away(S), err: null, sheet: id === 'own' ? 'paste' : null, ...(job && confirmed(S).length ? { screen: 'plan' } : {}) });
 }
 /* 찾은 공고 넣기: 공고 주소나 본문(100자 이상)을 보내 공고 객체로 정리하고, 목록 맨 위에 골라 둔 채로 더한다. 둘 다 있으면 서버는 본문을 쓴다 */
 export const parsePaste = step(async () => {
@@ -371,6 +389,7 @@ export function canGo(screen, S = get()) {
     case 'chat': return S.agree && S.qa.length > 0;
     case 'experience': return S.facts.length > 0;
     case 'jobs': return confirmed(S).length > 0;
+    case 'plan': return chosen(S) && !!S.job && confirmed(S).length > 0;
     case 'fit': return !!S.fit;
     case 'documents': return keptDocs(S);
     /* 비교는 늘 열 수 있다. 경험·공고가 없으면 예시로 보여 준다 */

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { set, useStore, useT } from '../store.js';
 import { LEVEL } from '../words.js';
 import { Bar, Btn, Status, Tag, TwoLang, Page } from '../components/ui.jsx';
-import { addNeedExperience, confirmed, oneStopDocs, write } from '../flow.js';
+import { addNeedExperience, canGo, confirmed, go, oneStopDocs, write } from '../flow.js';
 
 /* need 카드 하나. more면 "비슷한 경험 말하기"를 누른 자리에서 1줄 입력칸이 펼쳐지고, 추가하면 이 화면 그대로 다시 맞춰 본다 */
 export function NeedCard({ n, more }) {
@@ -44,6 +44,7 @@ export default function Fit() {
   const facts = confirmed(S).filter(f => !f.posting), full = S.main.length >= 2;
   const setQ = (i, k, v) => set(s => ({ questions: s.questions.map((q, j) => (j === i ? { ...q, [k]: v } : q)) }));
   return <Page title={t('공고가 원하는 것과 내 경험')} sub={<span lang="ko">{postName(S)}</span>}>
+    {canGo('plan', S) && <div className="linkrow"><Btn small plain onClick={() => go('plan')}>‹ {t('지원 준비')}</Btn></div>}
     {needs.length ? <>
       <div className="card summary"><div className="meter" aria-label={t('맞춰 본 결과')}>
         {['have', 'near', 'none'].map(k => count(k) > 0 && <span key={k} className={LEVEL[k][0]} style={{ flex: count(k) }}>{t(LEVEL[k][1])} {count(k)}</span>)}
