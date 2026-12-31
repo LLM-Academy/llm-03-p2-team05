@@ -16,7 +16,13 @@ export default function Profile({ opt }) {
     <select id={id} value={String(S[id])} onChange={e => (onPick ? onPick(e.target.value) : put(id, e.target.value))}>{opts.map(([v, n]) => <option key={v} value={String(v)}>{n ?? w(v)}</option>)}</select>
   </Field>;
   const chips = (key, label, opts) => <fieldset><legend>{label}</legend><div className="chips">{opts.map(o => <label key={o}>
-    <input type="checkbox" checked={S[key].includes(o)} onChange={e => put(key, opts.filter(x => (x === o ? e.target.checked : S[key].includes(x))))} />{w(o)}</label>)}</div></fieldset>;
+    <input type="checkbox" checked={S[key].includes(o)} onChange={e => {
+      const next = opts.filter(x => (x === o ? e.target.checked : S[key].includes(x)));
+      if (key !== 'jobs') return put(key, next);
+      /* 희망 직무를 직접 바꾸면 자동 추가 안내와 되돌리기 기록도 맞춘다 */
+      const removed = S.jobs.filter(j => !next.includes(j));
+      set(s => ({ rec: null, jobs: next, autoJobs: (s.autoJobs || []).filter(j => next.includes(j)), autoOff: [...new Set([...(s.autoOff || []).filter(j => !next.includes(j)), ...removed])] }));
+    }} />{w(o)}</label>)}</div></fieldset>;
   const changeLang = v => { if (v !== S.lang) set(s => ({ ...away(s), lang: v, qa: [], facts: [], draft: '', pick: null, job: null, rec: null })); };
   return <Page title={t('내 조건을 알려 주세요')} sub={<>{t('예시값이 미리 들어 있어요. 바꿀 것만 바꾸고 시작하세요.')}</>}>
     <section className="card">

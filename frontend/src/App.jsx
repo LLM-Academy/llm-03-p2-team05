@@ -17,8 +17,10 @@ import Jobs from './screens/Jobs.jsx';
 import Fit from './screens/Fit.jsx';
 import Documents from './screens/Documents.jsx';
 import Compare from './screens/Compare.jsx';
+import Alba from './screens/Alba.jsx';
+import { OneStopSheet } from './components/OneStop.jsx';
 
-const SCREENS = { start: Start, profile: Profile, chat: Chat, experience: Experience, jobs: Jobs, fit: Fit, documents: Documents, compare: Compare };
+const SCREENS = { start: Start, alba: Alba, profile: Profile, chat: Chat, experience: Experience, jobs: Jobs, fit: Fit, documents: Documents, compare: Compare };
 /* 단계 칸을 누르면 갈 화면 */
 const STEP_SCREEN = ['profile', 'chat', 'experience', 'jobs', 'documents'];
 
@@ -71,6 +73,11 @@ export default function App() {
         <button type="button" className="brand" disabled={!!S.busy} onClick={() => go('start')}><img className="brand-mark" src={symbol} alt="" />OhMyJob</button>
         <select className="langs" aria-label={t('화면 언어')} value={S.ui} onChange={e => pickUi(e.target.value)}>{LANGS.map(([k, n]) => <option key={k} value={k} lang={k}>{n}</option>)}</select>
       </div>
+      {/* 투트랙: 시작 화면과 알바 화면에서는 단계 칸 대신 깔끔한 2개 탭만 둔다 */}
+      {(S.screen === 'start' || S.screen === 'alba') && <div className="in tracks" role="tablist" aria-label={t('서비스 고르기')}>
+        <button type="button" role="tab" aria-selected={S.screen === 'start'} disabled={!!S.busy} onClick={() => go('start')}>{t('정규직·인턴')}</button>
+        <button type="button" role="tab" aria-selected={S.screen === 'alba'} disabled={!!S.busy} onClick={() => go('alba')}>{t('알바 안전 체크 · 1분 문자')}</button>
+      </div>}
       {step >= 0 && <ol className="in steps">{STEPS.map((s, i) => {
         const to = STEP_SCREEN[i], can = i !== step && canGo(to);
         return <li key={i} className={i === step ? 'on' : i < step ? 'done' : ''} aria-current={i === step ? 'step' : undefined}>
@@ -78,7 +85,7 @@ export default function App() {
       })}</ol>}
     </header>
     {(boot.mode === 'fake' || isMock) && <p className="in demo">{isMock ? t('미리보기: 서버 없이 예시 답으로 움직여요. 진짜 개인정보는 넣지 마세요.') : t('가짜 AI라서 질문과 글은 정해진 예시예요.')}</p>}
-    {S.note && <div className="in"><p className="note" role="status">{S.note.kind === 'expired' ? t('1시간 동안 쓰지 않아 쓰던 내용을 지웠어요.') : t('쓰던 내용을 불러왔어요. 여럿이 쓰는 컴퓨터라면 다 쓴 뒤 맨 아래의 "모두 지우기"를 눌러 주세요.')}</p></div>}
+    {S.note && <div className="in"><p className="note" role="status">{S.note.kind === 'expired' ? t('7일 동안 쓰지 않아 쓰던 내용을 지웠어요.') : t('쓰던 내용을 불러왔어요. 여럿이 쓰는 컴퓨터라면 다 쓴 뒤 맨 아래의 "모두 지우기"를 눌러 주세요.')}</p></div>}
     {S.screen === 'start' && (S.busy || S.err) && <div className="in"><Status /></div>}
     <main className={S.screen === 'start' ? '' : 'in'} key={S.screen} aria-busy={!!S.busy} onClickCapture={hold} onMouseDownCapture={hold} onKeyDownCapture={hold}>
       {boot.fail ? <div className="in"><p className="err">{t('서버에 연결하지 못했어요. 서버를 켠 뒤 새로고침해 주세요.')}</p></div>
@@ -86,8 +93,9 @@ export default function App() {
     </main>
     <footer><div className="in"><span>{t('완성한 글은 직접 읽고 직접 내세요. 대신 지원하지 않아요.')}</span>
       <span>{t('비자가 궁금하면 외국인종합안내센터(국번 없이 1345)에 물어보세요. 이 서비스는 비자 허가를 보장하지 않아요.')}</span>
-      <span>{canKeep ? t('쓰던 내용은 우리 서버가 아니라 이 브라우저 탭에만 잠시 남아요. 탭을 닫거나 1시간 동안 쓰지 않으면 지워져요.') : t('이 브라우저에서는 쓰던 내용을 남길 수 없어요. 새로고침하면 지워져요.')}</span>
+      <span>{canKeep ? t('쓰던 내용은 우리 서버가 아니라 이 브라우저에만 7일 동안 저장돼요. 공용 컴퓨터면 다 쓴 뒤 맨 아래의 "모두 지우기"를 눌러 주세요.') : t('이 브라우저에서는 쓰던 내용을 남길 수 없어요. 새로고침하면 지워져요.')}</span>
       {hasWork(S) && <button type="button" className="small" onClick={() => setWipe(true)}>{t('모두 지우기')}</button>}</div></footer>
+    <OneStopSheet />
     {wipe && <Sheet title={t('모두 지울까요?')} onClose={() => setWipe(false)} foot={<><button type="button" onClick={() => setWipe(false)}>{t('그대로 두기')}</button><button type="button" className="danger" onClick={() => { setWipe(false); clearAll(); }}>{t('모두 지우기')}</button></>}>
       <p>{t('내 조건, 대화, 고른 공고, 서류가 이 브라우저에서 지워져요. 되돌릴 수 없으니 필요한 글은 먼저 복사해 두세요.')}</p>
     </Sheet>}

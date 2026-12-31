@@ -2,7 +2,6 @@
 import { get, reset, set } from './store.js';
 import { api, ApiError } from './api.js';
 import { TEXT, tr } from './text/index.js';
-import { JOB_HINTS } from './words.js';
 import { used, resumeText, portfolioText } from './docRender.js';
 export { used };
 
@@ -24,9 +23,14 @@ export const retryLast = () => { if (back || !again) return; const at = failed |
 export const student = (S = get()) => ({ language: S.lang, visa: S.visa, topik: S.topik, kiip: S.kiip || 0, nationality: S.nationality || '', degree: S.degree, major: S.major, skills: S.cert, workYears: S.years, languages: S.langs, wantedJobs: S.jobs });
 export const answered = (S = get()) => S.qa.filter(x => x.answer).map(({ kind, question, answer, posting }) => ({ kind, question, answer, posting }));
 export const confirmed = (S = get()) => S.facts.filter(f => f.on).map(({ id, native, ko, answer, quote, posting }) => ({ id, native, ko, answer, quote, posting }));
-/* pick: 고른 공고 번호. 'own'은 붙여 넣었지만 아직 확인하지 않은 상태. job: 우리 표의 공고 */
+/* pick: 고른 공고 번호. 'own'은 예전에 글만 붙여 넣은 상태. job: 고른 공고(공고 표의 공고 또는 붙여넣은 공고) */
 export const chosen = (S = get()) => !!S.pick && S.pick !== 'own';
-export const posting = (S = get()) => (!chosen(S) ? undefined : S.job ? { id: S.pick } : { id: S.pick, text: S.text });
+/* 붙여넣은 공고는 서버 공고 표에 없으니 공고 객체(source: 'pasted')를 그대로 보낸다. 나머지는 번호(id)만 보낸다 */
+export const posting = (S = get()) => {
+  if (!chosen(S)) return undefined;
+  if (S.job) return S.job.source === 'pasted' ? S.job : { id: S.pick };
+  return { id: S.pick, text: S.text };
+};
 const noDocs = { fit: null, main: [], refit: false, qs: null, sents: [], res: [], port: [], resumeProfile: null, onePager: null, made: {}, copied: '', filter: 'ask' };
 
 /* ---------- 써 둔 서류 지키기 ---------- */
@@ -74,7 +78,12 @@ export const next = step(async () => {
   const r = await call('interview/next', { qa: answered(), posting: after ? posting() : undefined }, '다음 질문을 만들고 있습니다', next);
   if (!r) return;
   heard(r.question?.lang || r.lang);
-  if (r.done) { set({ asking: false }); return organize(); }
+  if (r.done) {
+    set({ asking: false });
+    /* 공고 질문이 아니면 바로 정리하지 않고 화면에 남는다. 학생이 '경험 확인하기'를 누르거나 '경험 더 말하기'로 5·6·7번째 경험을 이어 말할 수 있다 */
+    if (!after) return set({ talkDone: true });
+    return organize();
+  }
   const q = r.question;
   set(s => ({ qa: [...s.qa, { kind: q.kind, question: q.text, ko: q.ko, about: q.about, posting: q.posting, answer: '' }], screen: 'chat' }));
 });
@@ -87,6 +96,17 @@ export const answer = step(async () => {
   /* 개인정보가 있어 서버가 돌려보냈으면 답을 입력칸으로 되돌린다 */
   if (get().err?.code === 'private_info' && get().qa.length === n) set(s => ({ qa: s.qa.map((x, i) => (i === n - 1 ? { ...x, answer: '' } : x)), draft: v }));
 });
+/* 화면이 돌려준 직무 분야 중 아직 고르지 않은 분야를 희망 직무에 자동으로 더한다. 사용자가 빼지 않은 분야만 더한다 */
+export function autoPatch(fields) {
+  const S = get(), off = new Set(S.autoOff || []), add = (fields || []).filter(f => typeof f === 'string' && !S.jobs.includes(f) && !off.has(f));
+  if (!add.length) return {};
+  return { jobs: [...S.jobs, ...add], autoJobs: [...new Set([...(S.autoJobs || []), ...add])] };
+}
+/* 경험에서 자동으로 더한 분야를 1탭으로 뺀다. 같은 분야는 다시 자동으로 더하지 않는다 */
+export function undoAutoJob(job) {
+  set(s => ({ jobs: s.jobs.filter(j => j !== job), autoJobs: (s.autoJobs || []).filter(j => j !== job), autoOff: [...new Set([...(s.autoOff || []), job])] }));
+  if (get().rec) showJobs();
+}
 export const organize = step(async () => {
   set(s => ({ qa: s.qa.at(-1) && !s.qa.at(-1).answer ? s.qa.slice(0, -1) : s.qa }));
   const r = await call('facts', { qa: answered() }, '말한 경험을 정리하고 있습니다', organize);
@@ -97,8 +117,17 @@ export const organize = step(async () => {
   const off = new Set(get().facts.filter(f => !f.on).map(f => f.quote));
   /* 학생이 고친 문장은 다시 정리해도 지킨다 */
   const fixed = new Map(get().facts.filter(f => f.edited).map(f => [f.quote, f.ko]));
-  set(s => ({ ...away(s), facts: r.facts.map(f => ({ ...f, on: f.found && !off.has(f.quote), ...(fixed.has(f.quote) ? { ko: fixed.get(f.quote), native: '', edited: true } : {}) })), asking: false, screen: 'experience' }));
+  const auto = autoPatch(r.fields);
+  set(s => ({ ...away(s), facts: r.facts.map(f => ({ ...f, on: f.found && !off.has(f.quote), ...(fixed.has(f.quote) ? { ko: fixed.get(f.quote), native: '', edited: true } : {}) })), asking: false, talkDone: false, screen: 'experience', ...auto }));
 });
+/* '경험 더 말하기': 최대 4개 질문이 끝난 뒤에도 자유롭게 다음 경험을 받을 질문을 연다(extra라 진행 칸에 세지 않는다).
+   답하면 다시 버튼이 보이고, '경험 확인하기'를 누르면 그때까지 말한 모든 경험을 정리한다 */
+export function moreTalk() {
+  const S = get();
+  const ask = lang => tr(lang === 'ko' || TEXT[lang] ? lang : 'en', '또 다른 경험이 있나요? 아르바이트, 동아리, 팀 프로젝트, 봉사 등 무엇이든 좋아요. 없으면 없다고 해도 됩니다.');
+  const qa = S.qa.at(-1) && !S.qa.at(-1).answer ? S.qa.slice(0, -1) : S.qa;
+  set({ qa: [...qa, { kind: 'basic', question: ask(S.lang), ko: ask('ko'), about: '', posting: '', answer: '', extra: true }], screen: 'chat', asking: false, talkDone: false, err: null, sheet: null });
+}
 /* 경험을 바꾼다(체크, 문장 고치기). 공고 추천과 맞춰 보기는 다시 해야 한다 */
 export const changeFacts = f => set(s => ({ ...away(s), rec: null, facts: s.facts.map(f) }));
 /* 정리된 문장 고치기. 뜻이 달라질 수 있어 번역은 비운다 */
@@ -126,7 +155,8 @@ export const addNeedExperience = step(async (need, text) => {
   heard(r.lang);
   /* 전에 꺼 둔 경험과 고친 문장은 그대로 지킨다 */
   const prev = get().facts, off = new Set(prev.filter(f => !f.on).map(f => f.quote)), fixed = new Map(prev.filter(f => f.edited).map(f => [f.quote, f.ko]));
-  set({ facts: r.facts.map(f => ({ ...f, on: f.found && !off.has(f.quote), ...(fixed.has(f.quote) ? { ko: fixed.get(f.quote), native: '', edited: true } : {}) })), asking: false });
+  const auto = autoPatch(r.fields);
+  set({ facts: r.facts.map(f => ({ ...f, on: f.found && !off.has(f.quote), ...(fixed.has(f.quote) ? { ko: fixed.get(f.quote), native: '', edited: true } : {}) })), asking: false, ...auto });
   /* 같은 화면(#fit)에서 새 경험으로 다시 맞춰 본다. 경험·서류는 지우지 않는다 */
   await compare();
   return !get().err;
@@ -145,16 +175,11 @@ export const startChat = step(async () => {
 });
 
 /* ---------- 공고 ---------- */
-/* 대화 답변에 나온 직무 낱말(개발·React·SNS …)로, 아직 희망 직무에 없는 분야를 찾는다. #jobs의 한 번에 추가 배너에 쓴다 */
-export const jobHints = (S = get()) => {
-  const said = S.qa.filter(x => x.answer).map(x => x.answer).join(' ');
-  return said ? JOB_HINTS.filter(h => h.re.test(said) && !S.jobs.includes(h.job)) : [];
-};
 /* 규칙으로 고른 공고를 먼저 보여 주고, 경험과 이어지는 점은 학생이 누르면 채운다 */
 export const showJobs = step(async () => {
   const r = await call('jobs/recommend', { facts: [] }, '맞는 공고를 찾고 있습니다', showJobs);
   if (!r) return;
-  const S = get(), gone = S.job && !r.jobs.some(j => j.job.id === S.pick);
+  const S = get(), gone = S.job && S.job.source !== 'pasted' && !r.jobs.some(j => j.job.id === S.pick);
   set({ rec: r, screen: 'jobs', ...(gone ? { ...away(S), pick: null, job: null } : {}) });
 });
 export const linkUp = step(async () => {
@@ -165,12 +190,23 @@ export const linkUp = step(async () => {
 });
 export function choose(id, text = '') {
   const S = get();
-  set({ qa: S.qa.filter(x => x.answer), pick: id, job: S.rec?.jobs.find(j => j.job.id === id)?.job || null, text, warn: [], questions: [], asking: false, ...away(S), err: null, sheet: id === 'own' ? 'paste' : null });
+  const job = S.rec?.jobs.find(j => j.job.id === id)?.job || (S.pasted || []).find(j => j.id === id) || null;
+  set({ qa: S.qa.filter(x => x.answer), pick: id, job, text, warn: [], questions: [], asking: false, ...away(S), err: null, sheet: id === 'own' ? 'paste' : null });
 }
-export const checkPost = step(async () => {
-  if (!get().text.trim()) return fail('채용공고를 넣어 주세요.');
-  const r = await call('postings/check', { text: get().text }, '공고를 확인하고 있습니다', checkPost);
-  if (r) set({ pick: r.id, text: r.text, warn: r.warnings });
+/* 공고 직접 붙여넣기: 본문(100자 이상)과 원문 링크(선택)를 보내 공고 객체로 정리하고, 목록 맨 위에 골라 둔 채로 더한다 */
+export const parsePaste = step(async () => {
+  const S = get(), text = (S.text || '').trim(), url = (S.pasteUrl || '').trim();
+  if (text.length < 100) return fail('공고 내용을 100자 이상 붙여넣어 주세요.');
+  const r = await call('jobs/parse-external', { text, url, language: S.lang }, '공고를 분석하고 있습니다', parsePaste);
+  if (!r?.job) return;
+  const job = r.job;
+  set(s => ({
+    pasted: [job, ...(s.pasted || []).filter(j => j.id !== job.id)], pick: job.id, job, text, pasteUrl: url,
+    questions: [], asking: false, warn: [], ...away(s), err: null, screen: 'jobs',
+    sheet: globalThis.matchMedia?.('(min-width: 960px)').matches ? null : 'job:' + job.id
+  }));
+  /* 추천 목록을 아직 안 받았으면(조건을 바꿔 비운 경우) 받아서 목록과 함께 보여 준다 */
+  if (!get().rec) await showJobs();
 });
 export const askedPost = (S = get()) => S.qa.some(x => x.kind === 'plan' && x.answer && x.posting === S.pick);
 export const askForPost = step(async () => { set({ asking: true, sheet: null }); await next(); });
@@ -199,6 +235,14 @@ export const compare = step(async () => {
 });
 /* 회사 문항. 비어 있는 칸은 보내지 않는다 */
 const readQuestions = S => S.questions.filter(q => q.text.trim()).map(q => ({ text: q.text.trim(), limit: String(q.limit).trim() ? Number(q.limit) : null }));
+/* 서류 하나를 화면 상태에 넣는다(화면 이동은 부르는 쪽이 정한다) */
+function applyDoc(type, r) {
+  const sents = r.sentences.map((s, i) => ({ ...s, key: type[0] + Date.now() + i }));
+  return s => ({
+    sources: { ...s.sources, ...r.sources }, copied: '', refit: false, filter: 'ask', made: { ...s.made, [type]: sig(s) },
+    ...(type === 'letter' ? { sents, qs: r.questions || null } : type === 'portfolio' ? { port: sents } : { res: sents, resumeProfile: r.profile || null })
+  });
+}
 export const write = step(async type => {
   const S = get(), questions = type === 'letter' ? readQuestions(S) : undefined;
   if (questions?.some(q => q.limit !== null && !(Number.isInteger(q.limit) && q.limit >= 100 && q.limit <= 3000))) return fail('글자 수는 100부터 3000까지의 숫자로 적어 주세요. 제한이 없으면 비워 두세요.');
@@ -206,10 +250,72 @@ export const write = step(async type => {
   const r = await call('documents', { type, facts: confirmed(), posting: posting(), main: S.main, questions }, label, () => write(type), true);
   if (!r) return;
   if (!r.sentences.length && !r.questions) return fail('글을 만들지 못했습니다. 다시 해 주세요.');
-  const sents = r.sentences.map((s, i) => ({ ...s, key: type[0] + Date.now() + i }));
-  set(s => ({ sources: { ...s.sources, ...r.sources }, copied: '', refit: false, filter: 'ask', screen: 'documents', tab: type, made: { ...s.made, [type]: sig(s) },
-    ...(type === 'letter' ? { sents, qs: r.questions || null } : type === 'portfolio' ? { port: sents } : { res: sents, resumeProfile: r.profile || null }) }));
+  set(s => ({ ...applyDoc(type, r)(s), screen: 'documents', tab: type }));
 });
+
+/* ---------- 서류 한 번에 만들기(원스톱 에이전트) ---------- */
+/* 순서: 공고 조건 비교 → 자기소개서 → 이력서 → 포트폴리오. 1장 제안은 비용·속도 때문에 넣지 않는다.
+   중간에 실패하면 바로 멈추고 그때까지 만든 서류는 그대로 남긴다 */
+export const ONE_STOP_STEPS = ['fit', 'letter', 'resume', 'portfolio'];
+let oneStopTimer = null;
+export async function oneStopDocs() {
+  const S0 = get();
+  if (S0.busy || !chosen(S0)) return;
+  if (!confirmed(S0).length) return fail('확인한 경험이 하나 이상 있어야 합니다.');
+  clearTimeout(oneStopTimer);
+  /* 이미 맞춰 본 공고면 1단계를 다시 부르지 않는다(비용 절약). 고른 공고가 바뀌면 fit은 비워진다 */
+  const reuse = !!S0.fit;
+  const steps = ONE_STOP_STEPS.map((key, i) => ({ key, status: i === 0 && reuse ? 'reused' : 'todo' }));
+  set({ oneStop: { open: true, jobId: S0.pick, steps, done: false, stopped: false, err: null }, err: null, sheet: null });
+  const patch = (i, p) => set(s => (s.oneStop ? { oneStop: { ...s.oneStop, steps: s.oneStop.steps.map((x, j) => (j === i ? { ...x, ...p } : x)) } } : {}));
+  const halt = i => {
+    const e = get().err;
+    if (!e) { set({ oneStop: null }); return; } // 취소하고 돌아가기
+    patch(i, { status: 'failed' });
+    set(s => ({ oneStop: { ...s.oneStop, stopped: true, err: e } }));
+  };
+  if (!reuse) {
+    patch(0, { status: 'running' });
+    const r = await call('fit', { facts: confirmed(), posting: posting() }, '공고가 원하는 것과 내 경험을 맞춰 보고 있습니다', oneStopDocs);
+    if (!r) return halt(0);
+    set({ fit: r, main: r.main, refit: false, sheet: null });
+    patch(0, { status: 'done' });
+  }
+  const tabs = [];
+  const RUN = [[1, 'letter', '자기소개서를 쓰고 있어요'], [2, 'resume', '이력서를 쓰고 있어요'], [3, 'portfolio', '포트폴리오를 쓰고 있어요']];
+  for (const [i, type, label] of RUN) {
+    if (!get().oneStop) return;
+    patch(i, { status: 'running' });
+    const cur = get(), questions = type === 'letter' ? readQuestions(cur) : undefined;
+    if (questions?.some(q => q.limit !== null && !(Number.isInteger(q.limit) && q.limit >= 100 && q.limit <= 3000))) {
+      set({ err: { code: 'local', message: '글자 수는 100부터 3000까지의 숫자로 적어 주세요. 제한이 없으면 비워 두세요.' } }); return halt(i);
+    }
+    const r = await call('documents', { type, facts: confirmed(), posting: posting(), main: get().main, questions }, label, oneStopDocs, true);
+    if (!r) return halt(i);
+    if (!r.sentences.length && !r.questions) {
+      set({ err: { code: 'local', message: '글을 만들지 못했습니다. 다시 해 주세요.' } }); return halt(i);
+    }
+    set(applyDoc(type, r));
+    tabs.push(type);
+    patch(i, { status: 'done' });
+  }
+  const tab = tabs.includes('letter') ? 'letter' : (tabs[0] || 'letter');
+  set(s => ({ screen: 'documents', tab, filter: 'ask', copied: '', err: null, oneStop: { ...s.oneStop, done: true } }));
+  /* 완료 표시를 잠깐 보여 준 뒤 서류 화면을 드러낸다 */
+  oneStopTimer = setTimeout(() => { if (get().oneStop?.done) set({ oneStop: null }); }, 1400);
+}
+/* 중간에 멈춘 뒤: 지금까지 만든 서류 화면으로 간다 */
+export function showMadeDocs() {
+  const S = get(); clearTimeout(oneStopTimer);
+  const tab = S.sents.length ? 'letter' : S.res.length ? 'resume' : S.port.length ? 'portfolio' : 'letter';
+  set({ oneStop: null, screen: 'documents', tab, filter: 'ask', err: null, copied: '' });
+}
+/* 원스톱 창을 닫는다. 진행 중이면 하던 요청을 멈춘다 */
+export function closeOneStop() {
+  if (get().busy) stop();
+  clearTimeout(oneStopTimer);
+  set({ oneStop: null, err: null });
+}
 /* 회사별 '입사 전 제안 · 아이디어 1장'. 누르기 전에는 부르지 않는다(쓰던 AI 한도를 아끼려고).
    프로필은 국적·언어·전공·기술만 보낸다(이름·학교·연락처는 보내지 않는다) */
 export const onePagerBody = (S = get()) => ({
@@ -256,6 +362,7 @@ export const portfolio = S => portfolioText(S);
 export function canGo(screen, S = get()) {
   switch (screen) {
     case 'start': case 'profile': return true;
+    case 'alba': return true;
     case 'chat': return S.agree && S.qa.length > 0;
     case 'experience': return S.facts.length > 0;
     case 'jobs': return confirmed(S).length > 0;
