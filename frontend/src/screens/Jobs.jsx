@@ -42,7 +42,7 @@ function Board() {
           </button>
           {p.url && <a className="joblink cardlink" href={p.url} target="_blank" rel="noopener noreferrer">{t('원문 공고 보기')} ↗</a>}
         </li>; })}</ul>
-        {top5 && <div className="row"><Btn small onClick={() => go('experience')}>{t('경험 확인')}</Btn>{r.jobs.length > 1 && <Btn small onClick={openCompare}><Columns2 size={16} aria-hidden="true" />{t('두 공고 나란히 비교')}</Btn>}</div>}
+        {top5 && <div className="row"><Btn small onClick={() => go('experience')}>{t('경험 확인')}</Btn>{r.jobs.length > 1 && <Btn small className="withicon" onClick={openCompare}><Columns2 size={16} aria-hidden="true" />{t('두 공고 나란히 비교')}</Btn>}</div>}
         <More />
       </div>
       {wide && <div className="det">{pasting ? <PasteSheet inline /> : shown && <JobSheet m={shown} inline />}</div>}
@@ -64,7 +64,7 @@ export default function Jobs() {
       : <><span className="tag ask demo-tag">{t('가상 데이터 ' + r.total + '건')}</span> {t('이 중 ' + r.fit + '건이 조건과 부딪치지 않습니다. 실제 채용 공고가 아니며, 합격이나 비자 허가를 뜻하지 않습니다.')}</>}
     extra={!top5 && <div className="row">
       {n > 0 && r.link !== 'done' && <Btn small onClick={linkUp}>{t('내 경험과 이어지는 점 보기')}</Btn>}
-      {n > 1 && <Btn small plain onClick={openCompare}><Columns2 size={16} aria-hidden="true" />{t('두 공고 나란히 비교')}</Btn>}
+      {n > 1 && <Btn small plain className="withicon" onClick={openCompare}><Columns2 size={16} aria-hidden="true" />{t('두 공고 나란히 비교')}</Btn>}
       <Btn small onClick={() => go('experience')}>{t('경험 확인')}</Btn></div>}>
     <KeptDocs />
     {!chosen(S) && S.sheet !== 'paste' && <Status />}
