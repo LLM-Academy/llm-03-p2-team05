@@ -66,7 +66,7 @@ export default function Chat({ opt }) {
   const pose = S.err ? 'hmm' : S.busy ? 'note' : !open ? 'yay' : forPost ? 'find' : n % 2 ? 'note' : 'ask';
   return <div className="quiz chatq" ref={top}>
     <h1 className="sr" tabIndex={-1}>{forPost ? t('고른 공고에 맞춰 더 물어볼게요') : t('경험을 편하게 말해 주세요')}</h1>
-    <QuizTop now={done} max={MAX} label={t('질문 진행')} />
+    <QuizTop now={(open && order(S.qa, S.qa.length - 1)) || done} max={MAX} label={t('질문 진행')} />
     {past.length > 0 && <details className="qpast"><summary>{t('앞에서 한 이야기 보기')} ({past.length})</summary>
       <div className="chat">{past.map((x, i) => <div key={i} className="pair">{about(x)}<div className="bubble q">{asked(x)}</div>{mine(x, i)}</div>)}</div>
     </details>}

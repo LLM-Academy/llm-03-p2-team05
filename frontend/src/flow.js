@@ -196,15 +196,17 @@ export function choose(id, text = '') {
   const job = fits(S.rec).find(j => j.job.id === id)?.job || (S.pasted || []).find(j => j.id === id) || null;
   set({ qa: S.qa.filter(x => x.answer), pick: id, job, text, warn: [], questions: [], asking: false, ...away(S), err: null, sheet: id === 'own' ? 'paste' : null });
 }
-/* 공고 직접 붙여넣기: 본문(100자 이상)과 원문 링크(선택)를 보내 공고 객체로 정리하고, 목록 맨 위에 골라 둔 채로 더한다 */
+/* 찾은 공고 넣기: 공고 주소나 본문(100자 이상)을 보내 공고 객체로 정리하고, 목록 맨 위에 골라 둔 채로 더한다. 둘 다 있으면 서버는 본문을 쓴다 */
 export const parsePaste = step(async () => {
-  const S = get(), text = (S.text || '').trim(), url = (S.pasteUrl || '').trim();
-  if (text.length < 100) return fail('공고 내용을 100자 이상 붙여넣어 주세요.');
-  const r = await call('jobs/parse-external', { text, url, language: S.lang }, '공고를 분석하고 있습니다', parsePaste);
+  const S = get(), text = (S.text || '').trim(), typed = (S.pasteUrl || '').trim(), url = typed && !/^[a-z]+:/i.test(typed) ? 'https://' + typed : typed;
+  if (!text && !url) return fail('공고 주소나 공고 내용 가운데 하나를 넣어 주세요.');
+  if (text && text.length < 100) return fail('공고 내용을 100자 이상 붙여넣어 주세요.');
+  const r = await call('jobs/parse-external', { text, url, language: S.lang }, text ? '공고를 분석하고 있습니다' : '공고 주소를 읽고 있습니다', parsePaste);
   if (!r?.job) return;
   const job = r.job;
   set(s => ({
-    pasted: [job, ...(s.pasted || []).filter(j => j.id !== job.id)], pick: job.id, job, text, pasteUrl: url,
+    /* 칸을 비워 두어야 다음 공고에 앞 공고의 글이 섞이지 않는다 */
+    pasted: [job, ...(s.pasted || []).filter(j => j.id !== job.id)], pick: job.id, job, text: '', pasteUrl: '',
     questions: [], asking: false, warn: [], ...away(s), err: null, screen: 'jobs',
     sheet: globalThis.matchMedia?.('(min-width: 960px)').matches ? null : 'job:' + job.id
   }));

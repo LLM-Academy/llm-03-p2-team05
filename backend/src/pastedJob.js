@@ -144,7 +144,7 @@ function pickCategory(text, ext) {
 }
 
 /* 규칙만으로 공고 객체를 만든다. AI가 없거나 실패해도 이 결과를 그대로 돌려준다 */
-export function parsePastedFallback(rawText, { url = '', day = today() } = {}) {
+export function parsePastedFallback(rawText, { url = '', day = today(), key = '' } = {}) {
   const text = mask(normalizeText(rawText));
   const lines = text.split('\n').map(l => l.trim());
   const nonEmpty = lines.filter(Boolean);
@@ -156,7 +156,7 @@ export function parsePastedFallback(rawText, { url = '', day = today() } = {}) {
   const salary = extractSalary(text);
   const korean = extractKorean(text);
   const deadline = extractDeadline(text);
-  const duties = sectionBlock(lines, SECTION.duties, { maxItems: 8, maxChars: F.duties }) || dutyLines(nonEmpty);
+  const duties = sectionBlock(lines, SECTION.duties, { maxItems: 8, maxChars: F.duties }) || (key ? '' : dutyLines(nonEmpty)); // 웹 쪽은 메뉴가 섞여 있어, 업무 내용이라고 적힌 칸만 쓴다
   const requirements = clip(ext.qualifications.length ? ext.qualifications.join('\n') : sectionBlock(lines, SECTION.requirements, { maxItems: 10, maxChars: F.requirements }), F.requirements);
   const preferences = sectionBlock(lines, SECTION.preferences, { maxItems: 6, maxChars: F.preferences });
   const documents = sectionBlock(lines, SECTION.documents, { maxItems: 6, maxChars: F.documents });
@@ -164,7 +164,7 @@ export function parsePastedFallback(rawText, { url = '', day = today() } = {}) {
   const process = sectionBlock(lines, SECTION.process, { maxItems: 6, maxChars: F.process });
   const workDays = sectionBlock(lines, SECTION.workDays, { maxItems: 4, maxChars: F.workDays });
   const employment = extractEmployment(text);
-  const id = 'pasted-' + createHash('sha256').update(text + '\n' + String(url || '')).digest('hex').slice(0, 10);
+  const id = 'pasted-' + createHash('sha256').update(key || text + '\n' + String(url || '')).digest('hex').slice(0, 10);
   return {
     id, source: 'pasted', company, title, category, location, area: location || null,
     employment: employment || null, salary: salary || null, korean: korean || null, deadline: deadline || null,
