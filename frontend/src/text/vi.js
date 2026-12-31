@@ -2,7 +2,6 @@
    한국어 끝에 빈칸이 있으면 뒤에 숫자나 글이 붙는다. 빠진 문구가 있는지는 npm run check:text로 본다. */
 export default {
   /* ---------- 위쪽 메뉴, 안내, 맨 아래 ---------- */
-  '부산취업짝꿍': 'Busan Job Buddy',
   '이용 방법': 'Cách dùng',
   '공고': 'Tin tuyển dụng',
   '경험을 먼저 말하면 맞는 공고를 보여 드려요.': 'Hãy kể kinh nghiệm trước, rồi bạn sẽ xem được việc phù hợp.',

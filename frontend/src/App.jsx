@@ -54,7 +54,7 @@ export default function App() {
     addEventListener('popstate', on); return () => removeEventListener('popstate', on);
   }, []);
   useEffect(() => { if (S.busy && document.activeElement?.matches('input,textarea')) document.activeElement.blur(); }, [S.busy]);
-  useEffect(() => { document.documentElement.lang = S.ui === 'zh' ? 'zh-CN' : S.ui; document.title = t('부산취업짝꿍'); }, [S.ui]);
+  useEffect(() => { document.documentElement.lang = S.ui === 'zh' ? 'zh-CN' : S.ui; document.title = 'OhMyJob'; }, [S.ui]);
 
   const Screen = SCREENS[S.screen] || Start, step = STEP_OF[S.screen];
   /* 화면 언어를 바꾸면, 대화를 시작하기 전이고 대화 언어를 따로 고르지 않았을 때만 대화 언어도 함께 바꾼다 */
