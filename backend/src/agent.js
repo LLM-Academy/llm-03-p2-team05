@@ -65,12 +65,12 @@ export function onePagerFallbackIdeas(job = {}) {
 }
 
 /* ---------- 정해진 질문 ---------- */
-const FIRST = { en: 'Tell us about an experience you remember most from school, a part-time job or a club. What did you do? You can answer in any language.', vi: 'Hãy kể về một trải nghiệm bạn nhớ nhất ở trường, khi làm thêm hoặc trong câu lạc bộ. Lúc đó bạn đã làm gì?', ko: '학교, 아르바이트, 동아리에서 가장 기억에 남는 경험을 말해 주세요. 그때 무엇을 했나요? 어떤 언어로 답해도 됩니다.' };
-const WHY = { en: 'Why do you want to apply for this job? Tell us what you liked about this posting.', vi: 'Vì sao bạn muốn ứng tuyển vào công việc này? Hãy kể điều bạn thích ở tin tuyển dụng này.', ko: '이 공고에 왜 지원하고 싶나요? 마음에 든 점을 편하게 말해 주세요.' };
-const PLAN = { en: 'If you join this company, what work would you like to try?', vi: 'Nếu được nhận vào công ty này, bạn muốn thử làm việc gì?', ko: '이 회사에 들어가면 어떤 일을 해 보고 싶나요?' };
-const OTHER = { en: 'Do you have any other experiences? Part-time jobs, group projects, online activities or volunteering are all fine.', vi: 'Ngoài trải nghiệm đó, bạn còn trải nghiệm nào khác không? Ví dụ làm thêm, bài tập nhóm, hoạt động trên mạng hoặc tình nguyện.', ko: '그 밖에 다른 경험이 있나요? 아르바이트, 조별 과제, 온라인 활동, 봉사도 좋아요.' };
+const FIRST = { en: 'Tell us about an experience you remember most from school, a part-time job or a club. What did you do? You can answer in any language.', vi: 'Hãy kể về một trải nghiệm bạn nhớ nhất ở trường, khi làm thêm hoặc trong câu lạc bộ. Lúc đó bạn đã làm gì?', ko: '학교, 아르바이트, 동아리에서 가장 기억에 남는 경험을 말해 주세요. 그때 무엇을 했나요? 어떤 언어로 답해도 됩니다.', zh: '请说说你在学校、兼职或社团中最难忘的一次经历。当时你做了什么？用任何语言回答都可以。' };
+const WHY = { en: 'Why do you want to apply for this job? Tell us what you liked about this posting.', vi: 'Vì sao bạn muốn ứng tuyển vào công việc này? Hãy kể điều bạn thích ở tin tuyển dụng này.', ko: '이 공고에 왜 지원하고 싶나요? 마음에 든 점을 편하게 말해 주세요.', zh: '你为什么想应聘这个岗位？请随意说说你喜欢的点。' };
+const PLAN = { en: 'If you join this company, what work would you like to try?', vi: 'Nếu được nhận vào công ty này, bạn muốn thử làm việc gì?', ko: '이 회사에 들어가면 어떤 일을 해 보고 싶나요?', zh: '如果进入这家公司，你想尝试做什么工作？' };
+const OTHER = { en: 'Do you have any other experiences? Part-time jobs, group projects, online activities or volunteering are all fine.', vi: 'Ngoài trải nghiệm đó, bạn còn trải nghiệm nào khác không? Ví dụ làm thêm, bài tập nhóm, hoạt động trên mạng hoặc tình nguyện.', ko: '그 밖에 다른 경험이 있나요? 아르바이트, 조별 과제, 온라인 활동, 봉사도 좋아요.', zh: '你还有其他经历吗？兼职、小组作业、线上活动、志愿服务都可以。' };
 /* 첫 경험을 들은 뒤 늘 한 번 묻는다. 포트폴리오의 "한 일"과 "결과"가 지어낸 말이 아니라 학생의 답에서 나오게 하려는 것이다 */
-const HOW = { en: 'In that experience, how exactly did you do it? What happened as a result? If you don\'t remember or there was no result, just say so.', vi: 'Trong trải nghiệm đó, cụ thể bạn đã làm như thế nào? Kết quả ra sao? Nếu không nhớ hoặc không có kết quả thì bạn cứ nói vậy.', ko: '그 경험에서 구체적으로 어떻게 했나요? 그 결과는 어땠나요? 기억나지 않거나 결과가 없었으면 그렇게 말해도 돼요.' };
+const HOW = { en: 'In that experience, how exactly did you do it? What happened as a result? If you don\'t remember or there was no result, just say so.', vi: 'Trong trải nghiệm đó, cụ thể bạn đã làm như thế nào? Kết quả ra sao? Nếu không nhớ hoặc không có kết quả thì bạn cứ nói vậy.', ko: '그 경험에서 구체적으로 어떻게 했나요? 그 결과는 어땠나요? 기억나지 않거나 결과가 없었으면 그렇게 말해도 돼요.', zh: '在那次经历中，你具体是怎么做的？结果怎么样？如果不记得或没有结果，也可以直接说。' };
 export const HOW_KO = HOW.ko;
 const MINFOLLOW = 2, MAXFOLLOW = 3, POSTASK = 2;
 
@@ -108,7 +108,8 @@ export function makeAgent(ai) {
 
   async function nextQuestion({ student, qa, posting }, signal) {
     /* 학생이 쓴 언어: 화면이 기억한 값, 없으면 답변에서 어림한다. 첫 질문은 아직 모르므로 영어와 한국어로 보인다 */
-    let lang = student.language || guessLang(qa.map(x => x.answer).join(' '));
+    /* 화면에서 고른 대화 언어(student.language)를 먼저 쓴다. 비어 있거나 잘못된 값일 때만 답변에서 어림한다 */
+    let lang = validLang(student.language) || guessLang(qa.map(x => x.answer).join(' '));
     const fixed = async (kind, q) => ({ done: false, question: { kind, text: await say(q, lang, signal), ko: q.ko, about: '', posting: posting?.key || '', lang } });
     const L = langName(lang);
     if (posting) {
@@ -117,7 +118,7 @@ export function makeAgent(ai) {
       if (has('why')) return fixed('plan', PLAN);
       if (asked.length >= POSTASK) return fixed('why', WHY);
       const r = await ai('posting', {
-        system: RULE + '너는 유학생의 경험을 꺼내 주는 면담자다. 학생이 지원할 공고를 보고, 관련된 경험이 있는지 묻는다.\n- 학생이 바로 앞 답변에서 새 경험을 말했는데 직접 어떻게 했는지나 결과가 빠졌으면, 그것을 먼저 묻는다.\n- 아니면 공고의 주요 업무나 우대 사항 중 학생이 아직 말하지 않은 것 하나를 고른다. 일상에서 겪었을 법한 쉬운 예로 바꿔 묻는다.\n- 공고가 부산 지역이거나 부산의 일터와 이어지면, 그 업무를 부산의 구체적인 장면(예: 해운대 매장의 베트남 관광객 응대, 서면 사무실의 팀 동료와 협업, 부산항 물류 작업)으로 바꿔 묻는다. 학생의 경험이 부산과 상관없으면 부산을 억지로 끼워 넣지 않는다.\n- 한 번에 하나만, 짧고 쉬운 말로 묻는다. 학생이 답변에 쓴 언어(' + L + ')로 묻는다. 없으면 없다고 해도 된다고 알린다.\n- 답을 유도하지 않는다. 비자, 국적, 나이, 개인정보는 묻지 않는다.\n- 더 물을 것이 없으면 done을 true로 하고 나머지는 빈 글로 둔다.\n- 학생이 가장 최근 답변에 쓴 언어를 lang에 ISO 639-1 코드로 쓰고, 그 언어로 묻는다. 학생이 언어를 바꿨으면 바꾼 언어를 따른다.\n- about은 공고에서 고른 내용을 짧은 한국어로 쓴다. question은 lang 언어로 쓴 질문, question_ko는 그 질문을 한국어로 옮긴 문장이다.',
+        system: RULE + '너는 유학생의 경험을 꺼내 주는 면담자다. 학생이 지원할 공고를 보고, 관련된 경험이 있는지 묻는다.\n- 학생이 바로 앞 답변에서 새 경험을 말했는데 직접 어떻게 했는지나 결과가 빠졌으면, 그것을 먼저 묻는다.\n- 아니면 공고의 주요 업무나 우대 사항 중 학생이 아직 말하지 않은 것 하나를 고른다. 일상에서 겪었을 법한 쉬운 예로 바꿔 묻는다.\n- 공고가 부산 지역이거나 부산의 일터와 이어지면, 그 업무를 부산의 구체적인 장면(예: 해운대 매장의 베트남 관광객 응대, 서면 사무실의 팀 동료와 협업, 부산항 물류 작업)으로 바꿔 묻는다. 학생의 경험이 부산과 상관없으면 부산을 억지로 끼워 넣지 않는다.\n- 한 번에 하나만, 짧고 쉬운 말로 묻는다. 학생이 답변에 쓴 언어(' + L + ')로 묻는다. 없으면 없다고 해도 된다고 알린다.\n- 답을 유도하지 않는다. 비자, 국적, 나이, 개인정보는 묻지 않는다.\n- 더 물을 것이 없으면 done을 true로 하고 나머지는 빈 글로 둔다.\n- 화면에서 고른 대화 언어(student.language)가 있으면 그 언어를 lang에 쓰고, 그 언어로 묻는다. 학생이 가장 최근 답변을 다른 언어로 분명히 쓴 경우에만 그 언어로 바꾼다. student.language가 비어 있으면 학생이 가장 최근 답변에 쓴 언어를 lang에 ISO 639-1 코드로 쓴다.\n- about은 공고에서 고른 내용을 짧은 한국어로 쓴다. question은 lang 언어로 쓴 질문, question_ko는 그 질문을 한국어로 옮긴 문장이다.',
         user: data('공고:\n' + posting.text + '\n\n대화:\n' + talk(qa)), schema: SCHEMA.posting, input: { student, qa, posting }
       }, signal);
       lang = validLang(r.lang) || lang;
@@ -129,7 +130,7 @@ export function makeAgent(ai) {
     const follow = qa.filter(x => x.kind === 'basic').length - 1, more = follow < MINFOLLOW;
     if (follow >= MAXFOLLOW) return { done: true, question: null, lang };
     const r = await ai('question', {
-      system: RULE + '너는 한국 취업을 준비하는 유학생의 경험을 꺼내 주는 면담자다.\n- 학생이 답변에 가장 많이 쓴 언어를 알아내 lang에 ISO 639-1 코드(예: vi, en, zh, mn, ko)로 쓴다. 학생이 언어를 고르지 않으므로 답변만 보고 정한다.\n- 그 언어로, 한 번에 하나만 짧고 쉽게 묻는다. 두 가지를 이어 묻지 않는다.\n- 지금 말하는 경험에서 맡은 일, 직접 한 행동(어떻게 했는지), 결과 중 빠진 것이 있으면 그것을 묻는다. 대화에서 이미 물은 것은 다시 묻지 않는다.\n- 그 경험을 언제, 얼마 동안 했는지 말하지 않았으면 질문 끝에 짧게 함께 묻는다. 이것만 예외로 이어 물어도 된다.\n- 지금 말하는 경험이 부산의 장소나 사람과 이어지면, 그 경험을 부산의 구체적인 장면(예: 해운대 매장의 베트남 관광객 응대, 서면 카페 손님, 부산역 통역 안내, 부산항 동료와 협업)으로 떠올리도록 자연스럽게 하나 묻는다. 경험이 부산과 상관없으면 부산이라는 말을 억지로 넣지 않는다.' + (student.workYears ? '\n- 회사에서 ' + student.workYears + '년 일했다고 했다. 회사에서 맡은 일을 아직 말하지 않았으면 그것부터 묻는다.' : '') + '\n- 빠진 것이 없으면 아직 말하지 않은 다른 경험을 묻는다. 아르바이트, 수업 과제, 온라인 활동, 봉사 가운데 희망 직무와 이어질 만한 것을 예로 든다.\n- 모른다거나 없다고 한 것은 다시 묻지 않는다.\n- 답을 대신 지어내거나 유도하지 않는다. 개인정보는 묻지 않는다.\n- ' + (more ? '아직 끝내지 않는다. done은 false다.' : '서로 다른 경험이 2개 이상 나왔거나 더 말할 경험이 없다고 했으면 done을 true로 하고 나머지는 빈 글로 둔다.') + '\n- question은 lang 언어로 쓴 질문, question_ko는 그 질문을 한국어로 옮긴 문장이다.',
+      system: RULE + '너는 한국 취업을 준비하는 유학생의 경험을 꺼내 주는 면담자다.\n- 화면에서 고른 대화 언어(student.language)가 있으면 그 언어를 lang에 쓴다. 학생이 가장 최근 답변을 다른 언어로 분명히 쓴 경우에만 그 언어로 바꾼다. student.language가 비어 있으면 답변에 가장 많이 쓴 언어를 알아내 lang에 ISO 639-1 코드(예: vi, en, zh, mn, ko)로 쓴다.\n- 그 언어로, 한 번에 하나만 짧고 쉽게 묻는다. 두 가지를 이어 묻지 않는다.\n- 지금 말하는 경험에서 맡은 일, 직접 한 행동(어떻게 했는지), 결과 중 빠진 것이 있으면 그것을 묻는다. 대화에서 이미 물은 것은 다시 묻지 않는다.\n- 그 경험을 언제, 얼마 동안 했는지 말하지 않았으면 질문 끝에 짧게 함께 묻는다. 이것만 예외로 이어 물어도 된다.\n- 지금 말하는 경험이 부산의 장소나 사람과 이어지면, 그 경험을 부산의 구체적인 장면(예: 해운대 매장의 베트남 관광객 응대, 서면 카페 손님, 부산역 통역 안내, 부산항 동료와 협업)으로 떠올리도록 자연스럽게 하나 묻는다. 경험이 부산과 상관없으면 부산이라는 말을 억지로 넣지 않는다.' + (student.workYears ? '\n- 회사에서 ' + student.workYears + '년 일했다고 했다. 회사에서 맡은 일을 아직 말하지 않았으면 그것부터 묻는다.' : '') + '\n- 빠진 것이 없으면 아직 말하지 않은 다른 경험을 묻는다. 아르바이트, 수업 과제, 온라인 활동, 봉사 가운데 희망 직무와 이어질 만한 것을 예로 든다.\n- 모른다거나 없다고 한 것은 다시 묻지 않는다.\n- 답을 대신 지어내거나 유도하지 않는다. 개인정보는 묻지 않는다.\n- ' + (more ? '아직 끝내지 않는다. done은 false다.' : '서로 다른 경험이 2개 이상 나왔거나 더 말할 경험이 없다고 했으면 done을 true로 하고 나머지는 빈 글로 둔다.') + '\n- question은 lang 언어로 쓴 질문, question_ko는 그 질문을 한국어로 옮긴 문장이다.',
       user: data('희망 직무: ' + student.wantedJobs.join(', ') + '\n\n대화:\n' + talk(qa)), schema: SCHEMA.question, input: { student, qa }
     }, signal);
     lang = validLang(r.lang) || lang;

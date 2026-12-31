@@ -2,24 +2,28 @@
    Band 2 — 왼쪽 카피 + 오른쪽 10초 데모 영상(2단, CareerMap식)
    Band 3 — 01~04 알약 탭 + 앱 화면 쇼케이스(250ms 크로스페이드, 4초 자동 넘김)
    올라오는 등장 효과는 Pure CSS + IntersectionObserver로만 만들고 외부 라이브러리는 쓰지 않는다 */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useT } from '../store.js';
 
 /* 10초 데모 영상(무음·자동 반복). public/에 두어 vite가 dist 루트로 그대로 복사한다 */
 const DEMO_SRC = import.meta.env.BASE_URL + 'demo-10s.mp4', DEMO_POSTER = import.meta.env.BASE_URL + 'demo-poster.jpg';
 const STEP_BASE = import.meta.env.BASE_URL + 'steps/';
 
-/* 스크롤이 닿으면 살며시 떠오르는 등장 효과(한 번만). 동작 줄이기 설정이면 처음부터 보인다 */
+/* 스크롤이 닿으면 살며시 떠오르는 등장 효과(한 번만). 동작 줄이기 설정이면 처음부터 보인다.
+   첫 화면에 이미 보이는 자리(예: 2번 칸 왼쪽 제목)면 IntersectionObserver가 아직 알려 주지 않아도
+   기다리지 않고 바로 보이게 한다(안 그러면 opacity:0으로 남아 제목이 사라진다) */
 function Reveal({ as: Tag = 'div', className = '', delay = 0, children, ...rest }) {
-  const ref = useRef(null), [on, setOn] = useState(false);
-  useEffect(() => {
+  const ref = useRef(null), [on, setOn] = useState(false), [now, setNow] = useState(false);
+  useLayoutEffect(() => {
     const el = ref.current; if (!el) return;
     if (typeof IntersectionObserver === 'undefined' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { setOn(true); return; }
+    const r = el.getBoundingClientRect();
+    if (r.width > 0 && r.bottom > 0 && r.top < window.innerHeight) { setNow(true); setOn(true); return; }
     const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setOn(true); io.disconnect(); } }, { threshold: 0.15, rootMargin: '0px 0px -6% 0px' });
     io.observe(el);
     return () => io.disconnect();
   }, []);
-  return <Tag ref={ref} {...rest} className={'rv' + (on ? ' rv-in' : '') + (className ? ' ' + className : '')} style={delay ? { transitionDelay: delay + 'ms' } : undefined}>{children}</Tag>;
+  return <Tag ref={ref} {...rest} className={'rv' + (on ? ' rv-in' : '') + (now ? ' rv-now' : '') + (className ? ' ' + className : '')} style={delay && !now ? { transitionDelay: delay + 'ms' } : undefined}>{children}</Tag>;
 }
 
 /* Band 2: 왼쪽 카피 + 오른쪽 10초 데모 영상. 탭·모의 서류·버튼은 두지 않는다 */
@@ -28,7 +32,7 @@ export function OutputPreview() {
   return <section className="outp" aria-labelledby="out-title">
     <div className="in out-grid">
       <Reveal className="out-copy">
-        <h2 className="out-title" id="out-title">{t('말은 편하게 하세요.\n검증은 짝꿍이 합니다.')}</h2>
+        <h2 className="out-title" id="out-title">{t('말은 편하게 하세요.\n검증은 OhMyJob이 합니다.')}</h2>
         <p className="out-sub">{t('생각나는 대로 모국어로 말하면, 근거 없는 과장은 거르고 면접에서 읽히는 내 말투로 정리해요.')}</p>
       </Reveal>
       <Reveal className="out-media" delay={120}>

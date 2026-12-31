@@ -6,6 +6,8 @@ import en from './en.js';
 
 export const TEXT = { vi, zh, en };
 export const LANGS = [['vi', 'Tiếng Việt'], ['zh', '简体中文'], ['en', 'English'], ['ko', '한국어']];
+/* 좁은 화면(≤560px)에서 헤더 언어 메뉴에 쓰는 짧은 이름. 박스가 로고보다 커지지 않게 한다 */
+export const LANGS_SHORT = [['vi', 'VI'], ['zh', '中文'], ['en', 'EN'], ['ko', '한국']];
 
 /* 문구 찾기. 숫자가 든 글은 숫자를 #로 바꿔 찾은 뒤 $1, $2 자리에 넣는다. 없으면 한국어를 보여 준다.
    '공고|메뉴'처럼 | 뒤에 쓴 말은 번역을 가르는 데만 쓰고 화면에는 나오지 않는다 */

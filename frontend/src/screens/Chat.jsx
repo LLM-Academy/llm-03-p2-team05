@@ -53,10 +53,11 @@ export default function Chat({ opt }) {
     requestAnimationFrame(() => { const el = box.current; if (!el) return; el.focus(); const at = el.value.length; try { el.setSelectionRange(at, at); } catch { /* 넘어간다 */ } });
   };
   const last = S.qa.at(-1), open = last && !last.answer, n = answered(S).length, forPost = S.pick && (S.asking || last?.posting), done = counted(S.qa);
-  /* 화면이 바뀔 때 App이 맨 위로 올린 다음에 내려가도록 한 박자 늦춘다 */
+  /* 화면이 바뀔 때 App이 맨 위로 올린 다음에 내려가도록 한 박자 늦춘다.
+     첫 질문부터 말풍선이 아래 입력 독에 가리지 않도록 스크롤한다 */
   useEffect(() => {
     if (open && !S.busy) box.current?.focus({ preventScroll: true });
-    const i = setTimeout(() => (S.busy || S.qa.length > 1) && end.current?.scrollIntoView({ block: 'end', behavior: 'smooth' }), 30);
+    const i = setTimeout(() => (S.busy || S.qa.length >= 1) && end.current?.scrollIntoView({ block: 'end', behavior: 'smooth' }), 30);
     return () => clearTimeout(i);
   }, [S.qa.length, S.busy, open]);
   const send = e => { e.preventDefault(); answer(); };

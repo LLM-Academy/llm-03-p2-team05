@@ -85,7 +85,7 @@ export default function Fit() {
     <p className="mute">{t('공고나 지원 화면의 문항을 그대로 넣으세요. 없으면 지원 동기, 관련 경험, 입사 후 할 일로 씁니다.')}</p>
     {S.questions.map((q, i) => <div key={i} className="card qedit">
       <label htmlFor={'q' + i}>{t('문항 ')}{i + 1}</label>
-      <textarea id={'q' + i} rows={2} lang="ko" value={q.text} maxLength={500} placeholder="예: 지원 동기와 입사 후 포부를 적어 주세요." onChange={e => setQ(i, 'text', e.target.value)} />
+      <textarea id={'q' + i} rows={2} lang="ko" value={q.text} maxLength={500} placeholder={t('예: 지원 동기와 입사 후 포부를 적어 주세요.')} onChange={e => setQ(i, 'text', e.target.value)} />
       <div className="qrow">
         <label htmlFor={'l' + i}>{t('최대 글자 수 (공백 포함, 선택)')}</label>
         <input id={'l' + i} inputMode="numeric" value={q.limit} placeholder="500" onChange={e => setQ(i, 'limit', e.target.value.replace(/[^0-9]/g, ''))} />
