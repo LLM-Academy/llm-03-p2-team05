@@ -13,13 +13,10 @@ export function payText(salary) {
 }
 export const STATUS = { ok: '근거 있음', ask: '직접 확인', bad: '근거 없음', mine: '내가 확인함', edited: '고친 문장' };
 export const LEVEL = { have: ['ok', '있음'], near: ['ask', '비슷함'], none: ['bad', '아직 없음'] };
-/* 응원 한 마디: 대화 언어(S.lang)를 따르고, 한국어면 국적·할 수 있는 언어를 본다. 모르면 한국어 */
+/* 응원 한 마디: 화면 언어를 따른다. 화면이 한국어인데 국적을 보고 베트남어로 나오면 오류처럼 보인다 */
 export const CHEER = { vi: 'Cố lên!', zh: '加油!', en: "You've got this!", ko: '화이팅!' };
-const CHEER_BY_PLACE = { '베트남': 'vi', '중국': 'zh', '미국': 'en' };
-const CHEER_BY_LANG = { '베트남어': 'vi', '중국어': 'zh', '영어': 'en' };
 export function cheerFor(S = {}) {
-  const lang = (S.lang && S.lang !== 'ko' && CHEER[S.lang] ? S.lang : '') || CHEER_BY_PLACE[S.nationality] || (S.langs || []).map(x => CHEER_BY_LANG[x]).find(Boolean) || (S.lang && CHEER[S.lang] ? S.lang : 'ko');
-  const key = CHEER[lang] ? lang : 'ko';
+  const key = CHEER[S.ui] ? S.ui : 'ko';
   return { lang: key, text: CHEER[key] };
 }
 /* 공고 카드에 쓰는 짧은 지역: '부산 해운대구 (센텀중앙로 97 …)' → '부산 해운대구'. 전체 주소는 공고 상세에 있다 */
