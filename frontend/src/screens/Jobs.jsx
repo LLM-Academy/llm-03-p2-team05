@@ -55,7 +55,7 @@ export default function Jobs({ opt }) {
     <Bar>{!S.busy && <><Btn onClick={() => go('experience')}>{t('경험 확인으로')}</Btn><Btn main onClick={showJobs}>{t('공고 다시 찾기')}</Btn></>}</Bar></Page>;
   const n = r.jobs.length;
   return <Page wide tight={top5} title={!n ? t('지금 조건에 맞는 공고가 없습니다') : t('조건에 맞는 부산 공고 ' + n + '개')}
-    sub={t('모아 둔 공고 ' + r.total + '건 중 ' + r.fit + '건이 조건과 부딪치지 않습니다. 합격이나 비자 허가를 뜻하지 않습니다.')}
+    sub={<><span className="tag ask demo-tag">{t('가상 데이터 ' + r.total + '건')}</span> {t('이 중 ' + r.fit + '건이 조건과 부딪치지 않습니다. 실제 채용 공고가 아니며, 합격이나 비자 허가를 뜻하지 않습니다.')}</>}
     extra={!top5 && <div className="row">
       {n > 0 && r.link !== 'done' && <Btn small onClick={linkUp}>{t('내 경험과 이어지는 점 보기')}</Btn>}
       {n > 1 && <Btn small plain onClick={openCompare}><Columns2 size={16} aria-hidden="true" />{t('두 공고 나란히 비교')}</Btn>}
