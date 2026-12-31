@@ -192,6 +192,8 @@ export default function Documents({ schema }) {
           <div className="donecard-head"><span className="donecard-badge" aria-hidden="true"><Check size={18} strokeWidth={3} /></span><b>{t('다 확인했어요!')}</b></div>
           <p>{t('이제 바로 내도 되는 진짜 내 서류예요 — 면접에서도 그대로 읽어 보세요!')}</p>
           <p className="donecard-cheer" lang={cheer.lang}>{cheer.text}</p>
+          {/* 경험을 다시 입력하지 않고, 말해 둔 경험 그대로 다른 공고를 골라 볼 수 있다 */}
+          <Btn main className="donecard-cta" onClick={() => (S.rec ? go('jobs') : showJobs())}>{t('내 경험으로 다른 공고 보기')}</Btn>
         </section>}
         <div className="filters" role="group">{filters.map(([k, l, c]) =>
           <button key={k} type="button" aria-pressed={filter === k} onClick={() => set({ filter: k })}>{l} {c}</button>)}

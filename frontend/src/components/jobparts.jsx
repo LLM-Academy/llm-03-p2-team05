@@ -150,13 +150,19 @@ export function PasteSheet({ inline }) {
     </div>
   </Panel>;
 }
-/* 목록 아래: 직접 찾은 공고, 조건 하나가 달라 빠진 공고 */
+/* 목록 아래: 직접 찾은 공고, 조건 조금 완화해서 더 보기(조건 하나만 달라 숨긴 공고를 이유와 함께 펼침) */
 export function More() {
-  const S = useStore(), t = useT(), { near } = S.rec;
+  const S = useStore(), t = useT(), near = S.rec?.near || [];
   return <div className="more">
     <button type="button" className="pastebtn" onClick={() => set({ sheet: 'paste' })}>
       <b>{t('다른 공고 붙여넣기')}</b><span>{t('공고 내용을 붙여넣으면 이 목록 맨 위에 추가돼요')}</span>
     </button>
-    {near.length > 0 && <details className="card"><summary>{t('조건 하나가 달라 빠진 공고 ' + near.length + '개')}</summary><ul lang="ko">{near.map(m => <li key={m.id}>{m.company} {m.title}: {m.reason}</li>)}</ul></details>}
+    {near.length > 0 && <details className="card relax"><summary>{t('조건 조금 완화해서 더 보기')}<span className="cnt">{near.length}</span></summary>
+      <p className="src">{t('조건 하나만 맞지 않아 숨겨 둔 공고예요. 걸린 이유를 보고 지원할 수 있는지 직접 판단해 보세요.')}</p>
+      <ul className="nearlist">{near.map(m => <li key={m.id}>
+        <b lang="ko">{m.company} {m.title}</b>
+        <span className="whyline">{t('걸린 이유:')} <span lang="ko">{m.reason}</span></span>
+      </li>)}</ul>
+    </details>}
   </div>;
 }

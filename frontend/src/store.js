@@ -1,5 +1,5 @@
 /* 화면 전체가 함께 쓰는 상태. 서버는 아무것도 저장하지 않으므로 화면이 들고 있다가 매번 보낸다.
-   새로고침해도 남도록 이 탭의 sessionStorage에만 적어 둔다. 탭을 닫거나 1시간 동안 쓰지 않으면 지운다(공용 컴퓨터 대비). */
+   새로고침·탭 닫기 뒤에도 남도록 이 브라우저의 localStorage에만 적어 둔다. 7일 동안 쓰지 않으면 지운다(공용 컴퓨터 대비). */
 import { useSyncExternalStore } from 'react';
 import { tr } from './text/index.js';
 
@@ -14,6 +14,8 @@ export const fresh = (ui = 'ko', lang = 'ko') => ({
   rec: null, pick: null, job: null, text: '', pasteUrl: '', warn: [], sheet: null,
   /* pasted: 직접 붙여넣어 정리한 공고(맨 앞이 최신). autoJobs: 대화의 경험에서 자동으로 더한 희망 직무, autoOff: 사용자가 빼서 다시 더하지 않을 분야 */
   pasted: [], autoJobs: [], autoOff: [],
+  /* alba: 알바 안전 체크(#alba)에 붙여넣은 글과 고른 조건. 서버로 보내지 않는다. talkDone: 질문이 끝나 '경험 확인하기'를 누르기 전 상태 */
+  alba: { text: '', visa: 'D-2', name: '', wage: '', hours: '', days: '' }, talkDone: false,
   /* oneStop: '서류 한 번에 만들기' 진행 상태(잠깐 쓰는 값) */
   oneStop: null,
   /* 맞춰 보기와 서류. resumeProfile: 이력서를 쓸 때 서버가 돌려준 기본 칸(label, value) */
@@ -32,13 +34,14 @@ export const fresh = (ui = 'ko', lang = 'ko') => ({
   note: null
 });
 
-/* ---------- 이 탭에만 적어 두기 ---------- */
+/* ---------- 이 브라우저에만 적어 두기 ---------- */
 /* 상태의 모양을 바꾸면 KEY의 숫자를 올린다. 옛 모양을 읽어 화면이 깨지지 않게 한다 */
-const KEY = 'busan-job-buddy-2', IDLE = 60 * 60 * 1000;
+const KEY = 'busan-job-buddy-3', IDLE = 7 * 24 * 60 * 60 * 1000;
 /* 잠깐 쓰는 값은 적지 않는다 */
 const SKIP = ['busy', 'long', 'started', 'err', 'note', 'sheet', 'copied', 'oneStop'];
-const box = (() => { try { const b = globalThis.sessionStorage; b.setItem(KEY + '-test', '1'); b.removeItem(KEY + '-test'); return b; } catch { return null; } })();
-/* 화면 언어만은 새 탭·재방문에서도 유지되게 localStorage에 따로 적어 둔다. 이름·경험·서류 같은 작업 내용은 지금처럼 이 탭의 sessionStorage에만 둔다 */
+/* 작업 내용(내 조건·경험 대화·서류·알바 확인)도 localStorage에 둬서 탭을 닫았다 와도 이어진다. 공용 컴퓨터면 '모두 지우기'로 지운다 */
+const box = (() => { try { const b = globalThis.localStorage; b.setItem(KEY + '-test', '1'); b.removeItem(KEY + '-test'); return b; } catch { return null; } })();
+/* 화면 언어는 작업 내용을 지워도 남도록 따로 적어 둔다 */
 const UI_KEY = 'busan-job-buddy-ui', UI_LANGS = ['ko', 'vi', 'zh', 'en'];
 const store = (() => { try { const b = globalThis.localStorage; b.setItem(UI_KEY + '-test', '1'); b.removeItem(UI_KEY + '-test'); return b; } catch { return null; } })();
 function savedUi() { try { const k = store?.getItem(UI_KEY); return UI_LANGS.includes(k) ? k : ''; } catch { return ''; } }
@@ -46,7 +49,7 @@ function keepUi(ui) { try { if (store && UI_LANGS.includes(ui) && store.getItem(
 /* 저장을 막아 둔 브라우저에서는 false. 화면 안내도 달라진다 */
 export const canKeep = !!box;
 /* 학생이 넣은 것이 있는지. 처음부터 들어 있는 가상 조건과 화면 언어는 세지 않는다 */
-const MINE = ['agree', 'visa', 'topik', 'kiip', 'nationality', 'degree', 'major', 'school', 'cert', 'years', 'langs', 'jobs', 'draft', 'qa', 'facts', 'text', 'pasted', 'name', 'phone', 'email'];
+const MINE = ['agree', 'visa', 'topik', 'kiip', 'nationality', 'degree', 'major', 'school', 'cert', 'years', 'langs', 'jobs', 'draft', 'qa', 'facts', 'text', 'pasted', 'name', 'phone', 'email', 'alba'];
 const EMPTY = fresh();
 export const hasWork = s => MINE.some(k => JSON.stringify(s[k]) !== JSON.stringify(EMPTY[k]));
 /* 결과물 자리: http(s) 링크와 data: 이미지만 살린다. blob: 미리보기는 새로고침하면 사라지는 이 탭 전용 주소다 */
@@ -81,7 +84,8 @@ const subs = new Set();
 /* 서버를 부르는 동안에는 적지 않는다. 중간에 새로고침하면 누르기 전으로 돌아가 다시 할 수 있다 */
 function save() {
   queued = false;
-  if (!box || S.busy) return;
+  /* 보여 줄 것이 없거나(fresh 그대로), '모두 지우기'로 비운 뒤에는 적지 않는다 */
+  if (!box || S.busy || !hasWork(S)) return;
   try { box.setItem(KEY, JSON.stringify({ at: touched, state: Object.fromEntries(Object.entries(S).filter(([k]) => !SKIP.includes(k))) })); }
   catch { /* 자리가 모자라면 전에 적은 것이 남는다 */ }
 }
@@ -98,7 +102,7 @@ export function reset(note = null) {
   try { box?.removeItem(KEY); } catch { /* 넘어간다 */ }
   subs.forEach(f => f());
 }
-/* 켜 둔 채 1시간 동안 아무것도 안 하면 지운다 */
+/* 켜 둔 채 7일 동안 아무것도 안 하면 지운다 */
 if (globalThis.document) {
   const idle = () => { if (!S.busy && Date.now() - touched >= IDLE && hasWork(S)) reset({ kind: 'expired', screen: 'start' }); };
   const touch = () => { idle(); touched = Date.now(); };
