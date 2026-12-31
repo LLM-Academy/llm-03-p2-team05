@@ -231,6 +231,9 @@ header{border-bottom:1px solid var(--line)}
 .ro{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:4px;width:100%;padding:20px;border-bottom:1px solid var(--line)}
 button.ro:hover:not(:disabled){background:var(--soft)}button.ro.on,button.ro.on:hover:not(:disabled){background:var(--tint);border-radius:16px;border-color:transparent}.ro:focus-visible{outline:3px solid var(--pt);border-radius:16px}
 .r{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 10px;color:var(--mute);font-size:15px}.warn{color:#a63514;font-weight:600}.rt{font-size:22px;letter-spacing:-.03em;line-height:1.35}.pay{font-weight:600}.ro .tags{margin-top:6px}.linkline{color:var(--tink);margin-top:4px}
+/* 공고 카드: 버튼 안에는 링크를 넣을 수 없어, 카드 아래 오른쪽에 '원문 공고 보기' 링크를 둔다 */
+.jobcard{display:flex;flex-direction:column;border-bottom:1px solid var(--line);padding-bottom:2px}.jobcard .ro{border-bottom:0}.jobcard .cardlink{align-self:flex-end;margin:-6px 20px 2px 0;font-size:14px;font-weight:600;color:var(--pt)}
+@media(max-width:959px){.jobcard .cardlink{margin-right:4px}}.tight .jobcard .cardlink{min-height:40px}
 .more{margin-top:20px}.more .card{margin-top:12px;border:0;padding-block:8px}
 .det{position:sticky;top:20px}
 @media(max-width:959px){.aj{grid-template-columns:minmax(0,1fr);gap:12px}
@@ -966,6 +969,8 @@ html[data-screen=documents] .doc-toolbar{margin:2px 0 10px}
 /* ---------- 공고: 한국어 실력 구체화(점 3개) + 헷갈리는 표현 풀기 ---------- */
 .kb-row{display:flex;flex-wrap:wrap;align-items:center;gap:3px 10px;margin-top:2px;font-size:14px;font-weight:600;line-height:1.5;color:var(--mute)}
 .kb-lvl{display:inline-block;border-radius:8px;padding:1px 8px;background:var(--tint);color:var(--tink);font-size:13px;font-weight:700;white-space:nowrap}
+/* 실제 공고의 한국어 원문 문구는 길어서 줄을 바꿔 보여 준다 */
+.kb-lvl.long{white-space:normal;line-height:1.5;font-weight:600;border-radius:8px;padding:2px 8px}
 .kb-item{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 .kb-item b{font-weight:600}
 .kb-dots{display:inline-flex;align-items:center;gap:3px}

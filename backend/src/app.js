@@ -6,7 +6,7 @@ import { makeAgent } from './agent.js';
 import { AIError, withDailyLimit, requestMeta, clientIP } from './ai.js';
 import { privateInfo, mask } from './evidence.js';
 import { validLang } from './lang.js';
-import { needCheck, jobText, postingWarnings } from './jobs.js';
+import { needCheck, jobText, postingWarnings, today } from './jobs.js';
 import { verifyCompany } from './companyVerify.js';
 import { visaSignal } from './visaSignal.js';
 import { extractPosting, fetchExternalText, parseExternalUrl, MAX_RAW_TEXT, MAX_URL } from './externalPosting.js';
@@ -154,7 +154,7 @@ const PAGE = { '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/jav
 const PAGE_HEAD = { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'content-security-policy': "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src https://fonts.gstatic.com https://cdn.jsdelivr.net; base-uri 'none'; form-action 'none'; frame-ancestors 'self'" };
 
 export function createApp({
-  ai, jobs: source, mode = 'fake', origins = [], log = console.log, day, stale,
+  ai, jobs: source, mode = 'fake', origins = [], log = console.log, day, stale, dataSource = 'demo',
   companyVerifier = verifyCompany, externalFetch = globalThis.fetch, publicDataApiKey = process.env.PUBLIC_DATA_API_KEY,
   externalFetchLimit = 100, externalFetchDay = () => new Date().toDateString(),
   serveLegacyUi = process.env.SERVE_LEGACY_UI === 'true', enableExternalAnalyze = process.env.ENABLE_EXTERNAL_ANALYZE === 'true'
@@ -167,7 +167,7 @@ export function createApp({
   const GET = {
     /* 기본으로는 옛 화면(backend/public, 비자·회사 확인 포함) 대신 API 상태만 돌려준다. 레거시 화면은 SERVE_LEGACY_UI=true일 때만 */
     '/': () => ({ ok: true, service: 'busan-job-buddy-api', note: 'Use the React frontend URL.' }),
-    '/api/health': () => { const all = jobs(); return { ok: true, ai: mode, jobs: all.length, recheck: needCheck(all, day, stale) }; },
+    '/api/health': () => { const all = jobs(); return { ok: true, ai: mode, jobs: all.length, recheck: needCheck(all, day, stale), today: day || today(), source: dataSource }; },
     '/api/options': () => ({ visas: options.VISAS, degrees: options.DEGREES, spokenLanguages: options.LANGUAGES, categories: options.CATEGORIES, nationalities: options.NATIONALITIES, kiipMax: options.KIIP_MAX }),
     /* 화면이 서류 미리보기 양식을 그릴 때 쓰는 직무 프리셋. 서버의 docSchema.js 한 곳에서만 고친다 */
     '/api/doc-schema': () => ({ trackIds: TRACK_IDS, presets: TRACK_PRESETS, blockIds: BLOCK_IDS, headings: STANDARD_HEADINGS, tools: TOOL_CATALOG })
@@ -175,7 +175,7 @@ export function createApp({
   const POST = {
     '/api/interview/next': (b, sig) => { const x = { student: readStudent(b.student), qa: readQa(b.qa), posting: readPosting(b.posting, jobs()) }; consent(b); return agent.nextQuestion(x, sig); },
     '/api/facts': (b, sig) => { const x = { student: readStudent(b.student), qa: readQa(b.qa, true) }; consent(b); return agent.organize(x, sig); },
-    '/api/jobs/recommend': (b, sig) => { const x = { student: readStudent(b.student), facts: readFacts(b.facts) }; if (x.facts.length) consent(b); return agent.recommendJobs(x, jobs(), sig, day, stale); },
+    '/api/jobs/recommend': async (b, sig) => { const x = { student: readStudent(b.student), facts: readFacts(b.facts) }; if (x.facts.length) consent(b); const r = await agent.recommendJobs(x, jobs(), sig, day, stale); return { ...r, source: dataSource }; },
     '/api/postings/check': b => { const p = readPosting({ text: b.text }, jobs(), true); return { id: p.key, text: p.text, warnings: postingWarnings(p.text, readStudent(b.student)) }; },
     '/api/jobs/analyze-external': async b => {
       const rawText = str(b.rawText, 'rawText', MAX_RAW_TEXT);
