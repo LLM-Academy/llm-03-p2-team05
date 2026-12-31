@@ -12,7 +12,7 @@ export function CoverPaper({ S, schema }) {
   const b = buildBundle(S, schema), preset = presetOf(schema, b.track);
   const job = { company: b.coverLetter.company, role: b.coverLetter.role };
   const headline = [job.company, job.role].filter(Boolean).join(' · ') || '지원 자기소개서';
-  return <article className="doc-paper doc-cover" data-doc="coverLetter" data-track={b.track} data-evidence-ids={b.coverLetter.evidenceIds.join(',')}>
+  return <article lang="ko" className="doc-paper doc-cover" data-doc="coverLetter" data-track={b.track} data-evidence-ids={b.coverLetter.evidenceIds.join(',')}>
     <div className="doc-masthead">
       <span className="doc-kind">자기소개서</span>
       <h3 className="doc-headline">{headline}</h3>
@@ -30,7 +30,7 @@ export function CoverPaper({ S, schema }) {
 /* ② 이력서: 증명사진 자리 + 두 칸 표 + 기간 칩이 붙은 경험 타임라인 */
 export function ResumePaper({ S, schema }) {
   const b = buildBundle(S, schema), rows = resumeRows(S), job = jobInfo(S), name = String(S.name || '').trim();
-  return <article className="doc-paper doc-resume" data-doc="resume" data-track={b.track} data-evidence-ids={b.resume.evidenceIds.join(',')}>
+  return <article lang="ko" className="doc-paper doc-resume" data-doc="resume" data-track={b.track} data-evidence-ids={b.resume.evidenceIds.join(',')}>
     <div className="res-head">
       <div className="res-id">
         <span className="doc-kind">이력서</span>
@@ -186,7 +186,7 @@ const pad2 = n => String(n + 1).padStart(2, '0');
 /* IT·개발 — Engineering Case Grid: 짙은 슬레이트 배너 · 기술 스택 바 · 2열 사례 그리드 */
 function EngineeringPortfolio({ pf, preset, job, title, sub, slots }) {
   const stack = [...new Set(pf.cases.flatMap(c => c.tools || []))];
-  return <article className="doc-paper doc-portfolio pf-engineering" data-doc="portfolio" data-track={pf.track} data-layout="it" data-evidence-ids={pf.evidenceIds.join(',')}>
+  return <article lang="ko" className="doc-paper doc-portfolio pf-engineering" data-doc="portfolio" data-track={pf.track} data-layout="it" data-evidence-ids={pf.evidenceIds.join(',')}>
     <div className="eng-head">
       <div className="eng-top">
         <span className="eng-kicker">PORTFOLIO <i aria-hidden="true">//</i> ENGINEERING</span>
@@ -229,7 +229,7 @@ function EngineeringPortfolio({ pf, preset, job, title, sub, slots }) {
 
 /* 마케팅·콘텐츠·디자인 — Editorial Visual Card: 밝은 매거진 헤더 · 리드 카드 성과 배너 · 2열 카드 */
 function EditorialPortfolio({ pf, preset, job, title, sub, slots }) {
-  return <article className="doc-paper doc-portfolio pf-editorial" data-doc="portfolio" data-track={pf.track} data-layout="marketing" data-evidence-ids={pf.evidenceIds.join(',')}>
+  return <article lang="ko" className="doc-paper doc-portfolio pf-editorial" data-doc="portfolio" data-track={pf.track} data-layout="marketing" data-evidence-ids={pf.evidenceIds.join(',')}>
     <div className="ed-head">
       <div className="ed-top">
         <span className="ed-kicker">PORTFOLIO</span>
@@ -276,7 +276,7 @@ function EditorialPortfolio({ pf, preset, job, title, sub, slots }) {
 
 /* 서비스·사무·판매·기타 — Clean Timeline Summary: 청록 노드 타임라인 · 라벨/내용 행 */
 function TimelinePortfolio({ pf, preset, job, title, sub, slots }) {
-  return <article className="doc-paper doc-portfolio pf-timeline" data-doc="portfolio" data-track={pf.track} data-layout="default" data-evidence-ids={pf.evidenceIds.join(',')}>
+  return <article lang="ko" className="doc-paper doc-portfolio pf-timeline" data-doc="portfolio" data-track={pf.track} data-layout="default" data-evidence-ids={pf.evidenceIds.join(',')}>
     <div className="tl-head">
       <div className="tl-top">
         <span className="doc-kind">포트폴리오</span>
@@ -334,7 +334,7 @@ export function OnePagerPaper({ data, sources = {} }) {
   const ideas = Array.isArray(data.ideas) ? data.ideas : [];
   const bs = data.bilingualSample;
   const refName = r => (sources[r] && sources[r].label) || '';
-  return <article className="doc-paper doc-onepager" data-doc="onePager">
+  return <article lang="ko" className="doc-paper doc-onepager" data-doc="onePager">
     <span className="op-bar" aria-hidden="true" />
     <div className="op-head">
       <span className="op-badge"><BadgeCheck size={15} aria-hidden="true" />{data.badge || OP_BADGE}</span>
