@@ -1317,6 +1317,9 @@ footer .wipe-link:hover:not(:disabled){background:none;color:var(--ink);text-dec
 /* ========== 도리가 묻는 화면(#profile, #chat): 큰 도리 + 말풍선 + 선택 카드 ========== */
 .quiz{max-width:600px;margin-inline:auto;padding-block:20px 24px;scroll-margin-top:0}
 .quiz-top{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+/* 진행 막대는 머리에 하나만 둔다. 지금 단계 칸이 질문 수만큼 채워진다 */
+.steps .filling{border-color:var(--line);position:relative}.steps .filling::before{content:"";position:absolute;top:-4px;left:0;height:4px;width:var(--p);background:var(--pt);transition:width .35s ease}
+.quiz-top .qprog-n{margin-left:auto;min-width:0;height:auto;padding:0;border:0;background:none;box-shadow:none;color:var(--mute);font-size:14px;font-weight:600}
 .quiz-back{flex:none;width:44px;height:44px;min-height:44px;padding:0;margin-left:-10px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;color:var(--mute)}
 .dsay{display:flex;align-items:center;gap:16px;margin-bottom:22px}
 .dsay-pic{flex:none;width:132px;height:132px;object-fit:contain;animation:dori-hop .42s ease}

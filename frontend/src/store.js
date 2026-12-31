@@ -21,6 +21,8 @@ export const fresh = (ui = 'ko', lang = 'ko') => ({
   alba: { text: '', visa: 'D-2', name: '', wage: '', hours: '', days: '' }, talkDone: false,
   /* oneStop: '서류 한 번에 만들기' 진행 상태(잠깐 쓰는 값) */
   oneStop: null,
+  /* prog: 조건·대화 화면에서 지금 단계가 얼마나 찼는지(0~1). 머리의 단계 막대가 읽는다(잠깐 쓰는 값) */
+  prog: null,
   /* 맞춰 보기와 서류. resumeProfile: 이력서를 쓸 때 서버가 돌려준 기본 칸(label, value) */
   fit: null, main: [], questions: [], refit: false, qs: null, sents: [], res: [], port: [], resumeProfile: null, sources: {}, tab: 'letter', filter: 'ask', trans: true, copied: '',
   /* onePager: 회사별 '입사 전 제안 · 아이디어 1장' 응답. 누르기 전에는 null(자동으로 부르지 않는다) */
@@ -41,7 +43,7 @@ export const fresh = (ui = 'ko', lang = 'ko') => ({
 /* 상태의 모양을 바꾸면 KEY의 숫자를 올린다. 옛 모양을 읽어 화면이 깨지지 않게 한다 */
 const KEY = 'busan-job-buddy-3', IDLE = 7 * 24 * 60 * 60 * 1000;
 /* 잠깐 쓰는 값은 적지 않는다 */
-const SKIP = ['busy', 'long', 'started', 'err', 'note', 'sheet', 'copied', 'oneStop'];
+const SKIP = ['busy', 'long', 'started', 'err', 'note', 'sheet', 'copied', 'oneStop', 'prog'];
 /* 작업 내용(내 조건·경험 대화·서류·알바 확인)도 localStorage에 둬서 탭을 닫았다 와도 이어진다. 공용 컴퓨터면 '모두 지우기'로 지운다 */
 const box = (() => { try { const b = globalThis.localStorage; b.setItem(KEY + '-test', '1'); b.removeItem(KEY + '-test'); return b; } catch { return null; } })();
 /* 화면 언어는 작업 내용을 지워도 남도록 따로 적어 둔다 */

@@ -88,7 +88,8 @@ export default function App() {
       </div>}
       {step >= 0 && <ol className="in steps">{STEPS.map((s, i) => {
         const to = STEP_SCREEN[i], can = i !== step && canGo(to);
-        return <li key={i} className={i === step ? 'on' : i < step ? 'done' : ''} aria-current={i === step ? 'step' : undefined}>
+        const part = i === step && S.prog !== null;
+        return <li key={i} className={i === step ? (part ? 'on filling' : 'on') : i < step ? 'done' : ''} style={part ? { '--p': Math.round(S.prog * 100) + '%' } : undefined} aria-current={i === step ? 'step' : undefined}>
           <button type="button" disabled={!can || !!S.busy} onClick={() => go(to)}>{t(s)}</button></li>;
       })}</ol>}
     </header>
