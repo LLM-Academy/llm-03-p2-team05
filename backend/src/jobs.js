@@ -153,8 +153,12 @@ function parseLangs(column, text, notes) {
   return out;
 }
 
+/* 아직 모집 중인 공고인지: 마감일이 없거나 상시 채용이거나 오늘(YYYY-MM-DD, 한국 날짜) 이후
+   실제 공고 표(real-busan-jobs-*.csv)만 openOnly로 마감된 줄을 빼고 읽는다. 가상 공고 표는 날짜가 지나도 빼지 않는다 */
+export const isOpen = (job, day = today()) => !job.deadline || job.deadline === '상시' || job.deadline >= day;
+
 /* 잘못 적힌 줄은 추천에 쓰지 않고, 어느 줄의 무엇이 틀렸는지 알려 준다 */
-export function loadJobs(text) {
+export function loadJobs(text, { openOnly = false, day = today() } = {}) {
   const [head = [], ...rows] = parseCSV(text), jobs = [], problems = [], warnings = [], seen = new Set();
   const missing = COLUMNS.filter(c => !head.includes(c));
   if (missing.length) return { jobs, problems: ['첫 줄에 없는 항목: ' + missing.join(', ')], warnings };
@@ -209,24 +213,28 @@ export function loadJobs(text) {
     const where = `공고 ${i + 1}번째 줄(${job.id || '번호 없음'}): `;
     if (bad.length) problems.push(...bad.map(b => where + b)); else { jobs.push(job); warnings.push(...note.map(n => where + n)); }
   });
-  return { jobs, problems, warnings };
+  /* openOnly: 오늘 기준 모집 중인 공고만 남기고, 뺀 공고 번호는 excluded로 알려 준다 */
+  if (!openOnly) return { jobs, problems, warnings };
+  return { jobs: jobs.filter(j => isOpen(j, day)), problems, warnings, excluded: jobs.filter(j => !isOpen(j, day)).map(j => j.id) };
 }
 
 /* 공고 표 파일이 바뀌면 다음 요청 때 다시 읽는다. 새 표를 쓸 수 없으면 전에 읽은 공고를 계속 쓴다 */
-export function jobsFile(file, { log = console.log, stale = STALE } = {}) {
+export function jobsFile(file, { log = console.log, stale = STALE, openOnly = false } = {}) {
   let jobs = [], last = '';
   return () => {
+    /* openOnly면 날짜가 바뀔 때도 다시 읽어 그날 기준으로 거른다 */
+    const day = openOnly ? today() : '';
     let now = '없음', text;
-    try { const s = fs.statSync(file); now = s.mtimeMs + '/' + s.size; if (now === last) return jobs; text = fs.readFileSync(file, 'utf8'); }
+    try { const s = fs.statSync(file); now = s.mtimeMs + '/' + s.size + (day ? '/' + day : ''); if (now === last) return jobs; text = fs.readFileSync(file, 'utf8'); }
     catch (e) { const why = '읽지 못함 ' + e.code; if (last !== why) log('공고 표를 읽지 못했습니다(' + e.code + '). ' + (jobs.length ? '전에 읽은 공고 ' + jobs.length + '건을 계속 씁니다.' : file)); last = why; return jobs; }
     last = now;
-    const r = loadJobs(text);
+    const r = loadJobs(text, { openOnly, day: day || undefined });
     r.problems.forEach(p => log('확인 필요 - ' + p));
     (r.warnings || []).forEach(w => log('참고 - ' + w));
     if (!r.jobs.length) { log('새 공고 표에 쓸 수 있는 공고가 없습니다.' + (jobs.length ? ' 전에 읽은 공고 ' + jobs.length + '건을 계속 씁니다.' : '')); return jobs; }
     jobs = r.jobs;
     const old = needCheck(jobs, today(), stale);
-    log('공고 ' + jobs.length + '건을 읽었습니다.' + (old.length ? ' 다시 확인할 공고 ' + old.length + '건: ' + old.join(', ') : ''));
+    log('공고 ' + jobs.length + '건을 읽었습니다.' + (r.excluded?.length ? ' 마감된 공고 ' + r.excluded.length + '건은 뺐습니다(' + r.excluded.join(', ') + ').' : '') + (old.length ? ' 다시 확인할 공고 ' + old.length + '건: ' + old.join(', ') : ''));
     return jobs;
   };
 }

@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { loadJobs, parseCSV, parseKorean, match, recommend, COLUMNS } from '../src/jobs.js';
+import { loadJobs, parseCSV, parseKorean, match, recommend, isOpen, COLUMNS } from '../src/jobs.js';
 import { CATEGORIES, JOB_DEGREES, CAREERS } from '../src/options.js';
 import { explainTerms, termsFields, TERM_GROUPS } from '../../frontend/src/jobTerms.js';
 import { students } from './helper.js';
@@ -148,4 +148,28 @@ test('화면의 헷갈리는 표현 풀어 보기가 실제 공고 문구를 집
       for (const it of g.items) for (const l of ['ko', 'vi', 'zh', 'en']) assert.ok(typeof it[l] === 'string' && it[l].trim(), `${j.id} ${it.id} ${l}`);
     }
   }
+});
+
+test('오늘(2026-12-31) 기준으로 거르면 모집 중 10건만 남고, 마감된 연습용 5건은 빠진다', () => {
+  const r = loadJobs(realCsv, { openOnly: true, day: '2026-12-31' });
+  assert.deepEqual(r.problems, []);
+  assert.deepEqual(r.jobs.map(j => j.id), ['real01', 'real02', 'real03', 'real04', 'real05', 'real06', 'real07', 'real08', 'real09', 'real10']);
+  assert.deepEqual(r.excluded, ['real11', 'real12', 'real13', 'real14', 'real15']);
+  assert.equal(byId('real09').deadline, '2026-12-31', '마감일 당일은 아직 모집 중으로 본다');
+
+  /* 날짜가 바뀌면 그날 기준으로 다시 거른다 */
+  const next = loadJobs(realCsv, { openOnly: true, day: '2027-01-01' });
+  assert.ok(!next.jobs.some(j => j.id === 'real09'), '마감일 다음 날부터는 빠진다');
+  assert.equal(next.jobs.length, 9);
+  assert.equal(loadJobs(realCsv, { openOnly: true, day: '2027-01-08' }).jobs.length, 8, 'real10(2027-01-07)도 다음 날부터 빠진다');
+  assert.equal(loadJobs(realCsv, { openOnly: true, day: '2027-02-15' }).jobs.length, 0, '2027-02-14가 지나면 실제 공고 15건 모두 마감이다');
+
+  /* 거르지 않으면 예전처럼 15건 그대로다 */
+  assert.equal(loadJobs(realCsv).jobs.length, 15);
+  assert.equal(loadJobs(realCsv).excluded, undefined);
+
+  assert.equal(isOpen({ deadline: '상시' }, '2099-01-01'), true, '상시 채용은 날짜가 지나도 남는다');
+  assert.equal(isOpen({ deadline: null }, '2099-01-01'), true, '마감일이 비어 있으면 거르지 않는다');
+  assert.equal(isOpen({ deadline: '2026-12-31' }, '2026-12-31'), true);
+  assert.equal(isOpen({ deadline: '2026-12-31' }, '2027-01-01'), false);
 });

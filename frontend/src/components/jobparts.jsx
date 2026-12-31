@@ -15,10 +15,11 @@ export const breakdownOf = id => (id && KB.jobs?.[id]) || null;
 export function Dots({ n }) {
   return <span className="kb-dots" aria-hidden="true">{[1, 2, 3].map(i => <i key={i} className={i <= n ? 'on' : ''} />)}</span>;
 }
-/* 목록 카드: 한국어 수준 옆에 점 세로줄 하나만. 긴 설명은 상세 창에 있다 */
+/* 목록 카드: 한국어 수준 옆에 점 세로줄 하나만. 긴 설명은 상세 창에 있다.
+   실제 공고는 미리 만든 점(koreanBreakdown.json)이 없으므로, 공고에 적힌 한국어 문구를 그대로 보여 준다 */
 export function KoreanRow({ job }) {
   const t = useT(), b = breakdownOf(job?.id);
-  if (!b) return null;
+  if (!b) return job?.korean ? <span className="kb-row"><span className="kb-lvl long">{t('한국어')} <span lang="ko">{job.korean}</span></span></span> : null;
   const s = b.speaking.level, w = b.writing.level, r = b.reading.level;
   const label = t('한국어 실력: 말하기 ' + s + '단계, 쓰기 ' + w + '단계, 읽기 ' + r + '단계');
   return <span className="kb-row" role="img" aria-label={label}>
@@ -111,7 +112,7 @@ export function JobSheet({ m, inline }) {
     {l && <div className="list"><Tag kind="mine">{t('내 경험과 이어지는 점')}</Tag><p><TwoLang native={l.native} ko={l.ko} /></p>
       <ul className="refs">{l.refs.map(k => { const f = S.facts.find(x => x.id === k); return f && <li key={k}><b>{t('내 답변 ')}{f.answer}</b><span lang={written(S.lang, f.quote)}>“{f.quote}”</span></li>; })}</ul></div>}
     {p.documents && <p className="src">{t('제출 서류: ')}<span lang="ko">{p.documents}</span></p>}
-    <p className="src"><a className="joblink" href={p.url} target="_blank" rel="noopener noreferrer">{t('원래 공고 보기')} ↗</a> · {t(p.checkedOn + '에 확인한 내용입니다. 지원하기 전에 원래 공고를 다시 보세요.')}</p>
+    <p className="src"><a className="joblink" href={p.url} target="_blank" rel="noopener noreferrer">{t('원문 공고 보기')} ↗</a> · {t(p.checkedOn + '에 확인한 내용입니다. 지원하기 전에 원래 공고를 다시 보세요.')}</p>
   </Panel>;
 }
 export function PasteSheet({ inline }) {

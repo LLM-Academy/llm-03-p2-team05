@@ -43,6 +43,7 @@ export async function mockFetch(url, init = {}) {
       return reply(200, { facts: b.qa.map((x, i) => ({ id: 'F' + (i + 1), native: x.answer, ko: '(예시 번역) 답변 ' + (i + 1) + '의 내용을 했습니다.', answer: i + 1, quote: x.answer, found: !/\?$/.test(x.answer.trim()), posting: x.kind === 'why' || x.kind === 'plan' ? x.posting : '' })) });
     case 'jobs/recommend': {
       const r = clone(E.rec);
+      r.source = 'demo';
       if (!facts.length) { r.link = 'skipped'; r.jobs.forEach(j => { j.link = null; }); } else r.jobs.forEach(j => j.link && (j.link.refs = [first]));
       return reply(200, r);
     }
