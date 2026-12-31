@@ -5,7 +5,7 @@
 
 ## 1단계 · Render에 백엔드 API 올리기
 
-저장소 루트의 `render.yaml`(Blueprint)과 `Dockerfile`을 그대로 쓴다. Dockerfile은 `backend/`와 시연용 공고 표(`subin/2026-12-29-가상-공고-30건.csv`)를 함께 넣고 `HOST=0.0.0.0`, `node src/server.js`로 켠다. 비밀값은 이미지에 넣지 않는다.
+저장소 루트의 `render.yaml`(Blueprint)과 `Dockerfile`을 그대로 쓴다. Dockerfile은 `backend/`(기본 공고 표 `backend/data/real-busan-jobs-2026-12-30.csv` 포함)와 시연용 공고 표(`subin/2026-12-29-가상-공고-30건.csv`)를 함께 넣고 `HOST=0.0.0.0`, `node src/server.js`로 켠다. 기본값은 실제 부산 공고 중 **서버가 켜진 날(한국 날짜) 기준 모집 중인 공고만**이고, 환경 변수 없이도 그대로 동작한다. 비밀값은 이미지에 넣지 않는다.
 
 1. Render 대시보드 → **New → Blueprint** → 이 저장소(`LLM-Academy/llm-03-p2-team05`)를 고르면 `render.yaml`을 읽어 `busan-job-buddy-api` 서비스(free, Docker)를 만든다.
    - Blueprint 대신 **New → Web Service → Runtime: Docker**로 만들어도 된다. 이때도 Dockerfile 경로는 저장소 루트의 `Dockerfile`, Health Check Path는 `/api/health`.
@@ -14,7 +14,7 @@
    - `ALLOW_ORIGIN` — 2단계에서 만들 Cloudflare Pages 주소. 아직 모르면 비워 두고 2단계 뒤에 넣는다. 스킴·포트까지 정확히, 여러 개면 쉼표로. 예: `https://busan-job-buddy.pages.dev`
    - 나머지(`AI=claude`, `HOST=0.0.0.0`, `AI_DAILY_LIMIT=200`, `AI_IP_LIMIT_PER_MIN=20`, `AI_IP_DAILY_LIMIT=60`, `JOBS_RECHECK_DAYS=30`)는 `render.yaml`에 적혀 있어 자동으로 들어간다.
 3. 배포가 끝나면 주소가 `https://<서비스이름>.onrender.com`으로 나온다. 확인:
-   - `GET https://<서비스>.onrender.com/api/health` → `{"ok":true,"ai":"claude","jobs":30,"recheck":[]}`
+   - `GET https://<서비스>.onrender.com/api/health` → `{"ok":true,"ai":"claude","jobs":10,"recheck":[],"today":"2026-12-31","source":"real"}` (숫자는 그날 모집 중인 공고 수에 따라 달라진다)
    - `GET https://<서비스>.onrender.com/` → JSON `{"ok":true,"service":"busan-job-buddy-api",...}` (옛 vanilla 화면이 아니다)
    - 무료 플랜은 오래 안 쓰면 잠들어 첫 요청이 30~50초 걸릴 수 있다. 시연 전에 한 번 열어 깨워 둔다.
 

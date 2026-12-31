@@ -6,12 +6,14 @@ import path from 'node:path';
 import fs from 'node:fs';
 
 const env = process.env, stop = m => { console.error(m); process.exit(1); };
-/* 기본 공고 표: 시연용 가상 공고 30건. backend 폴더 기준으로 찾아 어느 폴더에서 서버를 켜도 같은 파일을 읽는다 */
+/* 기본 공고 표: 실제 부산 공고 조사본(backend/data/real-busan-jobs-2026-12-30.csv). 서버가 켜진 날(한국 날짜) 기준 모집 중인 공고만 보여 준다 */
 const BACKEND_DIR = fileURLToPath(new URL('..', import.meta.url));
+const REAL_JOBS = fileURLToPath(new URL('../data/real-busan-jobs-2026-12-30.csv', import.meta.url));
+/* 시연·시험용 가상 공고 30건. JOBS_FILE로 지정할 때 쓴다 */
 const DEMO_JOBS = fileURLToPath(new URL('../../subin/2026-12-29-가상-공고-30건.csv', import.meta.url));
 /* JOBS_FILE이 상대 경로면 지금 폴더(cwd)에서 먼저 찾고, 없으면 backend 폴더 기준으로 찾는다 (repo 루트에서 켜도 같은 파일) */
 function resolveJobsFile(v) {
-  if (!v) return DEMO_JOBS;
+  if (!v) return REAL_JOBS;
   if (path.isAbsolute(v)) return v;
   const fromCwd = path.resolve(process.cwd(), v);
   if (fs.existsSync(fromCwd)) return fromCwd;
@@ -25,8 +27,10 @@ const days = (name, basic) => { const n = Number(env[name] || basic); if (!Numbe
 const count = (name, basic) => { const n = readCount(env[name], basic); if (n === null) stop(name + '는 0 이상의 정수여야 합니다.'); return n; };
 /* 예시·시연용 가상 공고는 날짜가 지나도 빼지 않고, 따로 정하지 않으면 '다시 확인 필요'도 30일 뒤부터 붙인다 (시연·수정 기간에 배지가 뜨지 않게) */
 const demoFile = /jobs\.example\.csv$|가상-공고-30건\.csv$/.test(file);
+/* 실제 공고 표는 오늘 기준 모집 중인 공고만 싣는다. 완전히 끄려면 JOBS_OPEN_ONLY=false */
+const realFile = /real-busan-jobs-\d{4}-\d{2}-\d{2}\.csv$/.test(file), openOnly = realFile && env.JOBS_OPEN_ONLY !== 'false';
 const stale = { recheck: days('JOBS_RECHECK_DAYS', demoFile ? 30 : STALE.recheck), hide: demoFile ? Infinity : days('JOBS_HIDE_DAYS', STALE.hide) };
-const jobs = jobsFile(file, { stale });
+const jobs = jobsFile(file, { stale, openOnly });
 if (!jobs().length) stop('쓸 수 있는 공고가 없어서 서버를 켜지 않았습니다.');
 
 let ai = fakeAI;
@@ -45,7 +49,7 @@ if (mode === 'claude') {
 const externalLimit = days('EXTERNAL_FETCH_DAILY_LIMIT', 100);
 
 createApp({
-  ai, jobs, mode, stale, origins: (env.ALLOW_ORIGIN || '').split(',').map(x => x.trim()).filter(Boolean),
+  ai, jobs, mode, stale, origins: (env.ALLOW_ORIGIN || '').split(',').map(x => x.trim()).filter(Boolean), dataSource: realFile && !demoFile ? 'real' : 'demo',
   publicDataApiKey: env.PUBLIC_DATA_API_KEY || '', externalFetchLimit: externalLimit,
   serveLegacyUi: env.SERVE_LEGACY_UI === 'true', enableExternalAnalyze: env.ENABLE_EXTERNAL_ANALYZE === 'true'
 })

@@ -11,7 +11,8 @@ COPY backend/package.json backend/package-lock.json ./
 RUN npm ci --omit=dev
 
 COPY backend/ ./
-# 서버 기본 공고 표(시연용 가상 공고 30건). server.js가 /app/backend/src에서 /app/subin을 찾는다
+# 서버 기본 공고 표는 backend/data/real-busan-jobs-2026-12-30.csv (COPY backend/에 함께 들어간다).
+# 시연·시험용 가상 공고 30건은 JOBS_FILE=../subin/2026-12-29-가상-공고-30건.csv로 지정할 때 쓴다
 COPY subin/2026-12-29-가상-공고-30건.csv /app/subin/
 
 EXPOSE 8787

@@ -5,6 +5,7 @@ import { copyText, selectAll } from '../copy.js';
 import { written } from '../text/index.js';
 import { Btn, Sheet, Status, Tag, TwoLang } from './ui.jsx';
 import { away, checkPost, choose, chosen } from '../flow.js';
+import { payText } from '../words.js';
 import KB from '../data/koreanBreakdown.json';
 import { explainTerms } from '../jobTerms.js';
 
@@ -15,10 +16,11 @@ export const breakdownOf = id => (id && KB.jobs?.[id]) || null;
 export function Dots({ n }) {
   return <span className="kb-dots" aria-hidden="true">{[1, 2, 3].map(i => <i key={i} className={i <= n ? 'on' : ''} />)}</span>;
 }
-/* 목록 카드: 한국어 수준 옆에 점 세로줄 하나만. 긴 설명은 상세 창에 있다 */
+/* 목록 카드: 한국어 수준 옆에 점 세로줄 하나만. 긴 설명은 상세 창에 있다.
+   실제 공고는 미리 만든 점(koreanBreakdown.json)이 없으므로, 공고에 적힌 한국어 문구를 그대로 보여 준다 */
 export function KoreanRow({ job }) {
   const t = useT(), b = breakdownOf(job?.id);
-  if (!b) return null;
+  if (!b) return job?.korean ? <span className="kb-row"><span className="kb-lvl long">{t('한국어')} <span lang="ko">{job.korean}</span></span></span> : null;
   const s = b.speaking.level, w = b.writing.level, r = b.reading.level;
   const label = t('한국어 실력: 말하기 ' + s + '단계, 쓰기 ' + w + '단계, 읽기 ' + r + '단계');
   return <span className="kb-row" role="img" aria-label={label}>
@@ -28,6 +30,8 @@ export function KoreanRow({ job }) {
     <span className="kb-item"><b>{t('읽기')}</b> <Dots n={r} /></span>
   </span>;
 }
+/* 번역이 없어 한국어 원문이 그대로 남는 값(예: 실제 공고의 'TOPIK 4급 이상')은 lang="ko"로 감싼다 */
+const koLang = s => (typeof s === 'string' && /[가-힣]/.test(s) ? <span lang="ko">{s}</span> : s);
 /* 상세 창: 이 공고가 실제로 뭘 하는지 3영역으로 풀어 쓴 상자. 근거는 공고 원문 그대로 */
 export function KoreanBox({ job }) {
   const S = useStore(), t = useT(), b = breakdownOf(job?.id);
@@ -99,8 +103,8 @@ export function JobSheet({ m, inline }) {
   const S = useStore(), t = useT(), ends = useEnds(), p = m.job, picked = S.pick === p.id, l = m.link;
   const close = () => set({ sheet: null });
   return <Panel inline={inline} title={<span lang="ko">{p.title}</span>} name={p.title} onClose={close} foot={picked ? (inline ? <Tag kind="ok">{t('고른 공고 ✓')}</Tag> : <Btn main onClick={close}>{t('고른 공고 ✓')}</Btn>) : <Btn main onClick={() => choose(p.id)}>{t('이 공고 고르기')}</Btn>}>
-    <p className="mute" lang="ko">{[p.company, p.area, p.employment, p.salary && '연봉 ' + p.salary].filter(Boolean).join(' · ')}</p>
-    <p><Tag kind="mine">{ends(p.deadline)}</Tag> {p.korean && <><Tag>{t('한국어')} {t(p.korean)}</Tag> </>}{t(p.category)}</p>
+    <p className="mute" lang="ko">{[p.company, p.area, p.employment, payText(p.salary)].filter(Boolean).join(' · ')}</p>
+    <p><Tag kind="mine">{ends(p.deadline)}</Tag> {p.korean && <><Tag>{t('한국어')} {koLang(t(p.korean))}</Tag> </>}{koLang(t(p.category))}</p>
     {p.duties && <p lang="ko">{p.duties}</p>}
     {m.recheck && <p className="note"><b>{t('다시 확인 필요. ')}</b>{t('팀이 확인한 지 오래된 공고입니다. 아직 모집 중인지 원래 공고에서 먼저 보세요.')}</p>}
     <KoreanBox job={p} />
@@ -111,7 +115,7 @@ export function JobSheet({ m, inline }) {
     {l && <div className="list"><Tag kind="mine">{t('내 경험과 이어지는 점')}</Tag><p><TwoLang native={l.native} ko={l.ko} /></p>
       <ul className="refs">{l.refs.map(k => { const f = S.facts.find(x => x.id === k); return f && <li key={k}><b>{t('내 답변 ')}{f.answer}</b><span lang={written(S.lang, f.quote)}>“{f.quote}”</span></li>; })}</ul></div>}
     {p.documents && <p className="src">{t('제출 서류: ')}<span lang="ko">{p.documents}</span></p>}
-    <p className="src"><a className="joblink" href={p.url} target="_blank" rel="noopener noreferrer">{t('원래 공고 보기')} ↗</a> · {t(p.checkedOn + '에 확인한 내용입니다. 지원하기 전에 원래 공고를 다시 보세요.')}</p>
+    <p className="src"><a className="joblink" href={p.url} target="_blank" rel="noopener noreferrer">{t('원문 공고 보기')} ↗</a> · {t(p.checkedOn + '에 확인한 내용입니다. 지원하기 전에 원래 공고를 다시 보세요.')}</p>
   </Panel>;
 }
 export function PasteSheet({ inline }) {

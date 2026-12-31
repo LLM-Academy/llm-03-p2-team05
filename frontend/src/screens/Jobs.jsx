@@ -6,6 +6,7 @@ import { JobSheet, KoreanRow, More, PasteSheet, useEnds, useJobs } from '../comp
 import { KeptDocs } from '../components/KeptDocs.jsx';
 import { on } from '../trial.js';
 import { askForPost, askedPost, chosen, compare, go, jobHints, linkUp, openCompare, showJobs } from '../flow.js';
+import { payText } from '../words.js';
 
 /* 조건, 목록, 상세가 나란히. 좁은 화면에서는 상세가 창으로 뜬다 */
 function Board({ opt, hints }) {
@@ -28,16 +29,18 @@ function Board({ opt, hints }) {
           <Btn small main onClick={addJobs}>{t('추가하고 다시 찾기')}</Btn>
         </div>}
         {top5 && r.jobs.length > 0 && r.link !== 'done' && <div className="linkrow"><Btn small plain onClick={linkUp}>{t('내 경험과 이어지는 점 보기')} ›</Btn></div>}
-        <ul className="rows">{r.jobs.map(m => { const p = m.job, on = wide && !pasting && shown?.job.id === p.id; return <li key={p.id}>
+        <ul className="rows">{r.jobs.map(m => { const p = m.job, on = wide && !pasting && shown?.job.id === p.id; return <li key={p.id} className="jobcard">
           <button type="button" className={'ro' + (on ? ' on' : '')} aria-pressed={wide ? on : undefined} onClick={() => set({ sheet: 'job:' + p.id })}>
             <span className="r"><span lang="ko">{[p.company, p.area].filter(Boolean).join(' · ')}</span><span className={p.deadline ? '' : 'warn'}>{ends(p.deadline)}</span></span>
             <b className="rt" lang="ko">{p.title}</b>
-            <span className="pay" lang="ko">{[p.employment, p.salary && '연봉 ' + p.salary].filter(Boolean).join(' · ')}{!p.salary && <span lang={S.ui}> · {t('급여 안 적혀 있음')}</span>}</span>
+            <span className="pay" lang="ko">{[p.employment, payText(p.salary)].filter(Boolean).join(' · ')}{!p.salary && <span lang={S.ui}> · {t('급여 안 적혀 있음')}</span>}</span>
             <KoreanRow job={p} />
             <span className="tags">{S.pick === p.id && <Tag kind="ok">{t('고른 공고')}</Tag>}{m.recheck && <Tag kind="ask">{t('다시 확인 필요')}</Tag>}
               <Tag kind="mine">{t('맞는 점 ')}{m.good.length}</Tag>{m.lacking.length > 0 && <Tag kind="bad">{t('부족한 점 ')}{m.lacking.length}</Tag>}{m.ask.length > 0 && <Tag kind="ask">{t('물어볼 것 ')}{m.ask.length}</Tag>}</span>
             {m.link && <span className="linkline"><TwoLang native={m.link.native} ko={m.link.ko} /></span>}
-          </button></li>; })}</ul>
+          </button>
+          {p.url && <a className="joblink cardlink" href={p.url} target="_blank" rel="noopener noreferrer">{t('원문 공고 보기')} ↗</a>}
+        </li>; })}</ul>
         {top5 && <div className="row"><Btn small onClick={() => go('experience')}>{t('경험 확인')}</Btn>{r.jobs.length > 1 && <Btn small onClick={openCompare}><Columns2 size={16} aria-hidden="true" />{t('두 공고 나란히 비교')}</Btn>}</div>}
         <More />
       </div>
@@ -53,9 +56,11 @@ export default function Jobs({ opt }) {
   const hints = jobHints(S).filter(h => (opt?.categories || []).includes(h.job));
   if (!r) return <Page wide title={t('맞는 부산 공고')}><Status />
     <Bar>{!S.busy && <><Btn onClick={() => go('experience')}>{t('경험 확인으로')}</Btn><Btn main onClick={showJobs}>{t('공고 다시 찾기')}</Btn></>}</Bar></Page>;
-  const n = r.jobs.length;
+  const n = r.jobs.length, real = r.source === 'real';
   return <Page wide tight={top5} title={!n ? t('지금 조건에 맞는 공고가 없습니다') : t('조건에 맞는 부산 공고 ' + n + '개')}
-    sub={<><span className="tag ask demo-tag">{t('가상 데이터 ' + r.total + '건')}</span> {t('이 중 ' + r.fit + '건이 조건과 부딪치지 않습니다. 실제 채용 공고가 아니며, 합격이나 비자 허가를 뜻하지 않습니다.')}</>}
+    sub={real
+      ? <><span className="tag demo-tag">{t('실제 부산 공고 ' + r.total + '건')}</span> {r.date && <>{t('{date} 기준 · 지원 전 원문 마감일 확인').replace('{date}', r.date)} · </>}{t('이 중 ' + r.fit + '건이 조건과 부딪치지 않습니다. 합격이나 비자 허가를 뜻하지 않습니다.')}</>
+      : <><span className="tag ask demo-tag">{t('가상 데이터 ' + r.total + '건')}</span> {t('이 중 ' + r.fit + '건이 조건과 부딪치지 않습니다. 실제 채용 공고가 아니며, 합격이나 비자 허가를 뜻하지 않습니다.')}</>}
     extra={!top5 && <div className="row">
       {n > 0 && r.link !== 'done' && <Btn small onClick={linkUp}>{t('내 경험과 이어지는 점 보기')}</Btn>}
       {n > 1 && <Btn small plain onClick={openCompare}><Columns2 size={16} aria-hidden="true" />{t('두 공고 나란히 비교')}</Btn>}
