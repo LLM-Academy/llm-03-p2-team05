@@ -10,11 +10,14 @@ const MAX_REDIRECTS = 3;
 
 export const normalizeText = s => String(s ?? '').replace(/\r\n?/g, '\n').replace(/\u0000/g, '').trim();
 
-const decodeEntities = s => s
+/* 없는 글자 번호(&#x110000; 등)는 빈칸으로 바꾼다 */
+const char = n => { try { return String.fromCodePoint(n); } catch { return ' '; } };
+const NAMED = { middot: '·', bull: '•', hellip: '…', ndash: '–', mdash: '—', lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”', times: '×', rarr: '→' };
+export const decodeEntities = s => s
   .replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&').replace(/&lt;/gi, '<').replace(/&gt;/gi, '>')
-  .replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'")
-  .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
-  .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)));
+  .replace(/&([a-z]{3,6});/gi, (all, n) => NAMED[n.toLowerCase()] ?? all).replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'")
+  .replace(/&#x([0-9a-f]+);/gi, (_, n) => char(parseInt(n, 16)))
+  .replace(/&#(\d+);/g, (_, n) => char(Number(n)));
 
 /* 아주 단순한 HTML → 글자 변환. 스크립트·스타일은 버리고 블록 태그는 줄바꿈으로 바꾼다 */
 export function cleanHtml(html) {
@@ -82,15 +85,17 @@ async function fetchWithTimeout(fetchImpl, url, options, timeoutMs) {
   finally { clearTimeout(timer); }
 }
 
-const failReason = e => (e && (e.name === 'TimeoutError' || e.name === 'AbortError' || e.code === 'ABORT_ERR')) ? 'timeout' : 'fetch_failed';
+const failReason = e => e?.code === 'BLOCKED_ADDRESS' ? 'blocked_url' : (e && (e.name === 'TimeoutError' || e.name === 'AbortError' || e.code === 'ABORT_ERR')) ? 'timeout' : 'fetch_failed';
 
-/* 공고 주소를 불러와 글자로 돌려준다. 실패해도 던지지 않고 { ok: false, reason }을 돌려준다 */
-export async function fetchExternalText(rawUrl, { fetchImpl = globalThis.fetch, timeoutMs = FETCH_TIMEOUT_MS, maxBytes = MAX_FETCH_BYTES } = {}) {
+/* 공고 주소를 불러와 글자로 돌려준다. 실패해도 던지지 않고 { ok: false, reason }을 돌려준다.
+   guard: 주소를 열기 전(옮겨 간 주소 포함)에 부른다. 막을 이유를 돌려주면 열지 않는다. toText: HTML을 글자로 바꾸는 방법 */
+export async function fetchExternalText(rawUrl, { fetchImpl = globalThis.fetch, timeoutMs = FETCH_TIMEOUT_MS, maxBytes = MAX_FETCH_BYTES, toText = cleanHtml, guard } = {}) {
   let current = String(rawUrl ?? '').trim();
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     const checked = parseExternalUrl(current);
     if (checked.error) return { ok: false, reason: checked.error };
-    const url = checked.url;
+    const url = checked.url, stop = await guard?.(url);
+    if (stop) return { ok: false, reason: stop };
     let res;
     try {
       res = await fetchWithTimeout(fetchImpl, url.href, {
@@ -116,7 +121,7 @@ export async function fetchExternalText(rawUrl, { fetchImpl = globalThis.fetch, 
     } catch (e) { return { ok: false, reason: failReason(e) }; }
     if (typeof body !== 'string') return { ok: false, reason: 'fetch_failed' };
     const bounded = body.length > maxBytes ? body.slice(0, maxBytes) : body;
-    const cleaned = /text\/plain/.test(type) ? normalizeText(bounded) : cleanHtml(bounded);
+    const cleaned = /text\/plain/.test(type) ? normalizeText(bounded) : toText(bounded);
     if (!cleaned) return { ok: false, reason: 'empty' };
     return { ok: true, text: cleaned.slice(0, MAX_RAW_TEXT), finalUrl: url.href };
   }
