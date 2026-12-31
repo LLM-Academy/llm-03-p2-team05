@@ -107,21 +107,23 @@ export function makeAgent(ai) {
   }
 
   async function nextQuestion({ student, qa, posting }, signal) {
-    /* 학생이 쓴 언어: 화면이 기억한 값, 없으면 답변에서 어림한다. 첫 질문은 아직 모르므로 영어와 한국어로 보인다 */
-    /* 화면에서 고른 대화 언어(student.language)를 먼저 쓴다. 비어 있거나 잘못된 값일 때만 답변에서 어림한다 */
-    let lang = validLang(student.language) || guessLang(qa.map(x => x.answer).join(' '));
+    /* 질문은 화면에서 고른 언어(student.language)로 하고, 답은 어떤 언어로든 받는다.
+       고른 언어가 없을 때만 답변에서 어림하고, AI가 알려 준 언어로 바꾼다 */
+    const chosen = validLang(student.language);
+    let lang = chosen || guessLang(qa.map(x => x.answer).join(' '));
+    const inLang = chosen ? '질문은 반드시 ' + langName(chosen) + '로 쓴다. 학생이 화면에서 고른 언어다. 학생이 다른 언어로 답했어도 질문의 언어를 바꾸지 않는다. lang에는 ' + chosen + '를 쓴다.'
+      : '학생이 가장 최근 답변에 쓴 언어로 묻고, 그 언어를 lang에 ISO 639-1 코드(예: vi, en, zh, mn, ko)로 쓴다.';
     const fixed = async (kind, q) => ({ done: false, question: { kind, text: await say(q, lang, signal), ko: q.ko, about: '', posting: posting?.key || '', lang } });
-    const L = langName(lang);
     if (posting) {
       const asked = qa.filter(x => x.posting === posting.key), has = kind => asked.some(x => x.kind === kind);
       if (has('plan')) return { done: true, question: null, lang };
       if (has('why')) return fixed('plan', PLAN);
       if (asked.length >= POSTASK) return fixed('why', WHY);
       const r = await ai('posting', {
-        system: RULE + '너는 유학생의 경험을 꺼내 주는 면담자다. 학생이 지원할 공고를 보고, 관련된 경험이 있는지 묻는다.\n- 학생이 바로 앞 답변에서 새 경험을 말했는데 직접 어떻게 했는지나 결과가 빠졌으면, 그것을 먼저 묻는다.\n- 아니면 공고의 주요 업무나 우대 사항 중 학생이 아직 말하지 않은 것 하나를 고른다. 일상에서 겪었을 법한 쉬운 예로 바꿔 묻는다.\n- 공고가 부산 지역이거나 부산의 일터와 이어지면, 그 업무를 부산의 구체적인 장면(예: 해운대 매장의 베트남 관광객 응대, 서면 사무실의 팀 동료와 협업, 부산항 물류 작업)으로 바꿔 묻는다. 학생의 경험이 부산과 상관없으면 부산을 억지로 끼워 넣지 않는다.\n- 한 번에 하나만, 짧고 쉬운 말로 묻는다. 학생이 답변에 쓴 언어(' + L + ')로 묻는다. 없으면 없다고 해도 된다고 알린다.\n- 답을 유도하지 않는다. 비자, 국적, 나이, 개인정보는 묻지 않는다.\n- 더 물을 것이 없으면 done을 true로 하고 나머지는 빈 글로 둔다.\n- 화면에서 고른 대화 언어(student.language)가 있으면 그 언어를 lang에 쓰고, 그 언어로 묻는다. 학생이 가장 최근 답변을 다른 언어로 분명히 쓴 경우에만 그 언어로 바꾼다. student.language가 비어 있으면 학생이 가장 최근 답변에 쓴 언어를 lang에 ISO 639-1 코드로 쓴다.\n- about은 공고에서 고른 내용을 짧은 한국어로 쓴다. question은 lang 언어로 쓴 질문, question_ko는 그 질문을 한국어로 옮긴 문장이다.',
+        system: RULE + '너는 유학생의 경험을 꺼내 주는 면담자다. 학생이 지원할 공고를 보고, 관련된 경험이 있는지 묻는다.\n- 학생이 바로 앞 답변에서 새 경험을 말했는데 직접 어떻게 했는지나 결과가 빠졌으면, 그것을 먼저 묻는다.\n- 아니면 공고의 주요 업무나 우대 사항 중 학생이 아직 말하지 않은 것 하나를 고른다. 일상에서 겪었을 법한 쉬운 예로 바꿔 묻는다.\n- 공고가 부산 지역이거나 부산의 일터와 이어지면, 그 업무를 부산의 구체적인 장면(예: 해운대 매장의 베트남 관광객 응대, 서면 사무실의 팀 동료와 협업, 부산항 물류 작업)으로 바꿔 묻는다. 학생의 경험이 부산과 상관없으면 부산을 억지로 끼워 넣지 않는다.\n- 한 번에 하나만, 짧고 쉬운 말로 묻는다. 없으면 없다고 해도 된다고 알린다.\n- 답을 유도하지 않는다. 비자, 국적, 나이, 개인정보는 묻지 않는다.\n- 더 물을 것이 없으면 done을 true로 하고 나머지는 빈 글로 둔다.\n- ' + inLang + '\n- about은 공고에서 고른 내용을 짧은 한국어로 쓴다. question은 lang 언어로 쓴 질문, question_ko는 그 질문을 한국어로 옮긴 문장이다.',
         user: data('공고:\n' + posting.text + '\n\n대화:\n' + talk(qa)), schema: SCHEMA.posting, input: { student, qa, posting }
       }, signal);
-      lang = validLang(r.lang) || lang;
+      lang = chosen || validLang(r.lang) || lang;
       if (r.done || !text(r.question)) return fixed('why', WHY);
       return { done: false, question: { kind: 'posting', text: text(r.question), ko: text(r.question_ko), about: text(r.about), posting: posting.key, lang } };
     }
@@ -130,10 +132,10 @@ export function makeAgent(ai) {
     const follow = qa.filter(x => x.kind === 'basic').length - 1, more = follow < MINFOLLOW;
     if (follow >= MAXFOLLOW) return { done: true, question: null, lang };
     const r = await ai('question', {
-      system: RULE + '너는 한국 취업을 준비하는 유학생의 경험을 꺼내 주는 면담자다.\n- 화면에서 고른 대화 언어(student.language)가 있으면 그 언어를 lang에 쓴다. 학생이 가장 최근 답변을 다른 언어로 분명히 쓴 경우에만 그 언어로 바꾼다. student.language가 비어 있으면 답변에 가장 많이 쓴 언어를 알아내 lang에 ISO 639-1 코드(예: vi, en, zh, mn, ko)로 쓴다.\n- 그 언어로, 한 번에 하나만 짧고 쉽게 묻는다. 두 가지를 이어 묻지 않는다.\n- 지금 말하는 경험에서 맡은 일, 직접 한 행동(어떻게 했는지), 결과 중 빠진 것이 있으면 그것을 묻는다. 대화에서 이미 물은 것은 다시 묻지 않는다.\n- 그 경험을 언제, 얼마 동안 했는지 말하지 않았으면 질문 끝에 짧게 함께 묻는다. 이것만 예외로 이어 물어도 된다.\n- 지금 말하는 경험이 부산의 장소나 사람과 이어지면, 그 경험을 부산의 구체적인 장면(예: 해운대 매장의 베트남 관광객 응대, 서면 카페 손님, 부산역 통역 안내, 부산항 동료와 협업)으로 떠올리도록 자연스럽게 하나 묻는다. 경험이 부산과 상관없으면 부산이라는 말을 억지로 넣지 않는다.' + (student.workYears ? '\n- 회사에서 ' + student.workYears + '년 일했다고 했다. 회사에서 맡은 일을 아직 말하지 않았으면 그것부터 묻는다.' : '') + '\n- 빠진 것이 없으면 아직 말하지 않은 다른 경험을 묻는다. 아르바이트, 수업 과제, 온라인 활동, 봉사 가운데 희망 직무와 이어질 만한 것을 예로 든다.\n- 모른다거나 없다고 한 것은 다시 묻지 않는다.\n- 답을 대신 지어내거나 유도하지 않는다. 개인정보는 묻지 않는다.\n- ' + (more ? '아직 끝내지 않는다. done은 false다.' : '서로 다른 경험이 2개 이상 나왔거나 더 말할 경험이 없다고 했으면 done을 true로 하고 나머지는 빈 글로 둔다.') + '\n- question은 lang 언어로 쓴 질문, question_ko는 그 질문을 한국어로 옮긴 문장이다.',
+      system: RULE + '너는 한국 취업을 준비하는 유학생의 경험을 꺼내 주는 면담자다.\n- ' + inLang + '\n- 한 번에 하나만 짧고 쉽게 묻는다. 두 가지를 이어 묻지 않는다.\n- 지금 말하는 경험에서 맡은 일, 직접 한 행동(어떻게 했는지), 결과 중 빠진 것이 있으면 그것을 묻는다. 대화에서 이미 물은 것은 다시 묻지 않는다.\n- 그 경험을 언제, 얼마 동안 했는지 말하지 않았으면 질문 끝에 짧게 함께 묻는다. 이것만 예외로 이어 물어도 된다.\n- 지금 말하는 경험이 부산의 장소나 사람과 이어지면, 그 경험을 부산의 구체적인 장면(예: 해운대 매장의 베트남 관광객 응대, 서면 카페 손님, 부산역 통역 안내, 부산항 동료와 협업)으로 떠올리도록 자연스럽게 하나 묻는다. 경험이 부산과 상관없으면 부산이라는 말을 억지로 넣지 않는다.' + (student.workYears ? '\n- 회사에서 ' + student.workYears + '년 일했다고 했다. 회사에서 맡은 일을 아직 말하지 않았으면 그것부터 묻는다.' : '') + '\n- 빠진 것이 없으면 아직 말하지 않은 다른 경험을 묻는다. 아르바이트, 수업 과제, 온라인 활동, 봉사 가운데 희망 직무와 이어질 만한 것을 예로 든다.\n- 모른다거나 없다고 한 것은 다시 묻지 않는다.\n- 답을 대신 지어내거나 유도하지 않는다. 개인정보는 묻지 않는다.\n- ' + (more ? '아직 끝내지 않는다. done은 false다.' : '서로 다른 경험이 2개 이상 나왔거나 더 말할 경험이 없다고 했으면 done을 true로 하고 나머지는 빈 글로 둔다.') + '\n- question은 lang 언어로 쓴 질문, question_ko는 그 질문을 한국어로 옮긴 문장이다.',
       user: data('희망 직무: ' + student.wantedJobs.join(', ') + '\n\n대화:\n' + talk(qa)), schema: SCHEMA.question, input: { student, qa }
     }, signal);
-    lang = validLang(r.lang) || lang;
+    lang = chosen || validLang(r.lang) || lang;
     if (r.done || !text(r.question)) return more ? fixed('basic', OTHER) : { done: true, question: null, lang };
     return { done: false, question: { kind: 'basic', text: text(r.question), ko: text(r.question_ko), about: '', posting: '', lang } };
   }
