@@ -4,7 +4,7 @@
 
 ## 1부. 생김새
 
-이름은 DORI(도리), 동물은 제비다. 기준 그림은 `design/DORI_기준_흰배경.png`다.
+이름은 DORI(도리), 동물은 제비다. 기준 그림은 `design/character/DORI_기준_흰배경.png`다.
 
 ### [CHARACTER] 그대로 붙여 넣기
 
