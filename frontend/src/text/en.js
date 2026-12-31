@@ -2,7 +2,6 @@
    한국어 끝에 빈칸이 있으면 뒤에 숫자나 글이 붙는다. 빠진 문구가 있는지는 npm run check:text로 본다. */
 export default {
   /* ---------- 위쪽 메뉴, 안내, 맨 아래 ---------- */
-  '부산취업짝꿍': 'Busan Job Buddy',
   '이용 방법': 'How it works',
   '공고': 'Job posting',
   '경험을 먼저 말하면 맞는 공고를 보여 드려요.': 'Tell us about your experience first, then we can show matching jobs.',
@@ -85,7 +84,7 @@ export default {
   '그만 답하고 경험 정리하기': 'Stop here and organize my experience',
   '질문 #': 'Question $1',
   '공고 질문 #': 'Job question $1',
-  '최대 #개': 'up to $1',
+  '마지막 질문': 'Last question',
   '정리하기': 'Organize',
   '내 답변': 'My answer',
   '여기에 답을 적어 주세요': 'Type your answer here',
@@ -468,7 +467,7 @@ export default {
   '베트남어 · 중국어 · 영어 · 한국어로 편하게 대화하세요.\n자기소개서 · 이력서 · 포트폴리오가 근거와 함께 나옵니다.': 'Chat freely in Vietnamese · Chinese · English · Korean.\nCover letter · resume · portfolio, all with evidence.',
   '체험 예시 보기': 'See demo example',
   /* ---------- 시작 화면 시안 v2: 히어로 · 직접 눌러 보기 · 결과물 미리보기 ---------- */
-  '내 경험으로만 쓰는\n3종 서류, 근거까지 한 번에': 'Written only from your own experience\n3 documents, with evidence in one go',
+  '내 경험으로만 쓰는\n4종 서류, 근거까지 한 번에': 'Written only from your own experience\n4 documents, with evidence in one go',
   '모국어로 경험을 말하면, 자기소개서·이력서·포트폴리오를\n내 답변에 있는 내용만으로 문장마다 근거를 붙여 만듭니다.': 'Tell us your experience in your own language, and we build your cover letter, resume and portfolio\nonly from what you answered, with evidence on every sentence.',
   '지금 무료로 시작': 'Start free now',
   '비교 미리보기': 'Compare preview',
@@ -569,7 +568,7 @@ export default {
   '사진·정치성향·희망연봉처럼 한국에서 보지 않는 항목은 과하게 적지 않아요.': 'Skip items Korean employers do not look at, such as photo, political leaning or desired salary.',
   '단순한 직무 나열 대신 상황 → 한 일 → 결과 순서의 근거 있는 문장으로 써요.': 'Instead of listing tasks, write grounded sentences in the order situation → what you did → result.',
   '1장 안팎의 짧은 호흡으로, 겸손함과 근거의 균형을 맞춰요.': 'Keep it short, around one page, balancing modesty with concrete evidence.',
-  'I 중심의 액션 동사 대신 한국 신입다운 차분한 존댓말(~haetseumnida)로 써요.': 'Instead of "I"-led action verbs, use calm Korean polite endings (~haetseumnida) fitting a new hire.',
+  'I 중심의 액션 동사 대신 한국 신입다운 차분한 존댓말(~했습니다)로 써요.': 'Instead of "I"-led action verbs, use calm Korean polite endings (~haetseumnida) fitting a new hire.',
   '수치 과장과 추상어(synergy, passionate)는 빼고 검증된 사실만 적어요.': 'Drop inflated numbers and buzzwords (synergy, passionate); write only verified facts.',
   '지원 동기와 입사 후 계획을 짧은 문단으로 분명하게 보여 줘요.': 'State your motivation and plans after joining clearly in short paragraphs.',
   '영어권': 'English',

@@ -2,7 +2,6 @@
    한국어 끝에 빈칸이 있으면 뒤에 숫자나 글이 붙는다. 빠진 문구가 있는지는 npm run check:text로 본다. */
 export default {
   /* ---------- 위쪽 메뉴, 안내, 맨 아래 ---------- */
-  '부산취업짝꿍': 'Busan Job Buddy',
   '이용 방법': 'Cách dùng',
   '공고': 'Tin tuyển dụng',
   '경험을 먼저 말하면 맞는 공고를 보여 드려요.': 'Hãy kể kinh nghiệm trước, rồi bạn sẽ xem được việc phù hợp.',
@@ -85,7 +84,7 @@ export default {
   '그만 답하고 경험 정리하기': 'Dừng trả lời và sắp xếp trải nghiệm',
   '질문 #': 'Câu hỏi $1',
   '공고 질문 #': 'Câu hỏi về việc này $1',
-  '최대 #개': 'tối đa $1 câu',
+  '마지막 질문': 'Câu hỏi cuối',
   '정리하기': 'Sắp xếp',
   '내 답변': 'Câu trả lời của bạn',
   '여기에 답을 적어 주세요': 'Viết câu trả lời ở đây',
@@ -468,7 +467,7 @@ export default {
   '베트남어 · 중국어 · 영어 · 한국어로 편하게 대화하세요.\n자기소개서 · 이력서 · 포트폴리오가 근거와 함께 나옵니다.': 'Trò chuyện thoải mái bằng tiếng Việt · Trung · Anh · Hàn.\nThư giới thiệu · sơ yếu lý lịch · hồ sơ năng lực kèm căn cứ.',
   '체험 예시 보기': 'Xem ví dụ trải nghiệm',
   /* ---------- 시작 화면 시안 v2: 히어로 · 직접 눌러 보기 · 결과물 미리보기 ---------- */
-  '내 경험으로만 쓰는\n3종 서류, 근거까지 한 번에': 'Chỉ viết từ kinh nghiệm của bạn\n3 loại hồ sơ, kèm căn cứ đến từng câu',
+  '내 경험으로만 쓰는\n4종 서류, 근거까지 한 번에': 'Chỉ viết từ kinh nghiệm của bạn\n4 loại hồ sơ, kèm căn cứ đến từng câu',
   '모국어로 경험을 말하면, 자기소개서·이력서·포트폴리오를\n내 답변에 있는 내용만으로 문장마다 근거를 붙여 만듭니다.': 'Kể kinh nghiệm bằng tiếng mẹ đẻ, chúng tôi làm thư giới thiệu · sơ yếu lý lịch · hồ sơ năng lực\nchỉ từ nội dung bạn đã trả lời, gắn căn cứ cho từng câu.',
   '지금 무료로 시작': 'Bắt đầu miễn phí ngay',
   '비교 미리보기': 'Xem trước so sánh',
@@ -569,7 +568,7 @@ export default {
   '사진·정치성향·희망연봉처럼 한국에서 보지 않는 항목은 과하게 적지 않아요.': 'Ảnh, khuynh hướng chính trị, mức lương mong muốn... là những mục ở Hàn Quốc không xem đến nên đừng ghi quá nhiều.',
   '단순한 직무 나열 대신 상황 → 한 일 → 결과 순서의 근거 있는 문장으로 써요.': 'Thay vì liệt kê công việc đơn thuần, hãy viết câu có căn cứ theo thứ tự tình huống → việc đã làm → kết quả.',
   '1장 안팎의 짧은 호흡으로, 겸손함과 근거의 균형을 맞춰요.': 'Giữ nhịp ngắn gọn khoảng một trang, cân bằng giữa sự khiêm tốn và căn cứ cụ thể.',
-  'I 중심의 액션 동사 대신 한국 신입다운 차분한 존댓말(~haetseumnida)로 써요.': 'Thay vì động từ hành động chủ ngữ "I", hãy dùng kính ngữ điềm tĩnh kiểu nhân viên mới Hàn Quốc (~haetseumnida).',
+  'I 중심의 액션 동사 대신 한국 신입다운 차분한 존댓말(~했습니다)로 써요.': 'Thay vì động từ hành động chủ ngữ "I", hãy dùng kính ngữ điềm tĩnh kiểu nhân viên mới Hàn Quốc (~haetseumnida).',
   '수치 과장과 추상어(synergy, passionate)는 빼고 검증된 사실만 적어요.': 'Bỏ số liệu phóng đại và từ trừu tượng (synergy, passionate), chỉ ghi sự thật đã được kiểm chứng.',
   '지원 동기와 입사 후 계획을 짧은 문단으로 분명하게 보여 줘요.': 'Thể hiện rõ lý do ứng tuyển và kế hoạch sau khi vào làm bằng những đoạn ngắn.',
   '영어권': 'Tiếng Anh',
