@@ -3,9 +3,12 @@ import { readdirSync, readFileSync } from 'node:fs';
 import vi from './vi.js';
 import zh from './zh.js';
 import en from './en.js';
+import { KEYS as ALBA_KEYS } from '../alba.js';
+import { KEYS as CHAT_KEYS } from '../chatExtras.js';
 
 const T = { vi, zh, en }, bad = [], src = new URL('../', import.meta.url);
-const all = [...new Set(Object.values(T).flatMap(Object.keys))];
+/* 동적으로 찾는 문구(알바 규칙·문자 틀·경험 칩 문장 틀)까지 4개 언어에 있는지 본다 */
+const all = [...new Set([...Object.values(T).flatMap(Object.keys), ...ALBA_KEYS, ...CHAT_KEYS])];
 const marks = s => (s.match(/\$\d|\{\w+\}/g) || []).sort().join();
 for (const k of all) for (const l in T) {
   if (!Object.hasOwn(T[l], k)) { bad.push(l + ' 없음: ' + k); continue; }

@@ -78,7 +78,12 @@ export const next = step(async () => {
   const r = await call('interview/next', { qa: answered(), posting: after ? posting() : undefined }, '다음 질문을 만들고 있습니다', next);
   if (!r) return;
   heard(r.question?.lang || r.lang);
-  if (r.done) { set({ asking: false }); return organize(); }
+  if (r.done) {
+    set({ asking: false });
+    /* 공고 질문이 아니면 바로 정리하지 않고 화면에 남는다. 학생이 '경험 확인하기'를 누르거나 '경험 더 말하기'로 5·6·7번째 경험을 이어 말할 수 있다 */
+    if (!after) return set({ talkDone: true });
+    return organize();
+  }
   const q = r.question;
   set(s => ({ qa: [...s.qa, { kind: q.kind, question: q.text, ko: q.ko, about: q.about, posting: q.posting, answer: '' }], screen: 'chat' }));
 });
@@ -113,8 +118,16 @@ export const organize = step(async () => {
   /* 학생이 고친 문장은 다시 정리해도 지킨다 */
   const fixed = new Map(get().facts.filter(f => f.edited).map(f => [f.quote, f.ko]));
   const auto = autoPatch(r.fields);
-  set(s => ({ ...away(s), facts: r.facts.map(f => ({ ...f, on: f.found && !off.has(f.quote), ...(fixed.has(f.quote) ? { ko: fixed.get(f.quote), native: '', edited: true } : {}) })), asking: false, screen: 'experience', ...auto }));
+  set(s => ({ ...away(s), facts: r.facts.map(f => ({ ...f, on: f.found && !off.has(f.quote), ...(fixed.has(f.quote) ? { ko: fixed.get(f.quote), native: '', edited: true } : {}) })), asking: false, talkDone: false, screen: 'experience', ...auto }));
 });
+/* '경험 더 말하기': 최대 4개 질문이 끝난 뒤에도 자유롭게 다음 경험을 받을 질문을 연다(extra라 진행 칸에 세지 않는다).
+   답하면 다시 버튼이 보이고, '경험 확인하기'를 누르면 그때까지 말한 모든 경험을 정리한다 */
+export function moreTalk() {
+  const S = get();
+  const ask = lang => tr(lang === 'ko' || TEXT[lang] ? lang : 'en', '또 다른 경험이 있나요? 아르바이트, 동아리, 팀 프로젝트, 봉사 등 무엇이든 좋아요. 없으면 없다고 해도 됩니다.');
+  const qa = S.qa.at(-1) && !S.qa.at(-1).answer ? S.qa.slice(0, -1) : S.qa;
+  set({ qa: [...qa, { kind: 'basic', question: ask(S.lang), ko: ask('ko'), about: '', posting: '', answer: '', extra: true }], screen: 'chat', asking: false, talkDone: false, err: null, sheet: null });
+}
 /* 경험을 바꾼다(체크, 문장 고치기). 공고 추천과 맞춰 보기는 다시 해야 한다 */
 export const changeFacts = f => set(s => ({ ...away(s), rec: null, facts: s.facts.map(f) }));
 /* 정리된 문장 고치기. 뜻이 달라질 수 있어 번역은 비운다 */
@@ -349,6 +362,7 @@ export const portfolio = S => portfolioText(S);
 export function canGo(screen, S = get()) {
   switch (screen) {
     case 'start': case 'profile': return true;
+    case 'alba': return true;
     case 'chat': return S.agree && S.qa.length > 0;
     case 'experience': return S.facts.length > 0;
     case 'jobs': return confirmed(S).length > 0;

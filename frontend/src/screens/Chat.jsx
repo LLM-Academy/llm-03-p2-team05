@@ -1,11 +1,13 @@
 /* S2 경험 대화: 메신저처럼 묻고 답한다. 공고를 고른 뒤의 질문도 이 화면을 쓴다 */
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Mic, MicOff } from 'lucide-react';
 import { set, useStore, useT } from '../store.js';
 import { Bar, Btn, Status, Page } from '../components/ui.jsx';
 import { RETRY, cheerFor } from '../words.js';
-import { tr, written } from '../text/index.js';
+import { tr, written, TEXT } from '../text/index.js';
 import { on } from '../trial.js';
-import { answer, answered, finish, go, next, organize, retryLast } from '../flow.js';
+import { answer, answered, finish, go, moreTalk, next, organize, retryLast } from '../flow.js';
+import { EXP_CHIPS, FRAMES, SPEECH_LANG } from '../chatExtras.js';
 
 /* 몇 번째 질문인지. 서버는 처음 대화와 공고마다 최대 4개를 묻고 일찍 끝낼 수도 있어서, 남은 수가 아니라 "최대 4개"로 알린다.
    학생이 "더 말하기"로 연 질문은 세지 않는다 */
@@ -16,6 +18,33 @@ const counted = qa => { const last = qa.at(-1); if (!last) return 0; const cur =
 
 export default function Chat({ opt }) {
   const S = useStore(), t = useT(), end = useRef(null), box = useRef(null), cheer = cheerFor(S);
+  /* 음성 입력: 브라우저가 SpeechRecognition을 지원할 때만 버튼을 보여 준다 */
+  const SR = typeof window !== 'undefined' ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null;
+  const recRef = useRef(null), [micOn, setMicOn] = useState(false), [micMsg, setMicMsg] = useState('');
+  useEffect(() => () => { try { recRef.current?.abort(); } catch { /* 넘어간다 */ } }, []);
+  const stopMic = () => { try { recRef.current?.stop(); } catch { /* 넘어간다 */ } recRef.current = null; setMicOn(false); };
+  const toggleMic = () => {
+    if (!SR) return;
+    if (micOn) { stopMic(); return; }
+    let r; try { r = new SR(); } catch { setMicMsg(t('음성 입력을 시작하지 못했어요.')); return; }
+    r.lang = SPEECH_LANG[S.lang] || 'ko-KR'; r.continuous = true; r.interimResults = false; r.maxAlternatives = 1;
+    r.onresult = e => { let add = ''; for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) add += e.results[i][0].transcript; if (add.trim()) set(s => ({ draft: (s.draft ? s.draft.replace(/\s+$/, '') + ' ' : '') + add.trim() })); };
+    r.onerror = e => {
+      const c = e.error || '';
+      setMicOn(false); recRef.current = null;
+      setMicMsg(c === 'not-allowed' || c === 'service-not-allowed' ? t('마이크 권한을 허용해 주세요. 브라우저 설정에서 마이크를 켜면 돼요.') : c === 'no-speech' ? t('목소리가 들리지 않았어요. 다시 눌러 말해 주세요.') : t('음성 입력에 문제가 생겼어요. 다시 눌러 주세요.'));
+    };
+    r.onend = () => { recRef.current = null; setMicOn(false); };
+    recRef.current = r;
+    try { setMicMsg(''); r.start(); setMicOn(true); } catch { setMicMsg(t('음성 입력을 시작하지 못했어요.')); }
+  };
+  /* 경험 칩: 대화 언어로 된 문장 틀을 입력칸에 넣고 커서를 끝으로 옮긴다 */
+  const addFrame = k => {
+    const frame = tr(S.lang === 'ko' || TEXT[S.lang] ? S.lang : 'en', FRAMES[k]);
+    const nextDraft = S.draft.trim() ? S.draft.replace(/\s+$/, '') + ' ' + frame : frame;
+    set({ draft: nextDraft.slice(0, 2000) });
+    requestAnimationFrame(() => { const el = box.current; if (!el) return; el.focus(); const at = el.value.length; try { el.setSelectionRange(at, at); } catch { /* 넘어간다 */ } });
+  };
   const last = S.qa.at(-1), open = last && !last.answer, n = answered(S).length, forPost = S.pick && (S.asking || last?.posting), done = counted(S.qa);
   /* 화면이 바뀔 때 App이 맨 위로 올린 다음에 내려가도록 한 박자 늦춘다 */
   useEffect(() => {
@@ -59,7 +88,10 @@ export default function Chat({ opt }) {
       <button type="button" className="chip" lang={no} onClick={() => quick(NO[1])}>{NO[1]}</button>
       {!on(3) && n > 0 && <button type="button" className="chip strong" onClick={organize}>{t('정리하기')}</button>}
     </div>
-    <form className="composer" onSubmit={send}>
+    <div className="expchips" role="group" aria-label={t('경험 칩')}>
+      {EXP_CHIPS.map(k => <button key={k} type="button" className="chip" onClick={() => addFrame(k)}>{t(k)}</button>)}
+    </div>
+    <form className={'composer' + (SR ? ' has-mic' : '')} onSubmit={send}>
       <label htmlFor="draft" className="sr">{t('내 답변')}</label>
       <textarea id="draft" className={on(1) ? 'grow-box' : undefined} ref={box} rows={2} lang={written(S.lang, S.draft)} value={S.draft} maxLength={2000} placeholder={t('여기에 답을 적어 주세요')} onChange={e => set({ draft: e.target.value })}
         onKeyDown={e => {
@@ -69,8 +101,10 @@ export default function Chat({ opt }) {
           e.preventDefault();
           if (!S.busy) answer();
         }} />
+      {SR && <button type="button" className={'mic' + (micOn ? ' on' : '')} aria-pressed={micOn} aria-label={micOn ? t('음성 입력 멈추기') : t('음성으로 말하기')} onClick={toggleMic}>{micOn ? <MicOff size={20} aria-hidden="true" /> : <Mic size={20} aria-hidden="true" />}</button>}
       <button type="button" onClick={send} className="main send" disabled={!S.draft.trim()} aria-label={t('답변 보내기')}>↑</button>
       <p className="src">{[...S.draft].length} / 2000 · {t('이름, 전화번호, 이메일, 외국인등록번호는 적지 마세요.')}</p>
+      {(micOn || micMsg) && <p className="src micmsg" role="status">{micOn ? t('듣고 있어요. 말해 주세요…') : micMsg}</p>}
     </form>
     <p className="cheer">{t('짧게 말해도 다 괜찮아요 · 1분이면 끝!')}<span className="cheer-n" lang={cheer.lang}> {cheer.text}</span></p></div>}
     {/* 아래에 붙는 입력칸 밖에 두어, 키보드가 올라와도 자리를 차지하지 않는다 */}
@@ -78,7 +112,9 @@ export default function Chat({ opt }) {
     {on(3) && <div ref={end} className="end last" />}
     <Bar>
       {!open && !S.busy && <><Btn onClick={() => go('profile')}>{t('조건으로')}</Btn>
-        {S.facts.length ? <Btn main onClick={() => go('experience')}>{t('정리한 경험 보기')}</Btn> : !RETRY.has(S.err?.code) && <Btn main onClick={() => (S.err ? retryLast() : next())}>{t('다시 시도하기')}</Btn>}</>}
+        {n > 0 && <Btn onClick={moreTalk}>{t('경험 더 말하기')}</Btn>}
+        {S.talkDone ? <Btn main onClick={organize}>{t('경험 확인하기')}</Btn>
+          : S.facts.length ? <Btn main onClick={() => go('experience')}>{t('정리한 경험 보기')}</Btn> : !RETRY.has(S.err?.code) && <Btn main onClick={() => (S.err ? retryLast() : next())}>{t('다시 시도하기')}</Btn>}</>}
     </Bar>
   </Page>;
 }
