@@ -73,6 +73,17 @@ test('잘못된 언어 값은 돌려보내고, 빈 값은 받는다', using({}, 
   assert.equal(await go('english!'), 400); assert.equal(await go(''), 200); assert.equal(await go('mn'), 200);
 }));
 
+test('AI에게 고른 언어로 물으라고 하고, 고르지 않았을 때만 답변 언어를 따르게 한다', async () => {
+  const seen = [], agent = makeAgent((t, x) => { seen.push(x.system); return { done: false, lang: 'vi', about: '', question: 'q', question_ko: 'q' }; });
+  const s = { wantedJobs: [], workYears: 0 }, a = { kind: 'basic', question: 'q', answer: 'Tôi viết bài cho câu lạc bộ.', posting: '' };
+  for (const posting of [undefined, { key: 'ex01', text: '공고' }]) {
+    const r = await agent.nextQuestion({ student: { ...s, language: 'en' }, qa: [a, a], posting });
+    assert.equal(r.question.lang, 'en'); assert.match(seen.at(-1), /질문은 반드시 영어로 쓴다/); assert.ok(!/답변에 쓴 언어로 묻고/.test(seen.at(-1)));
+    await agent.nextQuestion({ student: { ...s, language: '' }, qa: [a, a], posting });
+    assert.match(seen.at(-1), /답변에 쓴 언어로 묻고/); assert.ok(!/질문은 반드시/.test(seen.at(-1)));
+  }
+});
+
 test('표에 없는 언어의 정해진 질문은 AI가 옮긴다', async () => {
   const calls = [];
   await using({ ai: (t, x, s) => { calls.push(t); return t === 'question' ? { done: true, lang: 'mn', question: '', question_ko: '' } : fakeAI(t, x, s); } }, async app => {
