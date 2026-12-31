@@ -28,7 +28,7 @@ export default function Profile({ opt }) {
     <section className="card">
       <h3 className="cardh">{t('기본 조건')}</h3>
       <NoTalk opt={opt} />
-      <div className="grid">
+      <div className="grid base-grid">
         {sel('lang', t('대화할 언어'), [...new Set([...Object.keys(opt.languages), S.lang])].map(k => [k, w(opt.languages[k] || k)]), changeLang)}
         {sel('visa', t('지금 비자'), opt.visas.map(x => [x, x]))}
         {sel('topik', t('한국어 수준'), [[0, t('없음')], ...[1, 2, 3, 4, 5, 6].map(n => [n, 'TOPIK ' + n + t('급')])], v => put('topik', Number(v)))}

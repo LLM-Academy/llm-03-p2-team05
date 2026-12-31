@@ -393,7 +393,7 @@ button.ro:hover:not(:disabled){background:var(--soft)}button.ro.on,button.ro.on:
 .shift.down{background:var(--bad-bg);color:var(--bad)}
 .shift.new{background:var(--tint);color:var(--pth)}
 .shift.same{background:var(--soft);color:var(--mute);font-weight:600}
-/* 왜 일반 AI 챗봇 대신 부산취업짝꿍인가? */
+/* 옛 비교표(현재 화면에서는 쓰지 않음) */
 .why2{padding:84px 0 10px}
 .why2 h2{text-align:center;font-size:clamp(26px,3vw,36px);margin:0 0 30px}
 .why-table{width:100%;max-width:920px;margin:0 auto;border-collapse:separate;border-spacing:0;border:1px solid var(--line);border-radius:24px;overflow:hidden;background:#fff}
@@ -1186,4 +1186,128 @@ html[data-screen=alba] .site-head{position:sticky;top:0;z-index:8;background:#ff
   html[data-screen=start] .hero2 h1{margin-bottom:12px}
   html[data-screen=start] .hero2-sub{margin-bottom:22px}
   html[data-screen=start] .outp{padding:26px 0 38px}
+}
+
+/* ========== 2026-12-31 P0 6묶음(A~F) 일괄 수정 ==========
+   A 브랜딩 · B 모바일 헤더 언어 박스/vi 첫 화면 · C #alba 접기·탭 · D #chat 독/칩 · E 안쪽 화면 · F 모두 지우기 링크 */
+
+/* ---------- B. 모바일(≤560px) 언어 메뉴: 로고와 같은 줄에 어울리는 34px 높이 · 짧은 라벨 ---------- */
+@media(max-width:560px){
+  .site-head .langs{flex:none;max-width:92px;height:34px;min-height:34px;padding:0 24px 0 10px;font-size:13.5px;font-weight:700;letter-spacing:-.01em;line-height:1;border-radius:999px;background-position:right 8px center}
+  /* 01~04 알약: 모바일에서는 2×2로 정리해 옆으로 넘치지 않게 */
+  .s4-pills{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;max-width:100%;gap:4px;padding:4px;border-radius:22px;overflow:visible;justify-content:stretch}
+  .s4-pill{justify-content:center;min-height:42px;padding:7px 8px;font-size:13.5px;white-space:normal;text-align:center;line-height:1.25}
+  .s4-pill b{font-size:12px}
+}
+/* vi 모바일 #start: 히어로 여백·글자 크기를 줄여 10초 데모 영상이 첫 화면에 들어오게 */
+@media(max-width:560px){
+  html[lang=vi] .hero2{padding:14px 0 16px}
+  html[lang=vi] .hero2-eyebrow{margin-bottom:8px;padding:5px 12px;font-size:12.5px;gap:6px}
+  html[lang=vi] .hero2 h1{margin-bottom:8px;font-size:24px;line-height:1.2;letter-spacing:-.02em}
+  html[lang=vi] .hero2-sub{margin-bottom:12px;font-size:13.5px;line-height:1.45}
+  html[lang=vi] .hero2-cta .pill{min-height:50px;padding:11px 22px;font-size:16px}
+  html[lang=vi] .outp{padding:16px 0 30px}
+  html[lang=vi] .out-grid{gap:14px}
+  html[lang=vi] .out-copy .out-title{margin-bottom:6px;font-size:20px;line-height:1.24;letter-spacing:-.01em}
+  html[lang=vi] .out-sub{font-size:13.5px;line-height:1.5}
+}
+
+/* ---------- C. #alba 과부하 다이어트 ---------- */
+.alba-inhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.alba-inhead .cardh{margin:0}
+.alba-visa-row{max-width:300px;margin-top:10px}
+.alba-more{margin-top:10px;border-top:1px solid var(--line)}
+.alba-more>summary{font-size:15px;color:var(--pth);padding-block:10px}
+.alba-more .alba-fields{margin-top:2px}
+.alba-folded{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px}
+.alba-fold-line{display:flex;align-items:baseline;gap:8px;min-width:0;margin:0;flex:1 1 auto}
+.alba-fold-k{flex:none;font-size:13px;font-weight:800;color:var(--pth);background:var(--tint);border-radius:8px;padding:1px 7px}
+.alba-fold-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:600;color:var(--ink)}
+.alba-folded button{flex:none}
+.alba-tabs{display:flex;width:100%;margin:0}
+.alba-tabs button{flex:1 1 0;min-height:44px;justify-content:center;padding:6px 10px;font-size:15px}
+.alba-card .alba-sub{margin-top:6px}
+.alba-card .alba-sub>summary{min-height:40px;padding-block:7px;font-size:14.5px;color:var(--pth)}
+.alba-card .alba-sub ul li{padding-block:2px}
+.alba-foldcard>summary{min-height:44px;padding-block:10px;color:var(--pth)}
+.alba-foldcard[open]>summary{color:var(--ink)}
+.alba-foldcard>p.alba-wage{margin-top:4px}
+.alba-hotline{display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;margin:0;font-size:15px;font-weight:800}
+.alba-hotline-k{font-size:13px;font-weight:800;color:var(--bad);margin-right:2px}
+.alba-hotline a{display:inline-flex;align-items:center;min-height:36px;color:var(--bad);font-size:17px;font-weight:800;white-space:nowrap}
+.alba-hotline i{font-style:normal;color:var(--mute);font-weight:600}
+.alba-ltr-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.alba-ltr-top h3{margin:0}
+.alba-tr-btn{min-height:36px;padding:4px 14px;font-size:13.5px;font-weight:700;border-radius:999px;background:#fff;border:1.5px solid #bfe0e2;color:var(--pth);box-shadow:none}
+.alba-tr-btn[aria-pressed=true]{background:var(--pt);border-color:var(--pt);color:#fff}
+.alba-tr-btn[aria-pressed=true]:hover:not(:disabled){background:var(--pt);color:#fff}
+.alba-why{margin-top:4px}
+@media(max-width:560px){.alba-visa-row{max-width:none}.alba-folded{padding:9px 12px}}
+
+/* ---------- D. #chat: 모바일 경험 칩 한 줄 가로 스크롤 ---------- */
+@media(max-width:560px){
+  .expchips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:6px}
+  .expchips::-webkit-scrollbar{display:none}
+  .expchips .chip{flex:0 0 auto}
+}
+
+/* ---------- E. 안쪽 화면 정리 ---------- */
+@media(max-width:560px){
+  /* #documents: 4탭 1줄 스크롤 + 진행·필터 1줄 + 문화 팁·토글 압축 → 첫 문장이 첫 화면에 */
+  .doc-toolbar{gap:6px;margin:4px 0 8px}
+  .doc-toolbar .seg:first-child{display:flex;grid-template-columns:none;flex-wrap:nowrap;gap:3px;width:100%;padding:3px;border-radius:999px;overflow-x:auto;justify-content:flex-start;scrollbar-width:none}
+  .doc-toolbar .seg:first-child::-webkit-scrollbar{display:none}
+  .doc-toolbar .seg:first-child button{flex:0 0 auto;width:auto;min-width:0;min-height:38px;padding:4px 11px;border-radius:999px;font-size:13.5px;line-height:1.2;white-space:nowrap;justify-content:center;gap:4px}
+  .doc-toolbar .seg.doctab{width:100%;padding:3px;gap:3px}
+  .doc-toolbar .seg.doctab button{min-height:38px;padding:4px 10px;font-size:13.5px}
+  .doc-2col{margin-top:10px}
+  .doc-2col .doc-check{margin-top:8px}
+  .vntip>summary{min-height:40px;padding-block:7px;font-size:14px}
+  .doc-check .card.progress{padding:9px 12px;border-radius:14px}
+  .doc-check .card.progress .sum{font-size:15.5px;line-height:1.3;letter-spacing:-.02em}
+  .doc-check .card.progress .pct{font-size:18px}
+  .doc-2col .pbar{height:8px;margin:6px 0 3px}
+  .doc-check .filters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:6px;margin:8px 0 2px}
+  .doc-check .filters::-webkit-scrollbar{display:none}
+  .doc-check .filters button{flex:0 0 auto;min-height:36px;padding:2px 12px;font-size:13.5px;white-space:nowrap}
+  .doc-2col .tick.small{min-height:34px;padding-block:0;font-size:14px}
+
+  /* #profile: 기본 조건 select 2열 + 하단 동의 바 압축(176→~96px) */
+  .base-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 10px}
+  .base-grid>*:last-child:nth-child(odd){grid-column:1/-1}
+  html[data-screen=profile] .bar.stick{padding-block:8px calc(8px + env(safe-area-inset-bottom))}
+  html[data-screen=profile] .bar.stick .bartop{margin-bottom:4px}
+  html[data-screen=profile] .bar.stick .consent-box{flex-wrap:wrap;align-items:flex-start;gap:2px 6px}
+  html[data-screen=profile] .bar.stick .consent{flex:1 1 0;min-width:0;min-height:0;padding-block:0;font-size:12px;line-height:1.35;gap:6px;align-items:flex-start}
+  html[data-screen=profile] .bar.stick .consent input{width:18px;height:18px;margin:0}
+  html[data-screen=profile] .bar.stick .consent-more{flex:none}
+  html[data-screen=profile] .bar.stick .consent-more summary{min-height:0;line-height:1.35;font-size:11.5px;padding:0 0 0 2px}
+  html[data-screen=profile] .bar.stick .consent-more[open]{flex-basis:100%}
+  html[data-screen=profile] .bar.stick .barin>button{min-height:48px;font-size:15px}
+
+  /* #compare: 바꾸기 버튼을 40×40 아이콘 버튼으로 */
+  .cmp-pick{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:end;gap:6px 8px}
+  .cmp-field{flex:none}
+  .cmp-pick .cmp-field:nth-of-type(1){grid-column:1/-1;grid-row:1}
+  .cmp-pick .cmp-field:nth-of-type(2){grid-column:1;grid-row:2}
+  .cmp-pick .cmp-swapbtn{grid-column:2;grid-row:2;width:40px;height:40px;min-height:40px;padding:0;border-radius:999px;justify-self:end;align-self:end}
+
+  /* #jobs: 한국어 실력 3축을 3열 고정 그리드로 */
+  .kb-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:6px;row-gap:2px;align-items:center;justify-items:start}
+  .kb-row .kb-lvl{grid-column:1/-1}
+  .kb-row .kb-item{display:inline-flex;min-width:0}
+  html[lang=vi] .kb-item b{font-size:13px}
+}
+
+/* ---------- F. 모두 지우기: 푸터 3번째 안내문 옆 작은 밑줄 링크 ---------- */
+footer .wipe-link{margin:0;background:none;border:0;padding:2px;min-height:0;font-size:12.5px;font-weight:600;line-height:1.5;color:var(--mute);text-decoration:underline;text-underline-offset:3px;border-radius:0}
+footer .wipe-link:hover:not(:disabled){background:none;color:var(--ink);text-decoration-thickness:2px}
+
+/* 2026-12-31 P0 smoke 보정: vi 360 2탭 1줄 · 알바 예시 버튼 1줄 · 전화 한 줄 */
+@media(max-width:560px){
+  html[lang=vi] .tracks button{font-size:12.5px;letter-spacing:-.02em;padding-inline:6px}
+  .alba-ex button{font-size:13px;padding:6px 11px}
+  .alba-foldcard>summary{font-size:15px}
+  .alba-hotline a{font-size:15px;min-height:30px}
+  .alba-hotline-k{font-size:12px}
 }

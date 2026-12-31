@@ -8,8 +8,8 @@ export const fresh = (ui = 'ko', lang = 'ko') => ({
   ui, screen: 'start',
   /* 내 조건 */
   agree: false, lang, visa: 'D-10', topik: 4, kiip: 0, nationality: '', degree: '4년제 졸업', major: '경영학', school: '', cert: '', years: 0, langs: ['베트남어'], jobs: ['마케팅', '판매·상담'],
-  /* 대화와 경험 */
-  qa: [], draft: '', gloss: true, asking: false, facts: [],
+  /* 대화와 경험. 질문 아래 한국어 뜻 줄(gloss)은 화면 언어가 한국어일 때만 기본으로 켠다 */
+  qa: [], draft: '', gloss: ui === 'ko', asking: false, facts: [],
   /* 공고 */
   rec: null, pick: null, job: null, text: '', pasteUrl: '', warn: [], sheet: null,
   /* pasted: 직접 붙여넣어 정리한 공고(맨 앞이 최신). autoJobs: 대화의 경험에서 자동으로 더한 희망 직무, autoOff: 사용자가 빼서 다시 더하지 않을 분야 */
