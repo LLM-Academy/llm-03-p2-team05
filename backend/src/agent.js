@@ -176,6 +176,8 @@ export function makeAgent(ai) {
     return {
       date: day, total: r.total, fit: r.fit, link,
       jobs: r.top.map(({ job, good, lacking, ask, recheck }) => ({ job, good, lacking, ask, recheck, link: links[job.id] || null })),
+      /* 앞의 3개 말고도 조건에 맞는 공고. 화면에서 '더 보기'를 누르면 나온다. 이어지는 점은 AI를 아끼려고 앞의 3개만 찾는다 */
+      more: r.rest.map(({ job, good, lacking, ask, recheck }) => ({ job, good, lacking, ask, recheck, link: null })),
       near: r.near.map(m => ({ id: m.job.id, company: m.job.company, title: m.job.title, reason: m.blocked[0] }))
     };
   }

@@ -73,12 +73,23 @@ export function JobTerms({ job }) {
   </details>;
 }
 
+/* 카드의 '맞는 이유' 한 줄. 서버가 준 맞는 점(한국어)에서 화면 언어로 옮길 수 있는 것만 최대 3개 고른다 */
+export function whyOf(m, t) {
+  const has = re => (m.good || []).some(x => re.test(x));
+  return [has(/^희망 직무/) && t(m.job.category), has(/언어:/) && t('내 언어를 쓰는 일'), has(/^(TOPIK|KIIP|사회통합|한국어)/) && t('한국어 조건 맞음'), has(/^신입도/) && t('신입 지원 가능')].filter(Boolean).slice(0, 3).join(' · ');
+}
+/* 공고에 내 비자가 적혀 있지 않아 회사에 물어봐야 하는 공고. 서버가 준 질문에 비자 질문이 있는지로 안다 */
+export const asksVisa = m => (m.ask || []).some(x => /비자도 지원할 수 있나요/.test(x));
+/* 맞는 공고가 이 수보다 적으면 '찾은 공고 붙여넣기'를 크게 보여 준다 */
+export const FEW = 3;
 /* 지금 보여 줄 공고: 붙여넣은 공고(맨 위) > 추천 공고 > 누른 공고 > 고른 공고 > 첫 공고 */
 export function useJobs() {
-  const S = useStore(), r = S.rec;
-  const all = [...(S.pasted || []).map(p => ({ job: p, good: [], lacking: [], ask: [], recheck: false, link: null, pasted: true })), ...(r?.jobs || [])];
+  const S = useStore(), r = S.rec, more = r?.more || [];
+  /* 고른 공고가 '더 보기' 안에 있으면 거기까지 펼쳐 둔다 */
+  const open = Math.max(S.moreJobs || 0, more.findIndex(m => m.job.id === S.pick) + 1);
+  const all = [...(S.pasted || []).map(p => ({ job: p, good: [], lacking: [], ask: [], recheck: false, link: null, pasted: true })), ...(r?.jobs || []), ...more.slice(0, open)];
   const sheetJob = S.sheet?.startsWith('job:') && all.find(m => 'job:' + m.job.id === S.sheet);
-  return { r, sheetJob, all, shown: sheetJob || all.find(m => m.job.id === S.pick) || all[0], pasting: S.sheet === 'paste' || (chosen(S) && !S.job && !sheetJob) };
+  return { r, sheetJob, all, open, hidden: Math.max(0, more.length - open), shown: sheetJob || all.find(m => m.job.id === S.pick) || all[0], pasting: S.sheet === 'paste' || (chosen(S) && !S.job && !sheetJob) };
 }
 export function useEnds() {
   const t = useT();
@@ -116,19 +127,25 @@ export function JobSheet({ m, inline }) {
       : <Btn main onClick={() => choose(p.id)}>{t('이 공고 고르기')}</Btn>}>
     <p className="mute" lang="ko">{[p.company, p.area, p.employment, payText(p.salary)].filter(Boolean).join(' · ')}</p>
     <p><Tag kind="mine">{ends(p.deadline)}</Tag> {p.korean && <><Tag>{t('한국어')} {koLang(t(p.korean))}</Tag> </>}{koLang(t(p.category))}</p>
-    {p.duties && <p lang="ko">{p.duties}</p>}
-    {p.requirements && <Lines kind="ask" title={t('자격 요건')} text={p.requirements} />}
-    {p.preferences && <Lines kind="mine" title={t('우대 사항')} text={p.preferences} />}
-    {p.benefits && <Lines kind="mine" title={t('복리 후생')} text={p.benefits} />}
-    {p.workDays && <Lines kind="mine" title={t('근무 시간')} text={p.workDays} />}
     {m.recheck && <p className="note"><b>{t('다시 확인 필요. ')}</b>{t('팀이 확인한 지 오래된 공고입니다. 아직 모집 중인지 원래 공고에서 먼저 보세요.')}</p>}
+    {/* 가장 궁금한 것부터: 내 조건으로 지원할 수 있는지, 무엇을 물어봐야 하는지 */}
+    {m.good.length + m.lacking.length + m.ask.length > 0 && <section className="can"><h4>{t('지원할 수 있나요?')}</h4>
+      <List kind="ok" title={t('맞는 점')} items={m.good} />
+      <List kind="bad" title={t('부족한 점')} items={m.lacking} />
+      <Ask key={p.id} items={m.ask} />
+      <p className="src">{t('추천은 합격이나 비자 허가를 뜻하지 않아요.')}</p></section>}
+    {p.duties && <p lang="ko">{p.duties}</p>}
+    {/* 붙여넣은 공고는 맞춰 본 결과가 아직 없어 자격 요건을 펼쳐 둔다 */}
+    {(p.requirements || p.preferences) && <details key={'req' + p.id} className="terms" open={m.pasted || undefined}><summary>{t('자격 요건·우대 사항 보기')}</summary>
+      {p.requirements && <Lines kind="ask" title={t('자격 요건')} text={p.requirements} />}
+      {p.preferences && <Lines kind="mine" title={t('우대 사항')} text={p.preferences} />}</details>}
     <KoreanBox job={p} />
-    <JobTerms job={p} />
-    <List kind="ok" title={t('맞는 점')} items={m.good} />
-    <List kind="bad" title={t('부족한 점')} items={m.lacking} />
-    <Ask key={p.id} items={m.ask} />
     {l && <div className="list"><Tag kind="mine">{t('내 경험과 이어지는 점')}</Tag><p><TwoLang native={l.native} ko={l.ko} /></p>
       <ul className="refs">{l.refs.map(k => { const f = S.facts.find(x => x.id === k); return f && <li key={k}><b>{t('내 답변 ')}{f.answer}</b><span lang={written(S.lang, f.quote)}>“{f.quote}”</span></li>; })}</ul></div>}
+    {(p.benefits || p.workDays) && <details className="terms"><summary>{t('복리 후생·근무 시간 보기')}</summary>
+      {p.benefits && <Lines kind="mine" title={t('복리 후생')} text={p.benefits} />}
+      {p.workDays && <Lines kind="mine" title={t('근무 시간')} text={p.workDays} />}</details>}
+    <JobTerms job={p} />
     {p.documents && <p className="src">{t('제출 서류: ')}<span lang="ko">{p.documents}</span></p>}
     <p className="src">{p.url && <><a className="joblink" href={p.url} target="_blank" rel="noopener noreferrer">{t('원문 공고 보기')} ↗</a> · </>}{p.source === 'pasted' ? t('붙여넣은 공고라 원문과 마감일을 꼭 다시 확인하세요.') : t(p.checkedOn + '에 확인한 내용입니다. 지원하기 전에 원래 공고를 다시 보세요.')}</p>
   </Panel>;
@@ -136,7 +153,7 @@ export function JobSheet({ m, inline }) {
 export function PasteSheet({ inline }) {
   const S = useStore(), t = useT(), len = [...(S.text || '').trim()].length;
   const close = () => set({ sheet: null });
-  return <Panel inline={inline} title={t('다른 공고 붙여넣기')} onClose={close} footClass="stack"
+  return <Panel inline={inline} title={S.rec?.jobs.length < FEW ? t('찾은 공고 붙여넣기') : t('다른 공고 붙여넣기')} onClose={close} footClass="stack"
     foot={<><Btn main onClick={parsePaste}>{t('이 공고 분석하기')}</Btn><Btn plain onClick={close}>{t('닫기')}</Btn></>}>
     <div className="pasteform">
       <p className="mute">{t('공고 내용을 그대로 붙여 넣으세요. 회사·직무·조건·업무를 정리해 목록 맨 위에 추가합니다. 전화번호와 이메일은 지웁니다.')}</p>
@@ -150,13 +167,22 @@ export function PasteSheet({ inline }) {
     </div>
   </Panel>;
 }
+/* 맞는 공고가 적을 때 목록 바로 아래(공고가 없으면 맨 위)에 크게 보여 주는 칸 */
+export function Found() {
+  const S = useStore(), t = useT();
+  return <section className="found">
+    <h2>{t('직접 찾은 공고가 있나요?')}</h2>
+    <p>{t('고용24나 사람인에서 본 공고를 붙여 넣으면, 그 공고에 맞춰 서류를 만들어요.')}</p>
+    <Btn main={!chosen(S)} onClick={() => set({ sheet: 'paste' })}>{t('찾은 공고 붙여넣기')}</Btn>
+  </section>;
+}
 /* 목록 아래: 직접 찾은 공고, 조건 조금 완화해서 더 보기(조건 하나만 달라 숨긴 공고를 이유와 함께 펼침) */
 export function More() {
   const S = useStore(), t = useT(), near = S.rec?.near || [];
   return <div className="more">
-    <button type="button" className="pastebtn" onClick={() => set({ sheet: 'paste' })}>
+    {!(S.rec?.jobs.length < FEW) && <button type="button" className="pastebtn" onClick={() => set({ sheet: 'paste' })}>
       <b>{t('다른 공고 붙여넣기')}</b><span>{t('공고 내용을 붙여넣으면 이 목록 맨 위에 추가돼요')}</span>
-    </button>
+    </button>}
     {near.length > 0 && <details className="card relax"><summary>{t('조건 조금 완화해서 더 보기')}<span className="cnt">{near.length}</span></summary>
       <p className="src">{t('조건 하나만 맞지 않아 숨겨 둔 공고예요. 걸린 이유를 보고 지원할 수 있는지 직접 판단해 보세요.')}</p>
       <ul className="nearlist">{near.map(m => <li key={m.id}>

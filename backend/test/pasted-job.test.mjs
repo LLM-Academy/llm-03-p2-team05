@@ -149,3 +149,16 @@ test('AI 칸 검사: 근거 없는 값을 버리는 규칙', () => {
   assert.match(out.duties, /SNS 콘텐츠/, '근거 없는 숫자가 든 문장은 통째로 버린다');
   assert.equal(out.korean, 'TOPIK 4급 이상');
 });
+
+test('마감일: 접수 기간이면 끝나는 날을 쓰고, 끝나는 날의 연도가 없거나 마감과 관계없는 날짜면 비워 둔다', () => {
+  const of = line => parsePastedFallback('가상무역 해외영업 채용\n주요업무\n해외영업 업무와 서류 작업을 합니다. 고객사와 소통합니다.\n' + line).deadline;
+  assert.equal(of('접수기간 : 2026-12-24 ~ 2027-01-23'), '2027-01-23');
+  assert.equal(of('접수기간 : 2026.12.24(목) 11:00 ~ 2027.01.23(토) 24:00'), '2027-01-23');
+  assert.equal(of('접수기간\n2026년 12월 24일 ~ 2027년 1월 23일'), '2027-01-23');
+  assert.equal(of('마감일 : 2027-01-23'), '2027-01-23');
+  assert.equal(of('접수기간 : 2026-12-24 ~ 01-23'), null, '끝나는 날의 연도를 짐작하지 않는다');
+  assert.equal(of('접수기간 : 2026-12-24 ~ 채용시까지'), '상시');
+  assert.equal(of('등록일 : 2026-12-20'), null);
+  const text = '가상무역 채용\n접수기간 : 2026-12-24 ~ 2027-01-23', base = parsePastedFallback(text);
+  assert.equal(applyAiFields(base, { deadline: '2026-12-24' }, text).deadline, '2027-01-23', 'AI가 시작일을 줘도 바꾸지 않는다');
+});
