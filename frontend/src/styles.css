@@ -792,7 +792,7 @@ html[data-screen=documents] main.in{max-width:1340px}
 }
 /* 아래에 붙는 내보내기 바: 남은 개수 + 글 복사(보조) + PDF 저장(주) */
 .doc-bar{position:sticky;bottom:0;z-index:6;background:#fff;border-top:1px solid var(--line);box-shadow:0 -8px 20px -12px rgba(15,29,36,.18);margin:14px -24px 0;padding:10px 24px calc(10px + env(safe-area-inset-bottom))}
-.doc-bar-in{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1292px;margin:0 auto}
+.doc-bar-in{display:flex;align-items:center;justify-content:flex-end;gap:12px;max-width:1292px;margin:0 auto}
 .doc-left{margin:0;font-size:14.5px;font-weight:700;color:var(--pth);white-space:nowrap}
 .doc-bar-btns{display:flex;gap:8px;align-items:center;flex:none}
 .doc-bar-btns .pill{min-height:46px}
@@ -1004,3 +1004,16 @@ html[data-screen=documents] .doc-toolbar{margin:2px 0 10px}
 /* 접히는 토글 표시(작은 화살표). summary가 flex가 되면 브라우저 기본 화살표가 사라져서 직접 그린다 */
 .kb-ev summary::after,.terms>summary::after{content:"";flex:none;width:7px;height:7px;margin-left:2px;border-right:2px solid var(--pt);border-bottom:2px solid var(--pt);transform:rotate(45deg);transition:transform .15s}
 .kb-ev[open] summary::after,.terms[open]>summary::after{transform:rotate(-135deg)}
+
+/* ---------- 공고: 가상 데이터 표시 / 내 조건: 핵심 입력만 + 접힌 추가 조건 + 한 줄 동의 ---------- */
+.demo-tag{margin-right:4px;vertical-align:1px}
+.card .core-chips{margin-top:22px;display:grid;gap:22px}.card .core-chips fieldset{margin:0}
+.extra-cond{padding-block:6px}.extra-cond>summary{font-size:17px;color:var(--pth);padding-block:14px}.extra-cond[open]>summary{padding-bottom:6px}.extra-cond[open]{padding-bottom:20px}
+.consent-box{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px}
+.bar.stick .consent-box .consent{margin-bottom:0}
+.consent-more summary{display:inline;min-height:0;padding:0;font-size:13.5px;font-weight:600;color:var(--mute);text-decoration:underline;text-underline-offset:3px;list-style:none}
+.consent-more summary::-webkit-details-marker{display:none}
+.consent-more summary::after{content:" \25BE";font-size:10px}
+.consent-more[open] summary::after{content:" \25B4"}
+.consent-more[open]{flex-basis:100%}
+.consent-more p{margin:2px 0 0;font-size:13.5px;line-height:1.5;color:var(--mute);max-width:600px}

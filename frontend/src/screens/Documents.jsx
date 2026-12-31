@@ -115,7 +115,11 @@ export default function Documents({ schema }) {
   const tab = S.tab, cv = tab === 'resume', pf = tab === 'portfolio', op = tab === 'onepager', cheer = cheerFor(S);
   const items = op ? [] : cv ? S.res : pf ? S.port : S.sents, n = k => items.filter(s => s.status === k).length, left = items.filter(waiting).length;
   const decided = items.length - left, out = op ? onePagerText(S) : cv ? resume(S) : pf ? portfolio(S) : letter(S), pct = items.length ? Math.round(decided / items.length * 100) : 0;
-  const SHOW = { all: () => true, ask: waiting, bad: s => s.status === 'bad' }, shown = items.filter(SHOW[S.filter] || SHOW.all);
+  const SHOW = { all: () => true, ask: waiting, bad: s => s.status === 'bad' };
+  /* 0건인 갈래는 숨기고, 고른 갈래에 문장이 없으면(예: 이력서를 만들자마자 '확인할 것' 0건) '전체'로 보여 준다 */
+  const filters = [['ask', t('확인할 것'), left], ['bad', t('근거 없음'), n('bad')], ['all', t('전체'), items.length]].filter(([k, , c]) => k === 'all' || c > 0);
+  const filter = filters.some(([k]) => k === S.filter) ? S.filter : 'all';
+  const shown = items.filter(SHOW[filter] || SHOW.all);
   const copy = async () => { const ok = await copyText(out); set({ copied: ok ? 'ok' : 'manual' }); };
   /* 자동 복사가 막히면 복사용 글자를 창에 펼쳐 전체를 선택해 둔다 */
   useEffect(() => { if (S.copied === 'manual') { const el = document.getElementById('final'); if (el) selectAll(el); } }, [S.copied]);
@@ -178,24 +182,21 @@ export default function Documents({ schema }) {
         {cv && <Contact />}
         <div className={'card progress' + (left === 0 ? ' done' : '')}>
           <div className="prog-head">
-            <p className="sum">{left ? t('확인할 문장 ' + left + '개가 남았어요') : t('모든 문장을 확인했어요 — PDF로 저장하세요')}</p>
+            <p className="sum">{left ? t('확인할 문장 ' + left + '개가 남았어요') : t('모든 문장을 확인했어요')}</p>
             <b className="pct" aria-hidden="true">{pct}%</b>
           </div>
           <div className={'pbar' + (left === 0 ? ' done' : '')} role="progressbar" aria-valuemin={0} aria-valuemax={items.length} aria-valuenow={decided} aria-label={t('확인 진행')}><i style={{ width: pct + '%' }} /></div>
-          <p className="src">{t('근거 있음 ')}{n('ok')} · {t('직접 확인 ')}{n('ask')} · {t('근거 없음 ')}{n('bad')}</p>
         </div>
         {left === 0 && <section className="donecard no-print" role="status">
           <span className="donecard-spark" aria-hidden="true"><i /><i /><i /><i /></span>
           <div className="donecard-head"><span className="donecard-badge" aria-hidden="true"><Check size={18} strokeWidth={3} /></span><b>{t('다 확인했어요!')}</b></div>
           <p>{t('이제 바로 내도 되는 진짜 내 서류예요 — 면접에서도 그대로 읽어 보세요!')}</p>
           <p className="donecard-cheer" lang={cheer.lang}>{cheer.text}</p>
-          <button type="button" className="pill main tc donecard-cta" onClick={() => window.print()}><Printer size={18} aria-hidden="true" />{t('PDF 저장하기')}</button>
         </section>}
-        <div className="filters" role="group">{[['ask', t('확인할 것'), left], ['bad', t('근거 없음'), n('bad')], ['all', t('전체'), items.length]].map(([k, l, c]) =>
-          <button key={k} type="button" aria-pressed={S.filter === k} onClick={() => set({ filter: k })}>{l} {c}</button>)}
+        <div className="filters" role="group">{filters.map(([k, l, c]) =>
+          <button key={k} type="button" aria-pressed={filter === k} onClick={() => set({ filter: k })}>{l} {c}</button>)}
         </div>
         {S.lang !== 'ko' && <label className="tick small" htmlFor="trans"><input type="checkbox" id="trans" checked={S.trans} onChange={e => set({ trans: e.target.checked })} /><span>{t('문장 번역도 보기')}</span></label>}
-        {!shown.length && <p className="mute">{left === 0 && S.filter === 'ask' ? t('확인할 문장이 없어요. 전체 문장에서 고치거나 뺄 수 있어요.') : t('여기에 해당하는 문장이 없어요.')}</p>}
         {(cv || pf || !S.qs) && <ul className="sents">{shown.flatMap(s => [s.section !== sec ? <li key={'h' + s.key} className="sec">{t(sec = s.section)}</li> : null, card(s)])}</ul>}
         {!cv && !pf && S.qs && S.qs.map((q, i) => {
           const txt = answerOf(S, q), size = [...txt].length, over = q.limit && size > q.limit, mine = shown.filter(s => s.section === q.section), all = items.filter(s => s.section === q.section);
@@ -224,7 +225,6 @@ export default function Documents({ schema }) {
 
     {(items.length > 0 || (op && S.onePager)) && <div className="doc-bar no-print" role="region" aria-label={t('서류 내보내기')}>
       <div className="doc-bar-in">
-        <p className="doc-left" role="status">{op ? t('1장 제안 완성') : left ? t('확인할 것 ' + left + '개') : t('모두 확인됨')}</p>
         <div className="doc-bar-btns">
           <button type="button" className="pill sm" disabled={!!S.busy || !out} onClick={copy}><Copy size={16} aria-hidden="true" />{t('글 복사')}</button>
           <button type="button" className="pill main sm doc-print tc" onClick={() => window.print()}><Printer size={16} aria-hidden="true" />{t('PDF 저장')}</button>
