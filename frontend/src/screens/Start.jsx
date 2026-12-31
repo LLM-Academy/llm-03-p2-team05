@@ -3,13 +3,13 @@
 import { ArrowRight, Sparkles } from 'lucide-react';
 import { set, useStore, useT } from '../store.js';
 import { NoTalk } from '../components/NoTalk.jsx';
-import dori from '../assets/dori/yay.webp';
+import { Dori } from '../components/Dori.jsx';
 
 export default function Start({ opt }) {
   const S = useStore(), t = useT(), started = S.qa.length > 0;
   return <section className="hero2">
     <div className="in hero2-in">
-      <img className="hero2-dori" src={dori} width="180" height="180" alt="" />
+      <Dori className="hero2-dori" pose="hi" size={180} />
       <p className="hero2-eyebrow"><Sparkles size={16} aria-hidden="true" />{t('부산 베트남 유학생 맞춤 · 무료')}</p>
       <h1 tabIndex={-1}>{t('내 경험으로만 쓰는\n3종 서류, 근거까지 한 번에')}</h1>
       <p className="hero2-sub">{t('인턴십 · 신입 지원 가능 · 없는 경력은 지어내지 않아요')}</p>
