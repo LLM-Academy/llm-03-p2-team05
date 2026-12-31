@@ -144,13 +144,13 @@ function pickCategory(text, ext) {
 }
 
 /* 규칙만으로 공고 객체를 만든다. AI가 없거나 실패해도 이 결과를 그대로 돌려준다 */
-export function parsePastedFallback(rawText, { url = '', day = today(), key = '' } = {}) {
+export function parsePastedFallback(rawText, { url = '', day = today(), key = '', heading = '' } = {}) {
   const text = mask(normalizeText(rawText));
   const lines = text.split('\n').map(l => l.trim());
   const nonEmpty = lines.filter(Boolean);
   const ext = extractPosting(text);
   const company = one(ext.companyName || '', F.company);
-  const title = one(ext.role || ext.title || nonEmpty[0] || '', F.title);
+  const title = one(ext.role || (key ? heading : ext.title || nonEmpty[0]) || '', F.title); // 웹 쪽의 첫 줄은 메뉴일 수 있어 쪽에서 찾은 제목만 쓴다
   const category = one(pickCategory(text, ext), F.category);
   const location = one(ext.region || '', F.location);
   const salary = extractSalary(text);

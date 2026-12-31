@@ -252,17 +252,17 @@ export function createApp({
       const text = mask(page ? page.text : pasted);
       const url = checked.url || findHttpsUrl(text);
       /* 주소로 읽은 쪽은 조회 수처럼 볼 때마다 바뀌는 글이 섞여 있어, 번호를 주소로 만든다(같은 공고가 두 번 쌓이지 않게) */
-      const base = parsePastedFallback(text, { url, day: day || today(), key: page ? url : '' });
-      let job = base, byAI = false;
+      const base = parsePastedFallback(text, { url, day: day || today(), key: page ? url : '', heading: page?.title });
+      let job = base;
       if (mode === 'claude') {
-        try { job = applyAiFields(base, await agent.parsePosting({ text, language, page: !!page }, sig), text); byAI = true; }
+        try { job = applyAiFields(base, await agent.parsePosting({ text, language, page: !!page }, sig), text); }
         catch (e) {
           if (sig?.aborted) throw e;
           log('붙여넣은 공고를 AI로 정리하지 못해 규칙으로 정리했습니다(' + (e?.code || e?.name || 'error') + ')');
         }
       }
-      /* 웹 쪽에는 메뉴가 섞여 있다. 회사와 하는 일을 못 찾았으면 엉뚱한 공고를 보여 주지 말고 붙여넣어 달라고 한다 */
-      if (page && !(job.company && job.title && job.duties && (byAI || page.title || extractPosting(text).role))) throw new HttpError(422, 'url_unread', URL_UNREAD);
+      /* 웹 쪽에는 메뉴가 섞여 있다. 회사, 제목, 하는 일 가운데 하나라도 못 찾았으면 엉뚱한 공고를 보여 주지 말고 붙여넣어 달라고 한다 */
+      if (page && !(job.company && job.title && job.duties)) throw new HttpError(422, 'url_unread', URL_UNREAD);
       return { ok: true, job, from: page ? 'url' : 'text' };
     },
     '/api/fit': (b, sig) => { const x = { student: readStudent(b.student), facts: readFacts(b.facts, true), posting: readPosting(b.posting, jobs(), true) }; consent(b); return agent.fit(x, sig); },
