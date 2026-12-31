@@ -12,7 +12,7 @@
 2. Blueprint가 묻는 환경 변수를 넣는다.
    - `ANTHROPIC_API_KEY` — 실제 Anthropic API 키 (대시보드에서만, 저장소·이미지에 넣지 않는다)
    - `ALLOW_ORIGIN` — 2단계에서 만들 Cloudflare Pages 주소. 아직 모르면 비워 두고 2단계 뒤에 넣는다. 스킴·포트까지 정확히, 여러 개면 쉼표로. 예: `https://busan-job-buddy.pages.dev`
-   - 나머지(`AI=claude`, `HOST=0.0.0.0`, `AI_DAILY_LIMIT=200`, `AI_IP_LIMIT_PER_MIN=20`, `AI_IP_DAILY_LIMIT=60`, `JOBS_RECHECK_DAYS=30`)는 `render.yaml`에 적혀 있어 자동으로 들어간다.
+   - 나머지(`AI=claude`, `HOST=0.0.0.0`, `AI_DAILY_LIMIT=200`, `AI_IP_LIMIT_PER_MIN=60`, `AI_IP_DAILY_LIMIT=180`, `JOBS_RECHECK_DAYS=30`, `JOBS_HIDE_DAYS=45`)는 `render.yaml`에 적혀 있어 자동으로 들어간다.
 3. 배포가 끝나면 주소가 `https://<서비스이름>.onrender.com`으로 나온다. 확인:
    - `GET https://<서비스>.onrender.com/api/health` → `{"ok":true,"ai":"claude","jobs":10,"recheck":[],"today":"2026-12-31","source":"real"}` (숫자는 그날 모집 중인 공고 수에 따라 달라진다)
    - `GET https://<서비스>.onrender.com/` → JSON `{"ok":true,"service":"busan-job-buddy-api",...}` (옛 vanilla 화면이 아니다)
@@ -45,7 +45,7 @@
 
 - `GET /`는 기본으로 JSON 상태만 돌려준다. 옛 vanilla 화면(`backend/public/`, 비자 신호등·회사 확인 포함)은 `SERVE_LEGACY_UI=true`일 때만 나온다.
 - `POST /api/jobs/analyze-external`(외부 공고 주소 분석)은 보완 기획안에서 제외해 기본으로 닫혀 있다. 로컬에서 볼 때만 `ENABLE_EXTERNAL_ANALYZE=true`.
-- AI 호출은 같은 IP에서 1분 20회·하루 60회, 서버 전체로 하루 200회(`AI_DAILY_LIMIT`)까지다. 넘으면 429 `ai_limit`이 오고 서버 전체 한도는 줄지 않는다.
+- AI 호출은 같은 IP에서 1분 60회·하루 180회, 서버 전체로 하루 200회(`AI_DAILY_LIMIT`)까지다. 넘으면 429 `ai_limit`이 오고 서버 전체 한도는 줄지 않는다.
 - AI 키가 비어 있으면 서버는 시작할 때 이유를 알려 주고 멈춘다. 키 없이 화면만 볼 때는 `AI=fake`.
 
 ## 아직 확인하지 못한 것

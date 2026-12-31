@@ -100,8 +100,10 @@ export default function App() {
         : !boot.opt ? <p className="mute in">…</p> : <Screen opt={boot.opt} schema={boot.schema} onLang={pickUi} />}
     </main>
     <footer><div className="in"><span>{t('완성한 글은 직접 읽고 직접 내세요. 대신 지원하지 않아요.')}</span>
+      <details className="foot-more"><summary>{t('안내 보기')}</summary>
       <span>{t('비자가 궁금하면 외국인종합안내센터(국번 없이 1345)에 물어보세요. 이 서비스는 비자 허가를 보장하지 않아요.')}</span>
-      <span>{canKeep ? t('쓰던 내용은 우리 서버가 아니라 이 브라우저에만 7일 동안 저장돼요. 공용 컴퓨터면 다 쓴 뒤 맨 아래의 "모두 지우기"를 눌러 주세요.') : t('이 브라우저에서는 쓰던 내용을 남길 수 없어요. 새로고침하면 지워져요.')}{hasWork(S) && <> · <button type="button" className="wipe-link" onClick={() => setWipe(true)}>{t('모두 지우기')}</button></>}</span></div></footer>
+      <span>{canKeep ? t('쓰던 내용은 우리 서버가 아니라 이 브라우저에만 7일 동안 저장돼요. 공용 컴퓨터면 다 쓴 뒤 맨 아래의 "모두 지우기"를 눌러 주세요.') : t('이 브라우저에서는 쓰던 내용을 남길 수 없어요. 새로고침하면 지워져요.')}</span></details>
+      {hasWork(S) && <button type="button" className="wipe-link" onClick={() => setWipe(true)}>{t('모두 지우기')}</button>}</div></footer>
     <OneStopSheet />
     {wipe && <Sheet title={t('모두 지울까요?')} onClose={() => setWipe(false)} foot={<><button type="button" onClick={() => setWipe(false)}>{t('그대로 두기')}</button><button type="button" className="danger" onClick={() => { setWipe(false); clearAll(); }}>{t('모두 지우기')}</button></>}>
       <p>{t('내 조건, 대화, 고른 공고, 서류가 이 브라우저에서 지워져요. 되돌릴 수 없으니 필요한 글은 먼저 복사해 두세요.')}</p>

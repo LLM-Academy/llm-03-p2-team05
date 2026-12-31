@@ -80,18 +80,23 @@ const toIso = (y, m, d) => {
   const s = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
   return !Number.isNaN(Date.parse(s)) && new Date(s).toISOString().startsWith(s) ? s : '';
 };
-/* 마감일: 연도가 적힌 날짜만 옮긴다(연도를 짐작하지 않는다). '상시'는 글에 그 말이 있을 때만 */
+/* 한 줄에 적힌 날짜(연도가 있는 것만). start는 '12월 24일 ~ 1월 23일'의 앞 날짜처럼 기간이 시작하는 날이다 */
+const RANGE = /^\s*(?:\([^)]{1,4}\))?\s*(?:\d{1,2}\s*[:시]\s*(?:\d{1,2}\s*분?)?)?\s*(?:[~∼〜～–—]|-\s|부터)/;
+function datesIn(line) {
+  return [...line.matchAll(/(\d{4})\s*[.\-/년]\s*(\d{1,2})\s*[.\-/월]\s*(\d{1,2})\s*[일.]?/g)]
+    .map(m => ({ iso: toIso(m[1], m[2], m[3]), start: RANGE.test(line.slice(m.index + m[0].length)) })).filter(d => d.iso);
+}
+/* 마감일: 연도가 적힌 날짜만 옮긴다(연도를 짐작하지 않는다). 기간이면 끝나는 날을 쓰고, 마감과 관계없는 날짜(등록일 등)는 쓰지 않는다.
+   날짜가 제목 바로 다음 줄에 있을 수도 있어 앞줄도 본다. '상시'는 글에 그 말이 있을 때만 */
 export function extractDeadline(text) {
-  const dates = [];
-  for (const line of String(text ?? '').split('\n')) {
-    const near = /마감|접수|지원\s*기간|까지|마감일/.test(line);
-    for (const m of line.matchAll(/(\d{4})\s*[.\-/년]\s*(\d{1,2})\s*[.\-/월]\s*(\d{1,2})\s*일?/g)) {
-      const iso = toIso(m[1], m[2], m[3]);
-      if (iso) dates.push({ iso, near });
-    }
+  const NEAR = /마감|접수|(?:지원|모집)\s*기간|기한|까지/;
+  let prev = '';
+  for (const line of String(text ?? '').split('\n').filter(x => x.trim())) {
+    const end = (NEAR.test(line) || NEAR.test(prev)) && datesIn(line).find(d => !d.start);
+    if (end) return end.iso;
+    prev = datesIn(line).length ? '' : line;
   }
-  if (dates.length) return (dates.find(d => d.near) || dates[0]).iso;
-  return /상시\s*(?:채용|모집|접수)|채용\s*시까지/.test(text) ? '상시' : '';
+  return /상시\s*(?:채용|모집|접수)|채용\s*시\s*까지/.test(text) ? '상시' : '';
 }
 function extractSalary(text) {
   for (const m of String(text ?? '').matchAll(/(?:연봉|초봉|월급|시급|일급|주급|급여|임금|보수)\s*[:：]?\s*([^\n]{1,50})/g)) {
@@ -196,6 +201,9 @@ function groundedDeadline(value, text) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const [y, m, d] = value.split('-').map(Number);
   if (!toIso(y, m, d)) return false;
+  /* 접수를 시작하는 날을 마감일로 적었으면 버린다 */
+  const same = text.split('\n').flatMap(datesIn).filter(x => x.iso === value);
+  if (same.length && same.every(x => x.start)) return false;
   return new RegExp(`${y}\\s*[.\\-/년]\\s*0?${m}\\s*[.\\-/월]\\s*0?${d}\\s*일?`).test(text);
 }
 /* AI 결과(out)에서 근거가 확인되는 칸만 얹는다. 나머지는 규칙 결과(base) 그대로 */

@@ -3,6 +3,7 @@ import { get, reset, set } from './store.js';
 import { api, ApiError } from './api.js';
 import { TEXT, tr } from './text/index.js';
 import { used, resumeText, portfolioText } from './docRender.js';
+import { SHOW } from './show.js';
 export { used };
 
 let ctl = null, again = null, back = null, failed = null;
@@ -369,7 +370,7 @@ export function canGo(screen, S = get()) {
     case 'fit': return !!S.fit;
     case 'documents': return keptDocs(S);
     /* 비교는 늘 열 수 있다. 경험·공고가 없으면 예시로 보여 준다 */
-    case 'compare': return true;
+    case 'compare': return SHOW.compare;
     default: return false;
   }
 }

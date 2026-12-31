@@ -16,17 +16,10 @@ function FixSheet({ f, onSave, onClose }) {
 }
 export default function Experience() {
   const S = useStore(), t = useT(), on = confirmed(S).length, [ed, setEd] = useState(null);
-  const all = v => changeFacts(f => ({ ...f, on: v ? f.on || f.found : false }));
   const flip = (i, v) => changeFacts((f, j) => (j === i ? { ...f, on: v } : f));
   return <Page title={t('내가 말한 내용이 맞나요?')} sub={<>{t('맞는 것만 체크를 남겨 주세요. 체크한 경험만 서류에 들어갑니다.')}</>}>
     <KeptDocs />
-    <div className="toolbar card">
-      <p className="count" aria-live="polite"><b>{on}</b> / {S.facts.length} <span>{t('개 체크함')}</span></p>
-      <span className="grow" />
-      {/* 전체 선택은 답변에서 찾은 경험만 켠다. 못 찾은 것은 학생이 하나씩 직접 켠다 */}
-      <Btn small plain onClick={() => all(true)}>{t('전체 선택')}</Btn>
-      <Btn small plain onClick={() => all(false)}>{t('전체 해제')}</Btn>
-    </div>
+    <p className="count" aria-live="polite"><b>{on}</b> / {S.facts.length} <span>{t('개 체크함')}</span></p>
     <ul className="facts">
       {S.facts.map((f, i) => <li key={f.id + i} className={'fact' + (f.on ? ' on' : '')}>
         <label className="tick" htmlFor={'f' + i}>
@@ -40,7 +33,7 @@ export default function Experience() {
             </span>}
           </span>
         </label>
-        <details className="quote"><summary><b>{t('내 답변 ')}{f.answer}</b><span className="clip" lang={written(S.lang, f.quote)}>“{f.quote}”</span></summary><p lang={written(S.lang, f.quote)}>“{f.quote}”</p></details>
+        <details className="quote"><summary><b>{t('내 답변 ')}{f.answer}</b></summary><p lang={written(S.lang, f.quote)}>“{f.quote}”</p></details>
         <button type="button" className="plain fixbtn" disabled={!!S.busy} aria-label={t('고치기') + ': ' + f.ko} onClick={() => setEd(i)}>{t('고치기')}</button>
       </li>)}
     </ul>

@@ -5,5 +5,5 @@ import { go, keptDocs } from '../flow.js';
 
 export function KeptDocs() {
   const S = useStore(), t = useT();
-  return keptDocs(S) && <div className="kept"><p>{t('써 둔 서류는 그대로 있어요. 경험이나 공고를 바꿔도 지워지지 않아요.')}</p><Btn small onClick={() => go('documents')}>{t('쓰던 서류로 돌아가기')}</Btn></div>;
+  return keptDocs(S) && <div className="kept"><p>{t('써 둔 서류는 그대로 있어요.')}</p><Btn small onClick={() => go('documents')}>{t('쓰던 서류로 돌아가기')}</Btn></div>;
 }

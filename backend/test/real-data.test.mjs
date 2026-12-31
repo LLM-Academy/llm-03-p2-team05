@@ -13,11 +13,11 @@ const realCsv = fs.readFileSync(new URL('../data/real-busan-jobs-2026-12-30.csv'
 const { jobs, problems, warnings } = loadJobs(realCsv);
 const byId = id => jobs.find(j => j.id === id);
 const DAY = '2026-12-30';
-const REAL_IDS = Array.from({ length: 15 }, (_, i) => 'real' + String(i + 1).padStart(2, '0'));
+const REAL_IDS = Array.from({ length: 49 }, (_, i) => 'real' + String(i + 1).padStart(2, '0'));
 
-test('실제 공고 15건이 문제 없이 모두 읽히고, 필수 칸과 상세 칸이 정의된 값으로 들어 있다', () => {
+test('실제 공고 49건이 문제 없이 모두 읽히고, 필수 칸과 상세 칸이 정의된 값으로 들어 있다', () => {
   assert.deepEqual(problems, []);
-  assert.equal(jobs.length, 15);
+  assert.equal(jobs.length, 49);
   assert.deepEqual(jobs.map(j => j.id), REAL_IDS);
   const keys = ['id', 'company', 'title', 'category', 'duties', 'area', 'employment', 'degree', 'career', 'korean', 'salary', 'deadline', 'url', 'checkedOn',
     'documents', 'visas', 'moreVisas', 'requiredLanguages', 'preferredLanguages', 'benefits', 'process', 'workDays', 'workType', 'requirements', 'preferences'];
@@ -98,7 +98,7 @@ test('한국어 칸: 빈 값, 자유로운 서술, "TOPIK 4급 이상" 모두 �
   const s = { ...students[0].student, visa: 'D-10', topik: 4, languages: ['베트남어'], wantedJobs: ['마케팅', '사무·인사', '판매·상담', '통역'] };
   for (const j of jobs) assert.doesNotThrow(() => match(j, s, DAY), j.id);
   const r = recommend(jobs, s, DAY);
-  assert.equal(r.total, 15);
+  assert.equal(r.total, 49);
   assert.ok(r.top.length > 0 && r.top.length <= 3);
   assert.ok(r.top.every(m => !m.blocked.length));
 });
@@ -111,7 +111,7 @@ test('칸 순서가 바뀌거나 모르는 칸이 더 붙거나 BOM이 있어도
     + body.map(r => [...order.map(i => q(r[i])), q('참고')].join(',')).join('\n');
   const r = loadJobs(text);
   assert.deepEqual(r.problems, []);
-  assert.equal(r.jobs.length, 15);
+  assert.equal(r.jobs.length, 49);
   assert.deepEqual(r.jobs, jobs);
 });
 
@@ -150,26 +150,66 @@ test('화면의 헷갈리는 표현 풀어 보기가 실제 공고 문구를 집
   }
 });
 
-test('오늘(2026-12-31) 기준으로 거르면 모집 중 10건만 남고, 마감된 연습용 5건은 빠진다', () => {
+test('오늘(2026-12-31) 기준으로 거르면 모집 중 44건만 남고, 마감된 연습용 5건은 빠진다', () => {
   const r = loadJobs(realCsv, { openOnly: true, day: '2026-12-31' });
   assert.deepEqual(r.problems, []);
-  assert.deepEqual(r.jobs.map(j => j.id), ['real01', 'real02', 'real03', 'real04', 'real05', 'real06', 'real07', 'real08', 'real09', 'real10']);
+  assert.deepEqual(r.jobs.map(j => j.id), ['real01', 'real02', 'real03', 'real04', 'real05', 'real06', 'real07', 'real08', 'real09', 'real10', 'real16', 'real17', 'real18', 'real19', 'real20', ...REAL_IDS.slice(20)]);
   assert.deepEqual(r.excluded, ['real11', 'real12', 'real13', 'real14', 'real15']);
   assert.equal(byId('real09').deadline, '2026-12-31', '마감일 당일은 아직 모집 중으로 본다');
 
   /* 날짜가 바뀌면 그날 기준으로 다시 거른다 */
   const next = loadJobs(realCsv, { openOnly: true, day: '2027-01-01' });
   assert.ok(!next.jobs.some(j => j.id === 'real09'), '마감일 다음 날부터는 빠진다');
-  assert.equal(next.jobs.length, 9);
-  assert.equal(loadJobs(realCsv, { openOnly: true, day: '2027-01-08' }).jobs.length, 8, 'real10(2027-01-07)도 다음 날부터 빠진다');
-  assert.equal(loadJobs(realCsv, { openOnly: true, day: '2027-02-15' }).jobs.length, 0, '2027-02-14가 지나면 실제 공고 15건 모두 마감이다');
+  assert.equal(next.jobs.length, 43);
+  assert.equal(loadJobs(realCsv, { openOnly: true, day: '2027-01-08' }).jobs.length, 42, 'real10(2027-01-07)도 다음 날부터 빠진다');
+  assert.deepEqual(loadJobs(realCsv, { openOnly: true, day: '2027-02-22' }).jobs.map(j => j.id), ['real16', 'real17', 'real21', 'real25', 'real29', 'real36'], '2027-02-21이 지나면 마감일이 없거나(real16, real17) 상시(real21)이거나 2월 27일까지인 공고만 남는다. 날짜가 없는 공고는 확인 날짜가 오래되면 추천에서 숨는다');
 
-  /* 거르지 않으면 예전처럼 15건 그대로다 */
-  assert.equal(loadJobs(realCsv).jobs.length, 15);
+  /* 거르지 않으면 예전처럼 49건 그대로다 */
+  assert.equal(loadJobs(realCsv).jobs.length, 49);
   assert.equal(loadJobs(realCsv).excluded, undefined);
 
   assert.equal(isOpen({ deadline: '상시' }, '2099-01-01'), true, '상시 채용은 날짜가 지나도 남는다');
   assert.equal(isOpen({ deadline: null }, '2099-01-01'), true, '마감일이 비어 있으면 거르지 않는다');
   assert.equal(isOpen({ deadline: '2026-12-31' }, '2026-12-31'), true);
   assert.equal(isOpen({ deadline: '2026-12-31' }, '2027-01-01'), false);
+});
+
+test('D-10 베트남 학생과 시연 학생이 발표 날(2027-01-08)에도 공고를 충분히 받는다', () => {
+  const day = '2027-01-08', open = loadJobs(realCsv, { openOnly: true, day }).jobs, stale = { recheck: 30, hide: 45 };
+  const base = { nationality: '베트남', visa: 'D-10', topik: 4, kiip: null, degree: '4년제 졸업 예정', major: '경영정보학', languages: ['베트남어', '영어'], workYears: 0 };
+  assert.ok(recommend(open, { ...base, languages: ['베트남어'], wantedJobs: CATEGORIES }, day, stale).fit >= 6);
+  const ids = wantedJobs => recommend(open, { ...base, wantedJobs }, day, stale).top.map(m => m.job.id);
+  assert.ok(['real16', 'real17'].every(id => ids(['마케팅', 'IT']).includes(id)), '시연 공고 픽쓰와 씨넷이 첫 3개 안에 나온다');
+  assert.deepEqual(ids(['IT']), ['real17'], 'IT만 남기면 씨넷이 나온다');
+});
+
+test('국적이 정해진 공고는 다른 나라 학생에게 추천하지 않고, 국적을 고르지 않은 학생에게는 물어보게 한다', () => {
+  assert.deepEqual(jobs.filter(j => j.requiredNationalities).map(j => [j.id, j.requiredNationalities]), [['real01', ['베트남']], ['real04', ['네팔', '스리랑카']]]);
+  const base = { visa: 'D-10', topik: 6, kiip: null, degree: '4년제 졸업', major: '무역학', languages: ['베트남어', '영어'], workYears: 0, wantedJobs: CATEGORIES };
+  const why = (id, nationality) => match(byId(id), { ...base, nationality }, '2027-01-05').blocked;
+  assert.deepEqual(why('real04', '네팔'), []);
+  assert.match(why('real04', '베트남')[0], /국적/);
+  assert.deepEqual(why('real01', '베트남'), []);
+  assert.match(why('real01', '중국')[0], /국적/);
+  const open = loadJobs(realCsv, { openOnly: true, day: '2027-01-05' }).jobs;
+  for (const nationality of ['베트남', '중국', '몽골']) {
+    const r = recommend(open, { ...base, nationality, wantedJobs: ['마케팅'] }, '2027-01-05');
+    assert.ok(![...r.top.map(m => m.job.id), ...r.near.map(m => m.job.id)].includes('real04'), nationality + ' 학생에게 네팔·스리랑카 공고가 보이지 않는다');
+  }
+  const none = match(byId('real04'), { ...base, nationality: null }, '2027-01-05');
+  assert.deepEqual(none.blocked, []);
+  assert.ok(none.ask.some(x => /국적/.test(x)));
+});
+
+test('마케팅·사무·판매·통역 공고가 발표 날에도 30건이 넘고, 비자가 적혀 있지 않으면 막지 않고 회사에 물어보게 한다', () => {
+  const day = '2027-01-08', open = loadJobs(realCsv, { openOnly: true, day }).jobs;
+  const main = open.filter(j => ['마케팅', '사무·인사', '판매·상담', '통역'].includes(j.category));
+  assert.ok(main.length >= 30, '네 분야 ' + main.length + '건');
+  const s = { nationality: '베트남', visa: 'D-10', topik: 6, kiip: null, degree: '4년제 졸업', major: '무역학', languages: ['베트남어', '중국어', '영어', '일본어', '러시아어'], workYears: 0, wantedJobs: CATEGORIES };
+  for (const j of open.filter(x => !x.visas.length && !x.moreVisas)) {
+    const m = match(j, s, day);
+    assert.ok(!m.blocked.some(x => /비자/.test(x)), j.id);
+    /* 화면(jobparts.jsx의 asksVisa)이 이 문장으로 '비자는 회사에 물어보기' 표시를 붙인다 */
+    assert.ok(m.ask.includes('D-10 비자도 지원할 수 있나요?'), j.id);
+  }
 });
