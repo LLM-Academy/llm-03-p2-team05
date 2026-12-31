@@ -63,6 +63,8 @@ button{font:inherit;font-weight:700;min-height:52px;padding:10px 22px;border-rad
 button:hover:not(:disabled){background:var(--btnh)}
 button.main{background:var(--pt);color:var(--onpt);border-color:var(--pt);font-size:17px}button.main:hover:not(:disabled){background:var(--pth);border-color:var(--pth)}
 button.small{min-height:44px;padding:6px 16px;font-size:15px}
+/* 아이콘이 든 버튼: 아이콘과 글자를 가운데에 맞추고 사이를 띄운다 */
+button.withicon{display:inline-flex;align-items:center;justify-content:center;gap:6px}button.withicon svg{flex:none}
 button.plain{background:transparent;border-color:transparent;padding-inline:8px;color:inherit;text-decoration:underline;text-underline-offset:4px}button.plain:hover:not(:disabled){background:transparent;text-decoration-thickness:2px}
 button:disabled{opacity:.45;cursor:default}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
@@ -495,7 +497,7 @@ button.ro:hover:not(:disabled){background:var(--soft)}button.ro.on,button.ro.on:
 .seg button:focus-visible{outline:3px solid var(--pt);outline-offset:2px}
 .toggle[aria-pressed=false]{color:var(--mute)}
 @media(max-width:900px){
-  .site-head .langs{flex:none;max-width:136px;padding:0 28px 0 12px}
+  .site-head .langs{flex:none;max-width:144px;padding:0 36px 0 12px}
   .pv{padding:44px 0 0}
   .pv-card{padding:24px 18px 18px;border-radius:24px}
   .pv-grid{grid-template-columns:minmax(0,1fr);gap:8px}

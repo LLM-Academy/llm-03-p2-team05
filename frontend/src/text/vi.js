@@ -467,7 +467,7 @@ export default {
   '베트남어 · 중국어 · 영어 · 한국어로 편하게 대화하세요.\n자기소개서 · 이력서 · 포트폴리오가 근거와 함께 나옵니다.': 'Trò chuyện thoải mái bằng tiếng Việt · Trung · Anh · Hàn.\nThư giới thiệu · sơ yếu lý lịch · hồ sơ năng lực kèm căn cứ.',
   '체험 예시 보기': 'Xem ví dụ trải nghiệm',
   /* ---------- 시작 화면 시안 v2: 히어로 · 직접 눌러 보기 · 결과물 미리보기 ---------- */
-  '내 경험으로만 쓰는\n3종 서류, 근거까지 한 번에': 'Chỉ viết từ kinh nghiệm của bạn\n3 loại hồ sơ, kèm căn cứ đến từng câu',
+  '내 경험으로만 쓰는\n4종 서류, 근거까지 한 번에': 'Chỉ viết từ kinh nghiệm của bạn\n4 loại hồ sơ, kèm căn cứ đến từng câu',
   '모국어로 경험을 말하면, 자기소개서·이력서·포트폴리오를\n내 답변에 있는 내용만으로 문장마다 근거를 붙여 만듭니다.': 'Kể kinh nghiệm bằng tiếng mẹ đẻ, chúng tôi làm thư giới thiệu · sơ yếu lý lịch · hồ sơ năng lực\nchỉ từ nội dung bạn đã trả lời, gắn căn cứ cho từng câu.',
   '지금 무료로 시작': 'Bắt đầu miễn phí ngay',
   '비교 미리보기': 'Xem trước so sánh',

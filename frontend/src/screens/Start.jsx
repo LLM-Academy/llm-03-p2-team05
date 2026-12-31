@@ -12,7 +12,7 @@ export default function Start({ opt }) {
     <section className="hero2">
       <div className="in hero2-in">
         <p className="hero2-eyebrow"><Sparkles size={16} aria-hidden="true" />{t('부산 베트남 유학생 맞춤 · 무료')}</p>
-        <h1 tabIndex={-1}>{t('내 경험으로만 쓰는\n3종 서류, 근거까지 한 번에')}</h1>
+        <h1 tabIndex={-1}>{t('내 경험으로만 쓰는\n4종 서류, 근거까지 한 번에')}</h1>
         <p className="hero2-sub">{t('인턴십 · 신입 지원 가능 · 없는 경력은 지어내지 않아요')}</p>
         <div className="hero2-cta">
           <button type="button" className="pill main" onClick={() => set({ screen: 'profile' })}>{started ? t('이어 하기') : t('지금 무료로 시작')}<ArrowRight size={18} aria-hidden="true" /></button>

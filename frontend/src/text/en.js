@@ -467,7 +467,7 @@ export default {
   '베트남어 · 중국어 · 영어 · 한국어로 편하게 대화하세요.\n자기소개서 · 이력서 · 포트폴리오가 근거와 함께 나옵니다.': 'Chat freely in Vietnamese · Chinese · English · Korean.\nCover letter · resume · portfolio, all with evidence.',
   '체험 예시 보기': 'See demo example',
   /* ---------- 시작 화면 시안 v2: 히어로 · 직접 눌러 보기 · 결과물 미리보기 ---------- */
-  '내 경험으로만 쓰는\n3종 서류, 근거까지 한 번에': 'Written only from your own experience\n3 documents, with evidence in one go',
+  '내 경험으로만 쓰는\n4종 서류, 근거까지 한 번에': 'Written only from your own experience\n4 documents, with evidence in one go',
   '모국어로 경험을 말하면, 자기소개서·이력서·포트폴리오를\n내 답변에 있는 내용만으로 문장마다 근거를 붙여 만듭니다.': 'Tell us your experience in your own language, and we build your cover letter, resume and portfolio\nonly from what you answered, with evidence on every sentence.',
   '지금 무료로 시작': 'Start free now',
   '비교 미리보기': 'Compare preview',

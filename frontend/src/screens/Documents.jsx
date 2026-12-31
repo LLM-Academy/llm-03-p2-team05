@@ -213,7 +213,7 @@ export default function Documents({ schema }) {
           {items.length > 0 && <Btn small onClick={() => write(tab)}>{t('다시 쓰기')}</Btn>}
           {S.doc && <Btn small onClick={backToDocs}>{t('전에 쓴 서류 보기')}</Btn>}
           <Btn small onClick={() => (S.rec ? go('jobs') : showJobs())}>{t('다른 공고 고르기')}</Btn>
-          {!S.busy && <Btn small onClick={openCompare}><Columns2 size={16} aria-hidden="true" />{t('두 공고 비교')}</Btn>}
+          {!S.busy && <Btn small className="withicon" onClick={openCompare}><Columns2 size={16} aria-hidden="true" />{t('두 공고 비교')}</Btn>}
         </div>
         {/* 편집 중에는 카드 안 Status가 알리고, 이 Status는 아래 버튼 옆에 그대로 둔다(화면을 끌어내리지 않음) */}
         <Status stay />
