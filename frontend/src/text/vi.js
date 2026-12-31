@@ -822,6 +822,7 @@ export default {
   '한국어 말고 어떤 언어를 할 수 있어요?': 'Ngoài tiếng Hàn, bạn biết tiếng nào?',
   '모두 골라 주세요. 없으면 그냥 넘어가도 돼요.': 'Hãy chọn tất cả. Nếu không có thì cứ bỏ qua nhé.',
   '어느 나라에서 왔어요?': 'Bạn đến từ nước nào?',
+  '이전': 'Quay lại',
   '이전 질문': 'Câu trước',
   '계속하기': 'Tiếp tục',
   '고치기 완료': 'Xong',

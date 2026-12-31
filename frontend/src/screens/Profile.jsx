@@ -2,11 +2,11 @@
    다 고르면 답을 모아 보여 주고, 세부 조건(접어 둠)과 동의를 받은 뒤 대화를 시작한다.
    S.pf는 몇 번째 질문인지, S.asked는 학생이 직접 답한 질문이다. 처음부터 들어 있는 예시값을 학생의 답처럼 보이지 않게 구분한다 */
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Check, Factory, FileText, GraduationCap, Languages, Megaphone, Monitor, ShoppingBag, Wrench } from 'lucide-react';
+import { Check, Factory, FileText, GraduationCap, Languages, Megaphone, Monitor, ShoppingBag, Wrench } from 'lucide-react';
 import { get, set, useStore, useT } from '../store.js';
 import { LANGS } from '../text/index.js';
 import { NoTalk } from '../components/NoTalk.jsx';
-import { DoriSay, QuizTop, warmDori } from '../components/Dori.jsx';
+import { BackBtn, DoriSay, QuizTop, warmDori } from '../components/Dori.jsx';
 import { Bar, Btn, Status } from '../components/ui.jsx';
 import { away, startChat } from '../flow.js';
 
@@ -97,16 +97,17 @@ export default function Profile({ opt }) {
     setEdit(null);
     if (done) history.back();
   };
-  const back = () => (at === 0 ? set({ screen: 'start' }) : history.state?.pf === at && history.state.from === at - 1 ? history.back() : set({ err: null, pf: at - 1 }));
+  const back = () => (edit !== null ? (history.state?.edit === true ? history.back() : setEdit(null)) : at === 0 || talked ? set({ screen: 'start' }) : history.state?.pf === at && history.state.from === at - 1 ? history.back() : set({ err: null, pf: at - 1 }));
 
   if (q) return <div className="quiz" ref={top}>
-    <QuizTop now={at + 1} max={LAST} label={t('질문 진행')} back={edit === null && <button type="button" className="plain quiz-back" aria-label={at ? t('이전 질문') : t('처음으로')} onClick={back}><ArrowLeft size={22} aria-hidden="true" /></button>} />
+    <QuizTop now={at + 1} max={LAST} label={t('질문 진행')} back={<BackBtn label={t('이전')} onClick={back} />} />
     <DoriSay pose={q.pose} beat={beat}><h1 tabIndex={-1}>{q.say}</h1>{q.sub && <p>{q.sub}</p>}</DoriSay>
     {q.body(q.name)}
     <Bar stick><Btn main className="tc" off={!q.ok} onClick={forward}>{edit === null ? t('계속하기') : t('고치기 완료')}</Btn></Bar>
   </div>;
 
   return <div className="quiz" ref={top}>
+    <div className="quiz-top"><BackBtn label={t('이전')} onClick={back} /></div>
     <DoriSay pose="yay"><h1 tabIndex={-1}>{talked ? t('지금 조건이에요. 바꿀 것이 있나요?') : t('다 됐어요! 이제 경험을 들려주세요.')}</h1><p>{t('고칠 것이 있으면 눌러서 바꾸세요.')}</p></DoriSay>
     <ul className="qsum">{Q.map((x, i) => <li key={x.id}><button type="button" onClick={() => { set({ pf: LAST, err: null }); trace({ ...history.state, pf: LAST }, 'replaceState'); trace({ pf: LAST, edit: true }, 'pushState'); setEdit(i); }}>
       <span>{x.name}</span><b>{x.value}</b><small>{t('바꾸기')}</small></button></li>)}</ul>

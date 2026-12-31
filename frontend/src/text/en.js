@@ -822,6 +822,7 @@ export default {
   '한국어 말고 어떤 언어를 할 수 있어요?': 'Which languages can you speak besides Korean?',
   '모두 골라 주세요. 없으면 그냥 넘어가도 돼요.': 'Choose all that apply. If none, just continue.',
   '어느 나라에서 왔어요?': 'Which country are you from?',
+  '이전': 'Back',
   '이전 질문': 'Previous question',
   '계속하기': 'Continue',
   '고치기 완료': 'Done',

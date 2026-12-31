@@ -1,7 +1,8 @@
 /* 도리가 말풍선으로 묻는 자리. 조건 화면(#profile)과 대화 화면(#chat)이 함께 쓴다.
    그림은 흰 바탕이라 흰 화면 위에서만 쓴다. 도리 그림은 꾸밈이라 화면 낭독기에는 알리지 않는다 */
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import { set } from '../store.js';
+import { ChevronLeft } from 'lucide-react';
+import { set, useStore } from '../store.js';
 import { RIG, blinker, draw } from './doriRig.js';
 import hi from '../assets/dori/hi.webp';
 import ask from '../assets/dori/ask.webp';
@@ -55,6 +56,11 @@ export function DoriSay({ pose = 'ask', beat = '', name, children, ...p }) {
     <Dori key={pose + beat} className="dsay-pic" pose={pose} />
     <div className="dsay-bubble" {...p}>{name && <span className="dsay-name">{name}</span>}{children}</div>
   </div>;
+}
+/* 왼쪽 위의 이전 버튼. 조건과 대화 화면에서 같은 자리에 둔다 */
+export function BackBtn({ label, onClick }) {
+  const { busy } = useStore();
+  return <button type="button" className="quiz-back" disabled={!!busy} onClick={onClick}><ChevronLeft size={19} strokeWidth={2.4} aria-hidden="true" />{label}</button>;
 }
 /* 위쪽 줄: 이전 버튼(있을 때만) + 몇 번째 질문인지. 진행 막대는 여기 따로 두지 않고 머리의 5단계 막대에서 지금 칸을 채운다(막대가 두 개로 보이지 않게) */
 export function QuizTop({ now, max, label, back }) {

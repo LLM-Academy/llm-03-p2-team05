@@ -3,13 +3,13 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Mic, MicOff } from 'lucide-react';
 import { set, useStore, useT } from '../store.js';
 import { Bar, Btn, Status } from '../components/ui.jsx';
-import { DoriSay, QuizTop, warmDori } from '../components/Dori.jsx';
+import { BackBtn, DoriSay, QuizTop, warmDori } from '../components/Dori.jsx';
 import { RETRY } from '../words.js';
-import { tr, written } from '../text/index.js';
+import { written } from '../text/index.js';
 import { on } from '../trial.js';
 import { answer, answered, finish, go, moreTalk, next, organize, retryLast } from '../flow.js';
 import { SPEECH_LANG } from '../chatExtras.js';
-import { shown as pickText } from '../questions.js';
+import { shown as pickText, stepBack } from '../questions.js';
 
 /* 몇 번째 질문인지. 서버는 처음 대화와 공고마다 최대 4개를 묻고 일찍 끝낼 수도 있어서, 남은 수가 아니라 "최대 4개"로 알린다.
    학생이 "더 말하기"로 연 질문은 세지 않는다 */
@@ -18,7 +18,7 @@ const order = (qa, i) => { const x = qa[i]; if (x.extra) return 0; const n = qa.
 /* 지금 대화 갈래에서 답한 질문 수(최대 4). '더 말하기'로 연 질문은 세지 않고, 공고 질문은 그 공고의 질문만 센다 */
 const counted = qa => { const last = qa.at(-1); if (!last) return 0; const cur = last.posting || null; return Math.min(MAX, qa.filter(x => x.answer && !x.extra && (cur ? x.posting === cur : !x.posting)).length); };
 
-export default function Chat({ opt }) {
+export default function Chat() {
   const S = useStore(), t = useT(), top = useRef(null), shown = useRef(false), box = useRef(null);
   /* 음성 입력: 브라우저가 SpeechRecognition을 지원할 때만 버튼을 보여 준다 */
   const SR = typeof window !== 'undefined' ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null;
@@ -48,11 +48,10 @@ export default function Chat({ opt }) {
     const i = setTimeout(() => { top.current?.scrollIntoView({ block: matchMedia('(max-width: 860px)').matches ? 'start' : 'nearest', behavior: shown.current ? 'smooth' : 'auto' }); shown.current = true; }, 30);
     return () => clearTimeout(i);
   }, [S.qa.length, S.busy, open]);
+  /* 이전: 앞 질문의 답을 고치거나, 첫 질문이면 조건으로 간다. 듣고 있던 마이크는 끈다 */
+  const prev = stepBack(S), toQuestion = !prev.screen && !prev.talkDone;
+  const goBack = () => { try { recRef.current?.abort(); } catch { /* 넘어간다 */ } recRef.current = null; setMicOn(false); set(prev); };
   const send = e => { e.preventDefault(); answer(); };
-  /* 빠른 답: 대화 언어로 바로 보낸다 */
-  const quick = v => { set({ draft: v }); answer(); };
-  /* 빠른 답은 대화 언어로. 화면 언어로 아직 대화할 수 없으면(중국어, 영어) 학생이 읽을 수 있게 화면 언어로 보여 주고 그대로 보낸다 */
-  const no = on(4) && !opt.languages[S.ui] ? S.ui : S.lang, NO = tr(no, '없어요');
   /* 입력칸을 글 길이에 맞춘다. 가장 큰 높이는 styles.css의 .grow-box */
   useLayoutEffect(() => {
     const e = box.current; if (!e || !on(1)) return;
@@ -67,7 +66,7 @@ export default function Chat({ opt }) {
   const pose = S.err ? 'hmm' : S.busy ? 'note' : !open ? 'yay' : forPost ? 'find' : n % 2 ? 'note' : 'ask';
   return <div className="quiz chatq" ref={top}>
     <h1 className="sr" tabIndex={-1}>{forPost ? t('고른 공고에 맞춰 더 물어볼게요') : t('경험을 편하게 말해 주세요')}</h1>
-    <QuizTop now={(open && order(S.qa, S.qa.length - 1)) || done} max={MAX} label={t('질문 진행')} />
+    <QuizTop now={(open && order(S.qa, S.qa.length - 1)) || done} max={MAX} label={t('질문 진행')} back={<BackBtn label={toQuestion ? t('이전 질문') : t('이전')} onClick={goBack} />} />
     {past.length > 0 && <details className="qpast"><summary>{t('앞에서 한 이야기 보기')} ({past.length})</summary>
       <div className="chat">{past.map((x, i) => <div key={i} className="pair">{about(x)}<div className="bubble q">{asked(x)}</div>{mine(x, i)}</div>)}</div>
     </details>}
@@ -83,10 +82,7 @@ export default function Chat({ opt }) {
     {S.lang !== 'ko' && open && !S.busy && <label className="tick small" htmlFor="gloss"><input type="checkbox" id="gloss" checked={S.gloss} onChange={e => set({ gloss: e.target.checked })} /><span>{t('질문의 한국어 뜻도 보기')}</span></label>}
     <Status />
     {open && !S.busy && <div className="dock">
-    <div className="quick" role="group" aria-label={t('빠른 답')}>
-      <button type="button" className="chip" lang={no} onClick={() => quick(NO)}>{NO}</button>
-      {!on(3) && n > 0 && <button type="button" className="chip strong" onClick={organize}>{t('정리하기')}</button>}
-    </div>
+    {!on(3) && n > 0 && <div className="quick"><button type="button" className="chip strong" onClick={organize}>{t('정리하기')}</button></div>}
     <form className="composer" onSubmit={send}>
       <label htmlFor="draft" className="sr">{t('내 답변')}</label>
       {/* 마이크와 보내기 버튼은 입력칸 안 오른쪽 아래에 둔다 */}

@@ -1322,7 +1322,7 @@ footer .wipe-link:hover:not(:disabled){background:none;color:var(--ink);text-dec
 /* 진행 막대는 머리에 하나만 둔다. 지금 단계 칸이 질문 수만큼 채워진다 */
 .steps .filling{border-color:var(--line);position:relative}.steps .filling::before{content:"";position:absolute;top:-4px;left:0;height:4px;width:var(--p);background:var(--pt);transition:width .35s ease}
 .quiz-top .qprog-n{margin-left:auto;min-width:0;height:auto;padding:0;border:0;background:none;box-shadow:none;color:var(--mute);font-size:14px;font-weight:600}
-.quiz-back{flex:none;width:44px;height:44px;min-height:44px;padding:0;margin-left:-10px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;color:var(--mute)}
+.quiz-back{flex:none;min-height:44px;padding:0 16px 0 10px;display:inline-flex;align-items:center;gap:4px;border:1.5px solid #cfe0e2;border-radius:999px;background:#fff;color:var(--pt);font-size:15px;font-weight:700}
 .dsay{display:flex;align-items:center;gap:16px;margin-bottom:22px}
 .dori{position:relative;display:block}.dori img,.dori canvas{display:block;width:100%;height:100%;object-fit:contain}.dori canvas{position:absolute;inset:0}.dori canvas[hidden]{display:none}
 .os-dori{width:132px;height:132px;margin:0 auto 6px}@media(max-height:640px){.os-dori{width:84px;height:84px}}
@@ -1411,7 +1411,8 @@ footer .foot-more~.wipe-link{min-height:44px;padding-inline:0;font-size:14px}
 .visaline{font-size:14.5px;font-weight:700;margin-top:4px}.visaline.ok{color:var(--pt)}.visaline.ask{color:#A06800}
 .linkrow{display:flex;flex-wrap:wrap;gap:0 18px}.linkrow button{padding-inline:0;color:var(--pt)}
 .count b{font-size:26px;letter-spacing:-.03em}
-@media(min-width:960px){.aj.slim{grid-template-columns:minmax(0,1fr) 400px}}
+/* 목록과 상세를 반반으로 */
+@media(min-width:960px){.aj.slim{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}.aj.slim .rt{font-size:19px}.aj.slim .ro{padding:16px}.aj.slim .inspector .sheethead h3{font-size:26px}}
 @media(max-width:560px){.hero2-dori{width:150px;height:150px;margin-bottom:4px}}
 /* 경험 카드: 내 답변과 고치기를 한 줄에 둔다 */
 .quote:not([open])+button.fixbtn{position:relative;margin-top:-44px}.quote summary{min-height:44px}
