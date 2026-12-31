@@ -16,11 +16,13 @@ export const breakdownOf = id => (id && KB.jobs?.[id]) || null;
 export function Dots({ n }) {
   return <span className="kb-dots" aria-hidden="true">{[1, 2, 3].map(i => <i key={i} className={i <= n ? 'on' : ''} />)}</span>;
 }
+/* 문구가 이미 '한국어'로 시작하면 한국어 화면에서는 앞에 '한국어'를 또 붙이지 않는다 */
+const saysKorean = (ui, v) => ui === 'ko' && /^한국어/.test(v || '');
 /* 목록 카드: 한국어 수준 옆에 점 세로줄 하나만. 긴 설명은 상세 창에 있다.
    실제 공고는 미리 만든 점(koreanBreakdown.json)이 없으므로, 공고에 적힌 한국어 문구를 그대로 보여 준다 */
 export function KoreanRow({ job }) {
-  const t = useT(), b = breakdownOf(job?.id);
-  if (!b) return job?.korean ? <span className="kb-row"><span className="kb-lvl long">{t('한국어')} <span lang="ko">{job.korean}</span></span></span> : null;
+  const S = useStore(), t = useT(), b = breakdownOf(job?.id);
+  if (!b) return job?.korean ? <span className="kb-row"><span className="kb-lvl long">{!saysKorean(S.ui, job.korean) && t('한국어') + ' '}<span lang="ko">{job.korean}</span></span></span> : null;
   const s = b.speaking.level, w = b.writing.level, r = b.reading.level;
   const label = t('한국어 실력: 말하기 ' + s + '단계, 쓰기 ' + w + '단계, 읽기 ' + r + '단계');
   return <span className="kb-row" role="img" aria-label={label}>
@@ -125,7 +127,7 @@ export function JobSheet({ m, inline }) {
       ? <><Btn main onClick={() => go('plan')}>{t('지원 준비하기')}</Btn><Btn plain onClick={oneStop}>{t('서류 한 번에 만들기')}</Btn></>
       : <Btn main onClick={() => choose(p.id)}>{t('이 공고 고르기')}</Btn>}>
     <p className="mute" lang="ko">{[p.company, p.area, p.employment, payText(p.salary)].filter(Boolean).join(' · ')}</p>
-    <p><Tag kind="mine">{ends(p.deadline)}</Tag> {p.korean && <><Tag>{t('한국어')} {koLang(t(p.korean))}</Tag> </>}{koLang(t(p.category))}</p>
+    <p><Tag kind="mine">{ends(p.deadline)}</Tag> {p.korean && <><Tag>{!saysKorean(S.ui, p.korean) && t('한국어') + ' '}{koLang(t(p.korean))}</Tag> </>}{koLang(t(p.category))}</p>
     {m.recheck && <p className="note"><b>{t('다시 확인 필요. ')}</b>{t('팀이 확인한 지 오래된 공고입니다. 아직 모집 중인지 원래 공고에서 먼저 보세요.')}</p>}
     {/* 가장 궁금한 것부터: 내 조건으로 지원할 수 있는지, 무엇을 물어봐야 하는지 */}
     {m.good.length + m.lacking.length + m.ask.length > 0 && <section className="can"><h4>{t('지원할 수 있나요?')}</h4>

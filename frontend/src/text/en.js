@@ -790,6 +790,13 @@ export default {
   '예: 지원 동기와 입사 후 포부를 적어 주세요.': 'e.g. Your motivation and plans after joining.',
   '예: 2026년 3월부터 5개월': 'e.g. From March 2026, 5 months',
   '상담 연락처 자세히 보기': 'More contact details',
+  /* ---------- 고정 질문: backend/src/agent.js의 FIRST·HOW·OTHER·WHY·PLAN과 같은 문장 ---------- */
+  '학교, 아르바이트, 동아리에서 가장 기억에 남는 경험을 말해 주세요. 그때 무엇을 했나요? 어떤 언어로 답해도 됩니다.': 'Tell us about an experience you remember most from school, a part-time job or a club. What did you do? You can answer in any language.',
+  '그 경험에서 구체적으로 어떻게 했나요? 그 결과는 어땠나요? 기억나지 않거나 결과가 없었으면 그렇게 말해도 돼요.': 'In that experience, how exactly did you do it? What happened as a result? If you don\'t remember or there was no result, just say so.',
+  '그 밖에 다른 경험이 있나요? 아르바이트, 조별 과제, 온라인 활동, 봉사도 좋아요.': 'Do you have any other experiences? Part-time jobs, group projects, online activities or volunteering are all fine.',
+  '이 공고에 왜 지원하고 싶나요? 마음에 든 점을 편하게 말해 주세요.': 'Why do you want to apply for this job? Tell us what you liked about this posting.',
+  '이 회사에 들어가면 어떤 일을 해 보고 싶나요?': 'If you join this company, what work would you like to try?',
+  '다음 질문부터 바뀐 언어로 나와요.': 'The next question will be in the language you chose.',
   /* 도리가 묻는 조건·대화 화면 */
   '앞에서 한 이야기 보기': 'See what you said earlier',
   '잠깐 문제가 생겼어요. 아래를 확인해 주세요.': 'Something went wrong. Please check the message below.',

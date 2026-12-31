@@ -9,6 +9,7 @@ import { tr, written } from '../text/index.js';
 import { on } from '../trial.js';
 import { answer, answered, finish, go, moreTalk, next, organize, retryLast } from '../flow.js';
 import { SPEECH_LANG } from '../chatExtras.js';
+import { shown as pickText } from '../questions.js';
 
 /* 몇 번째 질문인지. 서버는 처음 대화와 공고마다 최대 4개를 묻고 일찍 끝낼 수도 있어서, 남은 수가 아니라 "최대 4개"로 알린다.
    학생이 "더 말하기"로 연 질문은 세지 않는다 */
@@ -59,7 +60,7 @@ export default function Chat({ opt }) {
   }, [S.draft, open, S.busy]);
   const label = i => on(2) && order(S.qa, i) > 0 && t(order(S.qa, i) === MAX ? '마지막 질문' : (S.qa[i].posting ? '공고 질문 ' : '질문 ') + order(S.qa, i));
   const about = x => x.about ? <span className="meta"><span className="metak">{t('공고에서')}</span><span lang="ko">{x.about}</span></span> : null;
-  const asked = x => <span lang={S.lang}>{x.question}{S.lang !== 'ko' && S.gloss && x.ko && <span className="ko" lang="ko">{x.ko}</span>}</span>;
+  const asked = x => { const q = pickText(x, S.lang); return <span lang={q.lang}>{q.text}{S.lang !== 'ko' && S.gloss && x.ko && x.ko !== q.text && <span className="ko" lang="ko">{x.ko}</span>}</span>; };
   const mine = (x, i) => x.answer ? <div className="bubble a" lang={written(S.lang, x.answer)}><span className="sr">{t('내 답변 ')}{i + 1}</span>{x.answer}</div> : null;
   /* 접어 둘 이야기: 지금 묻는 질문은 빼고, 마지막 답을 보낸 직후에는 그 답을 아래에 그대로 보여 준다 */
   const at = S.qa.length - 1, past = S.qa.slice(0, open || S.busy ? at : S.qa.length), name = S.ui === 'ko' ? '도리' : 'Dori', no4 = open && label(at);
@@ -73,7 +74,7 @@ export default function Chat({ opt }) {
     <div aria-live="polite">
       <DoriSay pose={pose} beat={S.qa.length} name={no4 ? name + ' · ' + no4 : name}>
         {S.busy ? <span className="typing" role="status" aria-label={t(S.busy)}><i /><i /><i /></span>
-          : open ? <>{about(last)}{asked(last)}</>
+          : open ? <>{about(last)}{asked(last)}{pickText(last, S.lang).late && <p>{t('다음 질문부터 바뀐 언어로 나와요.')}</p>}</>
             : S.err ? t('잠깐 문제가 생겼어요. 아래를 확인해 주세요.') : t('잘 들었어요! 이제 이야기를 정리해 볼까요?')}
       </DoriSay>
       {S.busy && last && <div className="chat">{mine(last, at)}</div>}
@@ -86,9 +87,11 @@ export default function Chat({ opt }) {
       <button type="button" className="chip" lang={no} onClick={() => quick(NO)}>{NO}</button>
       {!on(3) && n > 0 && <button type="button" className="chip strong" onClick={organize}>{t('정리하기')}</button>}
     </div>
-    <form className={'composer' + (SR ? ' has-mic' : '')} onSubmit={send}>
+    <form className="composer" onSubmit={send}>
       <label htmlFor="draft" className="sr">{t('내 답변')}</label>
-      <textarea id="draft" className={on(1) ? 'grow-box' : undefined} ref={box} rows={2} lang={written(S.lang, S.draft)} value={S.draft} maxLength={2000} placeholder={t('여기에 답을 적어 주세요')} onChange={e => set({ draft: e.target.value })}
+      {/* 마이크와 보내기 버튼은 입력칸 안 오른쪽 아래에 둔다 */}
+      <div className="inbox">
+      <textarea id="draft" className={on(1) ? 'grow-box' : undefined} ref={box} rows={1} lang={written(S.lang, S.draft)} value={S.draft} maxLength={2000} placeholder={t('여기에 답을 적어 주세요')} onChange={e => set({ draft: e.target.value })}
         onKeyDown={e => {
           /* Enter로 보내기, Shift+Enter는 줄바꿈, 한글·중국어·일본어 IME 조합 중(229)에는 보내지 않는다 */
           if (e.key !== 'Enter' || e.shiftKey) return;
@@ -96,8 +99,10 @@ export default function Chat({ opt }) {
           e.preventDefault();
           if (!S.busy) answer();
         }} />
+      <div className="tools">
       {SR && <button type="button" className={'mic' + (micOn ? ' on' : '')} aria-pressed={micOn} aria-label={micOn ? t('음성 입력 멈추기') : t('음성으로 말하기')} onClick={toggleMic}>{micOn ? <MicOff size={20} aria-hidden="true" /> : <Mic size={20} aria-hidden="true" />}</button>}
       <button type="button" onClick={send} className="main send" disabled={!S.draft.trim()} aria-label={t('답변 보내기')}>↑</button>
+      </div></div>
       <p className="src">{S.draft.length > 1500 && [...S.draft].length + ' / 2000 · '}{t('이름, 전화번호, 이메일, 외국인등록번호는 적지 마세요.')}</p>
       {(micOn || micMsg) && <p className="src micmsg" role="status">{micOn ? t('듣고 있어요. 말해 주세요…') : micMsg}</p>}
     </form></div>}

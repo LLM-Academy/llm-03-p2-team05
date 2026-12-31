@@ -148,8 +148,14 @@ fieldset{border:0;padding:0;margin:0 0 22px}fieldset:last-child{margin:0}legend{
 @keyframes blink{0%,80%,100%{opacity:.25}40%{opacity:1}}
 .dock{position:sticky;bottom:0;background:var(--panel,var(--bg));padding-block:12px calc(6px + env(safe-area-inset-bottom));margin-top:14px;z-index:2}
 .quick{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.chip{min-height:44px;padding:6px 16px;font-size:15px}
-.composer{display:grid;grid-template-columns:1fr 56px;gap:10px;align-items:center}.composer .src{grid-column:1/-1;margin:0;font-size:13px}
-.send{width:56px;height:56px;padding:0;font-size:24px}
+.composer .src{margin:8px 0 0;font-size:13px}
+/* 입력칸 하나로 보이게 테두리는 바깥 상자가 갖고, 글칸과 버튼은 그 안에 둔다 */
+.inbox{background:var(--field);border:var(--bw) solid var(--fline);border-radius:18px}
+.inbox:focus-within{outline:3px solid var(--ring);border-color:var(--pt)}
+.inbox textarea,.inbox textarea:focus{display:block;border:0;outline:0;background:none;min-height:0;padding:14px 16px 2px}
+.inbox .tools{display:flex;justify-content:flex-end;align-items:center;gap:4px;padding:0 8px 8px}
+.inbox .tools button{width:44px;height:44px;min-height:0;padding:0;flex:none}
+.send{font-size:20px}
 
 /* ---------- 경험, 맞춰 보기, 서류의 항목 ---------- */
 .toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px}.toolbar .count{margin:0}.toolbar .count b{font-size:30px;letter-spacing:-.03em}.grow{flex:1}
@@ -781,8 +787,7 @@ button.ro:hover:not(:disabled){background:var(--soft)}button.ro.on,button.ro.on:
 }
 
 /* ========== Bundle A: 서류 2단 고정 편집 · 모바일 [완성본|문장 확인] · 아래 고정 내보내기 바 / 카드 안 경험 추가 / 대화-직무 배너 / 베트남 통계 ========== */
-/* 서류 화면은 두 단을 쓸 수 있게 조금 넓게 (1440 화면 기준 양옆 50px) */
-html[data-screen=documents] main.in{max-width:1340px}
+/* 서류 화면도 다른 화면과 같은 폭(.in 1160px)을 써서 왼쪽 선을 로고와 맞춘다 */
 .doctab{display:none}
 .doc-2col .doc-stage{max-width:none;margin:0}
 .doc-2col .doc-check{max-width:none;margin:0}
@@ -800,7 +805,7 @@ html[data-screen=documents] main.in{max-width:1340px}
 }
 /* 아래에 붙는 내보내기 바: 남은 개수 + 글 복사(보조) + PDF 저장(주) */
 .doc-bar{position:sticky;bottom:0;z-index:6;background:#fff;border-top:1px solid var(--line);box-shadow:0 -8px 20px -12px rgba(15,29,36,.18);margin:14px -24px 0;padding:10px 24px calc(10px + env(safe-area-inset-bottom))}
-.doc-bar-in{display:flex;align-items:center;justify-content:flex-end;gap:12px;max-width:1292px;margin:0 auto}
+.doc-bar-in{display:flex;align-items:center;justify-content:flex-end;gap:12px;max-width:1112px;margin:0 auto}
 .doc-left{margin:0;font-size:14.5px;font-weight:700;color:var(--pth);white-space:nowrap}
 .doc-bar-btns{display:flex;gap:8px;align-items:center;flex:none}
 .doc-bar-btns .pill{min-height:46px}
@@ -871,8 +876,7 @@ html[data-screen=documents] .doc-toolbar{margin:2px 0 10px}
 [data-screen=chat] .dock .chip:hover:not(:disabled){background:var(--tint);border-color:#a9d3d6}
 [data-screen=chat] .dock .chip:active:not(:disabled){transform:translateY(2px);box-shadow:0 0 0 #d7e5e7}
 [data-screen=chat] .dock .chip.strong{background:var(--tint);border-color:var(--pt);color:var(--pth)}
-[data-screen=chat] .composer .send{border-radius:50%;box-shadow:0 3px 0 #074E53;transition:transform .08s ease,box-shadow .08s ease}
-[data-screen=chat] .composer .send:active:not(:disabled){transform:translateY(3px);box-shadow:0 0 0 #074E53}
+[data-screen=chat] .composer .send{border-radius:50%;box-shadow:none}
 /* #documents: 문장 확인 진행 바·완료 카드·입체 PDF 저장 버튼 */
 .prog-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
 .prog-head .sum{flex:1 1 auto;min-width:0}
@@ -1134,12 +1138,10 @@ html[data-screen=alba] .site-head{position:sticky;top:0;z-index:8;background:#ff
 .expchips{display:flex;flex-wrap:wrap;gap:6px;padding:0 0 8px}
 .expchips .chip{flex:none;white-space:nowrap;min-height:40px;padding:4px 14px;font-size:14.5px}
 [data-screen=chat] .dock .expchips .chip{border-radius:999px;border:1.5px solid #cfe0e2;background:#fff;box-shadow:none}
-.composer.has-mic{grid-template-columns:1fr 52px 56px}
-.composer .mic{width:52px;height:56px;padding:0;border-radius:50%;background:#fff;border:1.5px solid #cfe0e2;color:var(--pt);display:inline-flex;align-items:center;justify-content:center;box-shadow:0 3px 0 #d7e5e7}
+.composer .mic{border-radius:50%;background:none;border:0;color:var(--pt);display:inline-flex;align-items:center;justify-content:center;box-shadow:none}
 .composer .mic:hover:not(:disabled){background:var(--tint)}
-.composer .mic.on{background:var(--bad);border-color:var(--bad);color:#fff;box-shadow:0 3px 0 #8f1d17}
-.composer .micmsg{grid-column:1/-1;margin:0;font-size:13px;color:var(--pth);font-weight:600}
-@media(max-width:380px){.composer.has-mic{grid-template-columns:1fr 46px 52px;gap:8px}.composer .mic{width:46px;height:52px}.composer.has-mic .send{width:52px;height:52px}}
+.composer .mic.on{background:var(--bad);color:#fff}
+.composer .micmsg{margin:4px 0 0;font-size:13px;color:var(--pth);font-weight:600}
 
 /* ========== 첫 화면 1안: 머리 1줄 · 2탭 톤 다운 · 히어로 여백 압축 ==========
    1) PC(901px~): 머리 1줄(약 66px, 하단 #E8EEF0 1px) — OhMyJob(좌) · 가운데 2탭 · 언어(우)

@@ -790,6 +790,13 @@ export default {
   '예: 지원 동기와 입사 후 포부를 적어 주세요.': 'Ví dụ: Lý do ứng tuyển và kế hoạch sau khi vào làm.',
   '예: 2026년 3월부터 5개월': 'Ví dụ: Từ tháng 3/2026, 5 tháng',
   '상담 연락처 자세히 보기': 'Xem chi tiết liên hệ tư vấn',
+  /* ---------- 고정 질문: backend/src/agent.js의 FIRST·HOW·OTHER·WHY·PLAN과 같은 문장 ---------- */
+  '학교, 아르바이트, 동아리에서 가장 기억에 남는 경험을 말해 주세요. 그때 무엇을 했나요? 어떤 언어로 답해도 됩니다.': 'Hãy kể về một trải nghiệm bạn nhớ nhất ở trường, khi làm thêm hoặc trong câu lạc bộ. Lúc đó bạn đã làm gì?',
+  '그 경험에서 구체적으로 어떻게 했나요? 그 결과는 어땠나요? 기억나지 않거나 결과가 없었으면 그렇게 말해도 돼요.': 'Trong trải nghiệm đó, cụ thể bạn đã làm như thế nào? Kết quả ra sao? Nếu không nhớ hoặc không có kết quả thì bạn cứ nói vậy.',
+  '그 밖에 다른 경험이 있나요? 아르바이트, 조별 과제, 온라인 활동, 봉사도 좋아요.': 'Ngoài trải nghiệm đó, bạn còn trải nghiệm nào khác không? Ví dụ làm thêm, bài tập nhóm, hoạt động trên mạng hoặc tình nguyện.',
+  '이 공고에 왜 지원하고 싶나요? 마음에 든 점을 편하게 말해 주세요.': 'Vì sao bạn muốn ứng tuyển vào công việc này? Hãy kể điều bạn thích ở tin tuyển dụng này.',
+  '이 회사에 들어가면 어떤 일을 해 보고 싶나요?': 'Nếu được nhận vào công ty này, bạn muốn thử làm việc gì?',
+  '다음 질문부터 바뀐 언어로 나와요.': 'Câu hỏi tiếp theo sẽ hiện bằng ngôn ngữ bạn vừa chọn.',
   /* 도리가 묻는 조건·대화 화면 */
   '앞에서 한 이야기 보기': 'Xem lại phần đã nói',
   '잠깐 문제가 생겼어요. 아래를 확인해 주세요.': 'Có chút trục trặc. Hãy xem thông báo bên dưới nhé.',

@@ -104,7 +104,7 @@ export const next = step(async () => {
     return organize();
   }
   const q = r.question;
-  set(s => ({ qa: [...s.qa, { kind: q.kind, question: q.text, ko: q.ko, about: q.about, posting: q.posting, answer: '' }], screen: 'chat' }));
+  set(s => ({ qa: [...s.qa, { kind: q.kind, question: q.text, ko: q.ko, about: q.about, posting: q.posting, answer: '', lang: q.lang || s.lang }], screen: 'chat' }));
 });
 export const answer = step(async () => {
   const v = get().draft.trim();
