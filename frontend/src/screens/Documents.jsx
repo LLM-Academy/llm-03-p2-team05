@@ -11,7 +11,7 @@ import { copyText, selectAll } from '../copy.js';
 import { onePagerText } from '../docRender.js';
 import { SHOW } from '../show.js';
 import { cheerFor } from '../words.js';
-import { answerOf, backToDocs, go, letter, openCompare, patchSentence, portfolio, resume, saveEdit, showJobs, stale, tellMore, used, waiting, write, writeOnePager } from '../flow.js';
+import { answerOf, backToDocs, canGo, go, letter, openCompare, patchSentence, periodRows, portfolio, resume, saveEdit, showJobs, stale, tellMore, used, waiting, write, writeOnePager } from '../flow.js';
 
 /* 문장 하나. 고치기를 누르면 그 자리에서 입력칸이 펼쳐지고, 저장하면 왼쪽 종이가 바로 바뀐다 */
 function Sentence({ s, when, onOpen }) {
@@ -114,9 +114,7 @@ function CultureTip() {
 export default function Documents({ schema }) {
   const S = useStore(), t = useT(), [ev, setEv] = useState(null), [mobTab, setMobTab] = useState('edit');
   const tab = S.tab, cv = tab === 'resume', pf = tab === 'portfolio', op = tab === 'onepager', cheer = cheerFor(S);
-  /* 이력서의 기간은 경험(묶음)마다 하나만 쓴다. 기간을 적는 칸도 묶음마다 한 문장에만 둔다: 이미 적힌 문장, 없으면 첫 문장 */
-  const when = new Map();
-  if (cv) for (const s of S.res.filter(used)) { const now = when.get(s.section); if (!now || (!now.period?.trim() && s.period?.trim())) when.set(s.section, s); }
+  const when = cv ? periodRows(S) : new Map();
   const noPeriod = [...when.values()].filter(s => !s.period?.trim()), noName = cv && !S.name.trim();
   const items = op ? [] : cv ? S.res : pf ? S.port : S.sents, left = items.filter(waiting).length;
   const decided = items.length - left, out = op ? onePagerText(S) : cv ? resume(S) : pf ? portfolio(S) : letter(S), pct = items.length ? Math.round(decided / items.length * 100) : 0;
@@ -136,6 +134,7 @@ export default function Documents({ schema }) {
     : pf ? t('지원 직무 분야에 따라 양식이 달라져요. 결과물 링크·이미지는 이 브라우저에만 저장돼요.')
       : t('지원 동기 · 직무 관련 경험 · 입사 후 포부 세 부분의 문단형 자기소개서예요.');
   return <Page wide title={op ? t('회사별 입사 전 제안') : t('문장마다 근거를 확인하세요')} sub={<span lang="ko">{postName(S)}</span>}>
+    {canGo('plan', S) && <div className="linkrow no-print"><Btn small plain onClick={() => go('plan')}>‹ {t('지원 준비')}</Btn></div>}
     <div className="doc-toolbar no-print">
       <div className={'seg' + (TABS.length === 3 ? ' three' : '')} role="group" aria-label={t('서류 종류')}>{TABS.map(([k, l, Icon]) =>
         <button key={k} type="button" aria-pressed={tab === k} onClick={() => set({ tab: k, copied: '', err: null })}><Icon size={16} aria-hidden="true" />{l}</button>)}</div>
@@ -200,7 +199,8 @@ export default function Documents({ schema }) {
           <p>{t('이제 바로 내도 되는 진짜 내 서류예요 — 면접에서도 그대로 읽어 보세요!')}</p>
           <p className="donecard-cheer" lang={cheer.lang}>{cheer.text}</p>
           {/* 경험을 다시 입력하지 않고, 말해 둔 경험 그대로 다른 공고를 골라 볼 수 있다 */}
-          <Btn main className="donecard-cta" onClick={() => (S.rec ? go('jobs') : showJobs())}>{t('내 경험으로 다른 공고 보기')}</Btn>
+          {canGo('plan', S) ? <Btn main className="donecard-cta" onClick={() => go('plan')}>{t('다음 할 일 보기')}</Btn>
+            : <Btn main className="donecard-cta" onClick={() => (S.rec ? go('jobs') : showJobs())}>{t('내 경험으로 다른 공고 보기')}</Btn>}
         </section>}
         {S.lang !== 'ko' && <label className="tick small" htmlFor="trans"><input type="checkbox" id="trans" checked={S.trans} onChange={e => set({ trans: e.target.checked })} /><span>{t('문장 번역도 보기')}</span></label>}
         {(cv || pf || !S.qs) && <>

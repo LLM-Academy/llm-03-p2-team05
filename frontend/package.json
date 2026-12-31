@@ -6,6 +6,7 @@
     "dev": "vite",
     "build": "vite build",
     "check:text": "node src/text/check.js",
+    "test": "node --test test/plan.test.mjs",
     "preview": "vite preview",
     "mock": "vite --mode mock"
   },

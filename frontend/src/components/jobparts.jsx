@@ -4,7 +4,7 @@ import { set, useStore, useT } from '../store.js';
 import { copyText, selectAll } from '../copy.js';
 import { written } from '../text/index.js';
 import { Btn, Sheet, Status, Tag, TwoLang } from './ui.jsx';
-import { choose, chosen, oneStopDocs, parsePaste } from '../flow.js';
+import { choose, chosen, go, oneStopDocs, parsePaste } from '../flow.js';
 import { payText } from '../words.js';
 import KB from '../data/koreanBreakdown.json';
 import { explainTerms } from '../jobTerms.js';
@@ -59,11 +59,11 @@ export function KoreanBox({ job }) {
   </section>;
 }
 /* 상세 창: 공고에 실제로 적힌 말만 보고 헷갈리는 표현을 풀어 준다(접힌 채로 시작) */
-export function JobTerms({ job }) {
+export function JobTerms({ job, open }) {
   const S = useStore(), t = useT(), groups = explainTerms(job);
   if (!groups.length) return null;
   const ui = S.ui || 'ko', n = groups.reduce((a, g) => a + g.items.length, 0);
-  return <details className="terms">
+  return <details className="terms" open={open || undefined}>
     <summary>{t('이 공고에서 헷갈리는 표현 풀어 보기')}<span className="terms-n" aria-hidden="true">{n}</span></summary>
     <p className="src">{t('공고에 적힌 말만 보고 풀어 줘요.')}</p>
     {groups.map(g => <div key={g.id} className="term-group">
@@ -109,7 +109,7 @@ function Panel({ title, name, onClose, foot, footClass, inline, children }) {
   return <section className="inspector" aria-label={name || title}><div className="sheethead"><h3>{title}</h3></div><div className="sheetbody">{children}</div>{foot && <div className={'sheetfoot' + (footClass ? ' ' + footClass : '')}>{foot}</div>}</section>;
 }
 /* 회사에 물어볼 것. 한국어 질문을 한 번에 복사해 회사에 보낼 수 있다 */
-function Ask({ items }) {
+export function Ask({ items }) {
   const t = useT(), box = useRef(null), [done, setDone] = useState('');
   const copy = async () => { const ok = await copyText(items.join('\n')); setDone(ok ? 'ok' : 'manual'); if (!ok) selectAll(box.current.querySelector('ul')); };
   return items?.length > 0 && <div ref={box}><List kind="ask" title={t('회사에 물어볼 것')} items={items} />
@@ -122,8 +122,7 @@ export function JobSheet({ m, inline }) {
   const oneStop = () => { if (!inline) set({ sheet: null }); oneStopDocs(); };
   return <Panel inline={inline} title={<span lang="ko">{p.title}</span>} name={p.title} onClose={close} footClass={picked && !inline ? 'stack' : undefined}
     foot={picked
-      ? (inline ? <><Btn main onClick={oneStop}>{t('서류 한 번에 만들기')}</Btn><Tag kind="ok">{t('고른 공고 ✓')}</Tag></>
-        : <><Btn main onClick={oneStop}>{t('서류 한 번에 만들기')}</Btn><Btn plain onClick={close}>{t('고른 공고 ✓')}</Btn></>)
+      ? <><Btn main onClick={() => go('plan')}>{t('지원 준비하기')}</Btn><Btn plain onClick={oneStop}>{t('서류 한 번에 만들기')}</Btn></>
       : <Btn main onClick={() => choose(p.id)}>{t('이 공고 고르기')}</Btn>}>
     <p className="mute" lang="ko">{[p.company, p.area, p.employment, payText(p.salary)].filter(Boolean).join(' · ')}</p>
     <p><Tag kind="mine">{ends(p.deadline)}</Tag> {p.korean && <><Tag>{t('한국어')} {koLang(t(p.korean))}</Tag> </>}{koLang(t(p.category))}</p>

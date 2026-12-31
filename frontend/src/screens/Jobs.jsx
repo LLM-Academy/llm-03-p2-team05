@@ -6,7 +6,7 @@ import { Columns2 } from 'lucide-react';
 import { Bar, Btn, Page, Status, Tag, TwoLang, useWide } from '../components/ui.jsx';
 import { Found, FEW, JobSheet, More, PasteSheet, asksVisa, useEnds, useJobs, whyOf } from '../components/jobparts.jsx';
 import { KeptDocs } from '../components/KeptDocs.jsx';
-import { askForPost, askedPost, chosen, compare, fits, go, linkUp, openCompare, showJobs } from '../flow.js';
+import { askForPost, askedPost, chosen, fits, go, linkUp, openCompare, showJobs } from '../flow.js';
 import { nearArea, payText, shortPay } from '../words.js';
 import { SHOW } from '../show.js';
 
@@ -55,7 +55,7 @@ export default function Jobs() {
     {!chosen(S) && S.sheet !== 'paste' && <Status />}
     <Board />
     {chosen(S) && <Bar stick top={(S.busy || S.err) && S.sheet !== 'paste' ? <Status /> : done ? <p className="barnote">{t('공고 질문에 답했습니다. 이제 맞춰 볼 수 있어요.')}</p> : null}>
-      <Btn main onClick={compare}>{t('이 공고와 맞춰 보기')}</Btn>
+      <Btn main onClick={() => go('plan')}>{t('지원 준비하기')}</Btn>
       {!done && <Btn className="qlink" onClick={askForPost}>{t('공고 질문 받기')}</Btn>}
     </Bar>}
   </Page>;
