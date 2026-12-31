@@ -69,7 +69,7 @@ export default function App() {
   /* 화면 언어를 바꾸면 대화 언어도 함께 바꾼다. 대화가 이미 있어도 헤더에서 ko/vi/zh/en을 고르면
      다음 질문이 바로 그 언어로 나오고, 질문의 한국어 뜻 줄은 화면 언어가 한국어일 때만 기본으로 켠다 */
   const talk = k => (boot.opt?.languages[k] ? k : 'ko');
-  const pickUi = k => set(s => { const l = talk(k); return { ui: k, lang: l, gloss: l === 'ko' }; });
+  const pickUi = k => set(s => { const l = talk(k); return { ui: k, lang: l, gloss: l === 'ko', qa: s.qa.map(x => ({ ...x, lang: x.lang || s.lang, show: l })) }; });
   /* 기다리는 동안에는 내용을 바꾸지 못하게 한다. 읽고 펼쳐 보는 것과 취소는 된다 */
   const hold = e => {
     if (!S.busy || !e.target.closest('button,input,textarea,select,label') || e.target.closest('.busy,summary,.x') || e.key === 'Tab') return;

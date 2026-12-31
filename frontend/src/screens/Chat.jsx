@@ -8,6 +8,7 @@ import { tr, written, TEXT } from '../text/index.js';
 import { on } from '../trial.js';
 import { answer, answered, finish, go, moreTalk, next, organize, retryLast } from '../flow.js';
 import { EXP_CHIPS, FRAMES, SPEECH_LANG } from '../chatExtras.js';
+import { shown } from '../questions.js';
 import dori from '../assets/dori.png';
 
 /* 몇 번째 질문인지. 서버는 처음 대화와 공고마다 최대 4개를 묻고 일찍 끝낼 수도 있어서, 남은 수가 아니라 "최대 4개"로 알린다.
@@ -77,14 +78,14 @@ export default function Chat({ opt }) {
     </div>
     {S.lang !== 'ko' && <label className="tick small" htmlFor="gloss"><input type="checkbox" id="gloss" checked={S.gloss} onChange={e => set({ gloss: e.target.checked })} /><span>{t('질문의 한국어 뜻도 보기')}</span></label>}
     <div className="chat" aria-live="polite">
-      {S.qa.map((x, i) => <div key={i} className="pair">
+      {S.qa.map((x, i) => { const q = shown(x, S.lang); return <div key={i} className="pair">
         {x.about && <span className="meta"><span className="metak">{t('공고에서')}</span><span lang="ko">{x.about}</span></span>}
-        <Dori ui={S.ui} no={on(2) && order(S.qa, i) > 0 && t(order(S.qa, i) === MAX ? '마지막 질문' : (x.posting ? '공고 질문 ' : '질문 ') + order(S.qa, i))}><div className="bubble q" lang={S.lang}>
-          {x.question}
-          {S.lang !== 'ko' && S.gloss && x.ko && <span className="ko" lang="ko">{x.ko}</span>}
-        </div></Dori>
+        <Dori ui={S.ui} no={on(2) && order(S.qa, i) > 0 && t(order(S.qa, i) === MAX ? '마지막 질문' : (x.posting ? '공고 질문 ' : '질문 ') + order(S.qa, i))}><div className="bubble q" lang={q.lang}>
+          {q.text}
+          {S.lang !== 'ko' && S.gloss && x.ko && x.ko !== q.text && <span className="ko" lang="ko">{x.ko}</span>}
+        </div>{q.late && !x.answer && <p className="src" role="status">{t('다음 질문부터 바뀐 언어로 나와요.')}</p>}</Dori>
         {x.answer && <div className="bubble a" lang={written(S.lang, x.answer)}><span className="sr">{t('내 답변 ')}{i + 1}</span>{x.answer}</div>}
-      </div>)}
+      </div>; })}
       {S.busy && <Dori ui={S.ui}><div className="bubble q typing" role="status" aria-label={t(S.busy)}><i /><i /><i /></div></Dori>}
     </div>
     <Status />

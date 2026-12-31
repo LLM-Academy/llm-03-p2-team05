@@ -31,7 +31,7 @@ export async function mockFetch(url, init = {}) {
   await wait(p === 'documents' ? 3500 : p === 'documents/one-pager' ? 900 : 500, sig);
   if (p !== 'postings/check' && p !== 'jobs/recommend' && b.consent !== true) return fail(403, 'no_consent', 'AI로 보내는 데 먼저 동의해야 합니다.');
   if (PRIVATE.test(JSON.stringify(b.qa || []))) return fail(422, 'private_info', '전화번호로 보이는 내용이 있습니다. 지우고 다시 보내 주세요.');
-  const ko = b.student?.language === 'ko', Q = q => (ko ? { ...q, text: q.ko } : q), facts = b.facts || [], first = facts.find(f => !f.posting)?.id || 'F1';
+  const ko = b.student?.language === 'ko', Q = q => (ko ? { ...q, text: q.ko, lang: 'ko' } : q), facts = b.facts || [], first = facts.find(f => !f.posting)?.id || 'F1';
   switch (p) {
     case 'interview/next': {
       if (!b.posting) { const n = b.qa.filter(x => !x.posting).length; return reply(200, n >= 3 ? { done: true } : { done: false, question: Q(n ? E.q2 : E.q1) }); }
