@@ -90,6 +90,20 @@ test('AI가 실패하면 규칙으로 정리하고, AI가 준 값도 쪽에 있�
   });
 });
 
+test('제목이 메뉴 이름뿐인 게시판: 글 제목을 쓰고, 메뉴 이름을 공고 제목으로 쓰지 않는다', async () => {
+  const board = title => `<html><head><title>공지사항</title></head><body><h1>커뮤니티</h1><div id="contents"><p>커뮤니티</p><p>대학생활</p><p>(붙임1) 채용설명회 홍보물 안내.png</p>${title}
+<p>참여기업: (주)가상은행</p><p>모집인원: 10명</p><p>지원자격: TOPIK 4급 이상</p><p>고용형태: 인턴</p><p>급여조건: 월 250만 원</p><p>주요업무: 외국인 고객 대상 홍보와 콘텐츠 제작</p><p>관심 있는 학생들의 많은 참여 바랍니다. 자세한 내용은 붙임 파일을 확인해 주세요. 문의는 국제교류부로 해 주세요.</p></div></body></html>`;
+  const named = '<p>[홍보] 「2027 외국인 유학생 채용설명회」 참가자 모집</p>', u = 'https://www.example.ac.kr/notice/1';
+  const read = (title, ai) => using({ ...(ai && { mode: 'claude', ai }), externalFetch: site({ [u]: reply(board(title)) }).fetch }, app => app.call('/api/jobs/parse-external', { consent: true, url: u }));
+  const noTitle = async t => (t === 'parse' ? { company: '가상은행', title: '', duties: '외국인 고객 대상 홍보와 콘텐츠 제작' } : null);
+  for (const ai of [undefined, noTitle]) {
+    const r = await read(named, ai);
+    assert.equal(r.status, 200, JSON.stringify(r.body)); assert.equal(r.body.job.title, '「2027 외국인 유학생 채용설명회」 참가자 모집');
+    const none = await read('', ai);
+    assert.equal(none.status, 422, JSON.stringify(none.body)); assert.equal(none.body.error.code, 'url_unread');
+  }
+});
+
 test('주소로 읽는 횟수를 다 쓰면 알려 주고, 붙여넣기는 계속 된다', async () => {
   await using({ externalFetch: site({ [URL1]: reply(PAGE) }).fetch, externalFetchLimit: 1 }, async app => {
     assert.equal((await app.call('/api/jobs/parse-external', { url: URL1 })).status, 200);

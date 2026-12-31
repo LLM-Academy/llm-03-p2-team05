@@ -87,7 +87,7 @@ const tidy = s => normalizeText(decodeEntities(s).replace(/[ \t\f\v\u00a0\u200b]
   .split('\n').map(l => { const p = l.split(PAIR); return p.length === 2 && p[0].trim() ? p[0].trim() + ': ' + p[1].trim() : p.map(x => x.trim()).filter(Boolean).join('\n'); }).join('\n')
   .replace(/\n{3,}/g, '\n\n').trim();
 
-const GENERIC = /^(?:공지\s*사항|채용\s*(?:정보|공고|안내)?(?:\s*상세)?|채용정보\s*상세검색|상세\s*(?:보기|내용)?|home|홈|게시판|메인)$/i;
+const GENERIC = /^(?:공지\s*사항|채용\s*(?:정보|공고|안내)?(?:\s*상세)?|채용정보\s*상세검색|상세\s*(?:보기|내용)?|home|홈|게시판|메인|커뮤니티|알림\s*마당|취업\s*(?:정보|게시판|공지)|(?:학사|일반|국제)\s*공지)$/i;
 /* 쪽 제목에서 공고 이름만. "채용정보 상세 | 일자리 찾기"처럼 메뉴 이름뿐이면 비운다 */
 export function pageTitle(html, h1 = '', text = '') {
   if (!text.slice(0, 600).includes(h1.trim())) h1 = ''; // 메뉴에 쓰인 큰 제목은 버린다
@@ -98,6 +98,11 @@ export function pageTitle(html, h1 = '', text = '') {
     if (first.length >= 4 && first.length <= 100 && !GENERIC.test(first)) return first;
   }
   return '';
+}
+/* 쪽 제목이 메뉴 이름뿐인 게시판(대학 공지 등)에서는 글 앞쪽의 "…모집", "…채용"이라고 적힌 줄이 제목이다 */
+export function headline(text) {
+  const line = text.split('\n').slice(0, 80).map(l => l.trim()).find(l => l.length >= 10 && l.length <= 120 && /채용|모집|구인|공채/.test(l) && !/[.!?]$|니다$|세요$|\.(?:pdf|hwpx?|docx?|png|jpe?g|zip)$/i.test(l) && !/^[^:：]{1,12}[:：]/.test(l));
+  return line ? line.replace(/^\[[^\]]{1,10}\]\s*/, '').slice(0, 100) : '';
 }
 export function pageText(html) {
   const src = String(html ?? '');
@@ -130,6 +135,7 @@ export async function readPostingPage(rawUrl, { fetchImpl, timeoutMs = 8000, max
   const page = await fetchExternalText(rawUrl, { fetchImpl, timeoutMs, maxBytes: PAGE_BYTES, guard: allowed, toText: html => { const p = pageText(html); title = p.title; return p.text; } });
   if (!page.ok) return page;
   if (!looksLikePosting(page.text)) return { ok: false, reason: 'not_posting' };
+  title ||= headline(page.text);
   const text = title && !page.text.includes(title) ? '공고 제목: ' + title + '\n' + page.text : page.text;
   return { ok: true, text: text.slice(0, max), title, finalUrl: page.finalUrl };
 }
