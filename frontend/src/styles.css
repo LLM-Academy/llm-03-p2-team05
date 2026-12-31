@@ -1052,7 +1052,7 @@ html[data-screen=documents] .doc-toolbar{margin:2px 0 10px}
 
 /* ========== 2단계 투트랙: 정규직·인턴 | 알바 안전 체크 · 1분 문자 ========== */
 /* 알바 화면도 머리(브랜드·언어·2탭)를 위에 붙여 둔다 */
-html[data-screen=alba] .site-head{position:sticky;top:0;z-index:8;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+html[data-screen=alba] .site-head{position:sticky;top:0;z-index:8;background:#fff}
 .tracks{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding-bottom:10px;width:100%;max-width:560px;margin-inline:auto}
 .tracks button{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:8px 12px;border-radius:999px;border:1.5px solid var(--line);background:#fff;color:var(--mute);font-size:15px;font-weight:700;line-height:1.3;text-align:center;word-break:keep-all;overflow-wrap:anywhere;transition:background .15s,border-color .15s,color .15s}
 .tracks button:hover:not(:disabled){background:var(--tint);color:var(--pth);border-color:#a9d3d6}
