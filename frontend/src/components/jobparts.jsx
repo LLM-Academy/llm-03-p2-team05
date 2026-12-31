@@ -84,10 +84,12 @@ export const asksVisa = m => (m.ask || []).some(x => /비자도 지원할 수 �
 export const FEW = 3;
 /* 지금 보여 줄 공고: 붙여넣은 공고(맨 위) > 추천 공고 > 누른 공고 > 고른 공고 > 첫 공고 */
 export function useJobs() {
-  const S = useStore(), r = S.rec;
-  const all = [...(S.pasted || []).map(p => ({ job: p, good: [], lacking: [], ask: [], recheck: false, link: null, pasted: true })), ...(r?.jobs || [])];
+  const S = useStore(), r = S.rec, more = r?.more || [];
+  /* 고른 공고가 '더 보기' 안에 있으면 거기까지 펼쳐 둔다 */
+  const open = Math.max(S.moreJobs || 0, more.findIndex(m => m.job.id === S.pick) + 1);
+  const all = [...(S.pasted || []).map(p => ({ job: p, good: [], lacking: [], ask: [], recheck: false, link: null, pasted: true })), ...(r?.jobs || []), ...more.slice(0, open)];
   const sheetJob = S.sheet?.startsWith('job:') && all.find(m => 'job:' + m.job.id === S.sheet);
-  return { r, sheetJob, all, shown: sheetJob || all.find(m => m.job.id === S.pick) || all[0], pasting: S.sheet === 'paste' || (chosen(S) && !S.job && !sheetJob) };
+  return { r, sheetJob, all, open, hidden: Math.max(0, more.length - open), shown: sheetJob || all.find(m => m.job.id === S.pick) || all[0], pasting: S.sheet === 'paste' || (chosen(S) && !S.job && !sheetJob) };
 }
 export function useEnds() {
   const t = useT();
@@ -125,14 +127,19 @@ export function JobSheet({ m, inline }) {
       : <Btn main onClick={() => choose(p.id)}>{t('이 공고 고르기')}</Btn>}>
     <p className="mute" lang="ko">{[p.company, p.area, p.employment, payText(p.salary)].filter(Boolean).join(' · ')}</p>
     <p><Tag kind="mine">{ends(p.deadline)}</Tag> {p.korean && <><Tag>{t('한국어')} {koLang(t(p.korean))}</Tag> </>}{koLang(t(p.category))}</p>
-    {p.duties && <p lang="ko">{p.duties}</p>}
-    {p.requirements && <Lines kind="ask" title={t('자격 요건')} text={p.requirements} />}
-    {p.preferences && <Lines kind="mine" title={t('우대 사항')} text={p.preferences} />}
     {m.recheck && <p className="note"><b>{t('다시 확인 필요. ')}</b>{t('팀이 확인한 지 오래된 공고입니다. 아직 모집 중인지 원래 공고에서 먼저 보세요.')}</p>}
+    {/* 가장 궁금한 것부터: 내 조건으로 지원할 수 있는지, 무엇을 물어봐야 하는지 */}
+    {m.good.length + m.lacking.length + m.ask.length > 0 && <section className="can"><h4>{t('지원할 수 있나요?')}</h4>
+      <List kind="ok" title={t('맞는 점')} items={m.good} />
+      <List kind="bad" title={t('부족한 점')} items={m.lacking} />
+      <Ask key={p.id} items={m.ask} />
+      <p className="src">{t('추천은 합격이나 비자 허가를 뜻하지 않아요.')}</p></section>}
+    {p.duties && <p lang="ko">{p.duties}</p>}
+    {/* 붙여넣은 공고는 맞춰 본 결과가 아직 없어 자격 요건을 펼쳐 둔다 */}
+    {(p.requirements || p.preferences) && <details key={'req' + p.id} className="terms" open={m.pasted || undefined}><summary>{t('자격 요건·우대 사항 보기')}</summary>
+      {p.requirements && <Lines kind="ask" title={t('자격 요건')} text={p.requirements} />}
+      {p.preferences && <Lines kind="mine" title={t('우대 사항')} text={p.preferences} />}</details>}
     <KoreanBox job={p} />
-    <List kind="ok" title={t('맞는 점')} items={m.good} />
-    <List kind="bad" title={t('부족한 점')} items={m.lacking} />
-    <Ask key={p.id} items={m.ask} />
     {l && <div className="list"><Tag kind="mine">{t('내 경험과 이어지는 점')}</Tag><p><TwoLang native={l.native} ko={l.ko} /></p>
       <ul className="refs">{l.refs.map(k => { const f = S.facts.find(x => x.id === k); return f && <li key={k}><b>{t('내 답변 ')}{f.answer}</b><span lang={written(S.lang, f.quote)}>“{f.quote}”</span></li>; })}</ul></div>}
     {(p.benefits || p.workDays) && <details className="terms"><summary>{t('복리 후생·근무 시간 보기')}</summary>

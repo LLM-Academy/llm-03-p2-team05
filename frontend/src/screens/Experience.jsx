@@ -39,8 +39,8 @@ export default function Experience() {
     </ul>
     <div className="row"><Btn small onClick={() => tellMore()}>＋ {t('더 말하기')}</Btn></div>
     {ed !== null && S.facts[ed] && <FixSheet f={S.facts[ed]} onSave={v => fixFact(ed, v)} onClose={() => setEd(null)} />}
-    <Status />
-    <Bar>
+    {/* 경험이 많아도 다음 버튼이 늘 보이게 아래에 붙여 둔다. 진행·오류 안내도 버튼 위에 보인다 */}
+    <Bar stick top={S.busy || S.err ? <Status /> : null}>
       {chosen(S) && <Btn off={!on} onClick={showJobs}>{t('다른 공고')}</Btn>}
       {chosen(S) ? <Btn main off={!on} onClick={compare}>{t('고른 공고와 맞춰 보기')}</Btn> : <Btn main off={!on} onClick={showJobs}>{t('맞는 부산 공고 보기')}</Btn>}
     </Bar>

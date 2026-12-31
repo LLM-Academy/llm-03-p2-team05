@@ -1,24 +1,29 @@
-/* S4 공고: 추천 최대 3개 + 직접 붙여넣은 공고. 카드에는 고를 때 필요한 것만 두고, 자세한 내용은 눌러서 본다.
+/* S4 공고: 순위가 높은 3개 + '더 보기'로 나머지 맞는 공고 + 직접 붙여넣은 공고. 카드에는 고를 때 필요한 것만 두고, 자세한 내용은 눌러서 본다.
    상세와 붙여넣기는 components/jobparts.jsx에 있다 */
+import { useRef } from 'react';
 import { set, useStore, useT } from '../store.js';
 import { Columns2 } from 'lucide-react';
 import { Bar, Btn, Page, Status, Tag, TwoLang, useWide } from '../components/ui.jsx';
 import { Found, FEW, JobSheet, More, PasteSheet, asksVisa, useEnds, useJobs, whyOf } from '../components/jobparts.jsx';
 import { KeptDocs } from '../components/KeptDocs.jsx';
-import { askForPost, askedPost, chosen, compare, go, linkUp, openCompare, showJobs } from '../flow.js';
+import { askForPost, askedPost, chosen, compare, fits, go, linkUp, openCompare, showJobs } from '../flow.js';
 import { nearArea, payText, shortPay } from '../words.js';
 import { SHOW } from '../show.js';
 
+/* '더 보기'를 한 번 누를 때 나오는 수. 한꺼번에 다 펼치면 휴대폰에서 너무 길어진다 */
+const STEP = 5;
 /* 목록과 상세가 나란히. 좁은 화면에서는 상세가 창으로 뜬다 */
 function Board() {
-  const S = useStore(), t = useT(), ends = useEnds(), wide = useWide(), { r, sheetJob, all, shown, pasting } = useJobs();
+  const S = useStore(), t = useT(), ends = useEnds(), wide = useWide(), { r, sheetJob, all, open, hidden, shown, pasting } = useJobs(), rows = useRef(null);
+  /* 누른 버튼이 사라지므로 새로 나온 첫 공고로 옮겨 준다(키보드·화면 읽기 프로그램) */
+  const showMore = () => { const n = all.length; set({ moreJobs: open + STEP }); setTimeout(() => rows.current?.children[n]?.querySelector('button')?.focus(), 0); };
   return <>
     <div className="aj slim">
       <div className="col">
         <div className="linkrow"><Btn small plain onClick={() => go('profile')}>{t('조건 바꾸기')}</Btn>
           {r.jobs.length > 0 && r.link !== 'done' && <Btn small plain onClick={linkUp}>{t('내 경험과 이어지는 점 보기')} ›</Btn>}
           {SHOW.compare && r.jobs.length > 1 && <Btn small plain className="withicon" onClick={openCompare}><Columns2 size={16} aria-hidden="true" />{t('두 공고 나란히 비교')}</Btn>}</div>
-        <ul className="rows">{all.map(m => { const p = m.job, on = wide && !pasting && shown?.job.id === p.id, why = whyOf(m, t), visa = asksVisa(m); return <li key={p.id} className="jobcard">
+        <ul className="rows" ref={rows}>{all.map(m => { const p = m.job, on = wide && !pasting && shown?.job.id === p.id, why = whyOf(m, t), visa = asksVisa(m); return <li key={p.id} className="jobcard">
           <button type="button" className={'ro' + (on ? ' on' : '')} aria-pressed={wide ? on : undefined} onClick={() => set({ sheet: 'job:' + p.id })}>
             <span className="r"><span lang="ko">{[p.company, nearArea(p.area)].filter(Boolean).join(' · ')}</span><span className={p.deadline ? '' : 'warn'}>{ends(p.deadline)}</span></span>
             <b className="rt" lang="ko">{p.title}</b>
@@ -27,6 +32,7 @@ function Board() {
             {(S.pick === p.id || m.pasted || m.recheck || visa || m.lacking.length > 0) && <span className="tags">{S.pick === p.id && <Tag kind="ok">{t('고른 공고')}</Tag>}{m.pasted && <Tag kind="mine">{t('붙여넣은 공고')}</Tag>}{m.recheck && <Tag kind="ask">{t('다시 확인 필요')}</Tag>}{visa && <Tag kind="ask">{t('비자는 회사에 물어보기')}</Tag>}{m.lacking.length > 0 && <Tag kind="bad">{t('부족한 점 ')}{m.lacking.length}</Tag>}</span>}
           </button>
         </li>; })}</ul>
+        {hidden > 0 && <Btn className="morejobs" onClick={showMore}>{t('공고 더 보기 (' + hidden + '개 남음)')}</Btn>}
         {r.jobs.length < FEW && <Found />}
         <More />
       </div>
@@ -42,7 +48,7 @@ export default function Jobs() {
   if (!r) return <Page wide title={t('맞는 부산 공고')}>{!S.busy && <p>{t('지금 조건으로 공고를 다시 찾아 주세요.')}</p>}<Status />
     <Bar>{!S.busy && <><Btn onClick={() => go('experience')}>{t('경험 확인으로')}</Btn><Btn onClick={() => set({ sheet: 'paste' })}>{t('다른 공고 붙여넣기')}</Btn><Btn main onClick={showJobs}>{t('공고 다시 찾기')}</Btn></>}</Bar>
     {S.sheet === 'paste' && <PasteSheet />}</Page>;
-  const n = r.jobs.length, real = r.source === 'real';
+  const n = fits(r).length, real = r.source === 'real';
   return <Page wide tight={!wide} title={!n ? t('지금 조건에 맞는 공고가 없습니다') : t('조건에 맞는 부산 공고 ' + n + '개')}
     sub={real ? r.date && t('{date} 기준 · 지원 전 원문 마감일 확인').replace('{date}', r.date) : <span className="tag ask demo-tag">{t('가상 공고예요. 실제 채용이 아니에요.')}</span>}>
     <KeptDocs />

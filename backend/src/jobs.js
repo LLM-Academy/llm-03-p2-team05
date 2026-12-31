@@ -314,7 +314,7 @@ export function recommend(jobs, s, day = today(), stale = STALE) {
   const end = m => (/^\d/.test(m.job.deadline || '') ? m.job.deadline : '9');
   const fit = all.filter(m => !m.blocked.length).sort((a, b) => score(b) - score(a) || end(a).localeCompare(end(b)));
   return {
-    top: fit.slice(0, 3), fit: fit.length, total: jobs.length,
+    top: fit.slice(0, 3), rest: fit.slice(3), fit: fit.length, total: jobs.length,
     near: all.filter(m => m.blocked.length === 1 && !/마감|희망|경력|확인한 지|국적/.test(m.blocked[0]))
   };
 }

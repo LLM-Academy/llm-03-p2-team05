@@ -14,7 +14,7 @@ export const fresh = (ui = 'ko', lang = 'ko') => ({
   /* 대화와 경험. 질문 아래 한국어 뜻 줄(gloss)은 화면 언어가 한국어일 때만 기본으로 켠다 */
   qa: [], draft: '', gloss: ui === 'ko', asking: false, facts: [],
   /* 공고 */
-  rec: null, pick: null, job: null, text: '', pasteUrl: '', warn: [], sheet: null,
+  rec: null, pick: null, job: null, text: '', pasteUrl: '', warn: [], sheet: null, moreJobs: 0, // moreJobs: 공고 목록의 '더 보기'로 더 펼친 수
   /* pasted: 직접 붙여넣어 정리한 공고(맨 앞이 최신). autoJobs: 대화의 경험에서 자동으로 더한 희망 직무, autoOff: 사용자가 빼서 다시 더하지 않을 분야 */
   pasted: [], autoJobs: [], autoOff: [],
   /* alba: 알바 안전 체크(#alba)에 붙여넣은 글과 고른 조건. 서버로 보내지 않는다. talkDone: 질문이 끝나 '경험 확인하기'를 누르기 전 상태 */

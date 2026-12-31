@@ -176,12 +176,14 @@ export const startChat = step(async () => {
 });
 
 /* ---------- 공고 ---------- */
+/* 조건에 맞는 공고 전부: 순위가 높은 3개(jobs)와 '더 보기'로 나오는 나머지(more) */
+export const fits = r => [...(r?.jobs || []), ...(r?.more || [])];
 /* 규칙으로 고른 공고를 먼저 보여 주고, 경험과 이어지는 점은 학생이 누르면 채운다 */
 export const showJobs = step(async () => {
   const r = await call('jobs/recommend', { facts: [] }, '맞는 공고를 찾고 있습니다', showJobs);
   if (!r) return;
-  const S = get(), gone = S.job && S.job.source !== 'pasted' && !r.jobs.some(j => j.job.id === S.pick);
-  set({ rec: r, screen: 'jobs', ...(gone ? { ...away(S), pick: null, job: null } : {}) });
+  const S = get(), gone = S.job && S.job.source !== 'pasted' && !fits(r).some(j => j.job.id === S.pick);
+  set({ rec: r, moreJobs: 0, screen: 'jobs', ...(gone ? { ...away(S), pick: null, job: null } : {}) });
 });
 export const linkUp = step(async () => {
   const r = await call('jobs/recommend', { facts: confirmed() }, '내 경험과 이어지는 점을 찾고 있습니다', linkUp);
@@ -191,7 +193,7 @@ export const linkUp = step(async () => {
 });
 export function choose(id, text = '') {
   const S = get();
-  const job = S.rec?.jobs.find(j => j.job.id === id)?.job || (S.pasted || []).find(j => j.id === id) || null;
+  const job = fits(S.rec).find(j => j.job.id === id)?.job || (S.pasted || []).find(j => j.id === id) || null;
   set({ qa: S.qa.filter(x => x.answer), pick: id, job, text, warn: [], questions: [], asking: false, ...away(S), err: null, sheet: id === 'own' ? 'paste' : null });
 }
 /* 공고 직접 붙여넣기: 본문(100자 이상)과 원문 링크(선택)를 보내 공고 객체로 정리하고, 목록 맨 위에 골라 둔 채로 더한다 */

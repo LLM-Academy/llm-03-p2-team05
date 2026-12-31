@@ -101,6 +101,9 @@ test('한국어 칸: 빈 값, 자유로운 서술, "TOPIK 4급 이상" 모두 �
   assert.equal(r.total, 49);
   assert.ok(r.top.length > 0 && r.top.length <= 3);
   assert.ok(r.top.every(m => !m.blocked.length));
+  assert.ok(r.rest.length > 0 && r.rest.every(m => !m.blocked.length), '3개를 넘는 맞는 공고도 나머지로 준다');
+  assert.equal(r.top.length + r.rest.length, r.fit, '화면에 보이는 전체 수와 실제로 볼 수 있는 공고 수가 같다');
+  assert.equal(new Set([...r.top, ...r.rest].map(m => m.job.id)).size, r.fit, '같은 공고가 두 번 나오지 않는다');
 });
 
 test('칸 순서가 바뀌거나 모르는 칸이 더 붙거나 BOM이 있어도 실제 공고를 같은 값으로 읽는다', () => {

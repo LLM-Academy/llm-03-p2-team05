@@ -75,8 +75,7 @@ export default function Fit() {
     </div>)}
     {S.questions.length < 5 && <div className="row"><Btn small onClick={() => set(s => ({ questions: [...s.questions, { text: '', limit: '' }] }))}>＋ {S.questions.length ? t('문항 더 넣기') : t('회사 문항 넣기')}</Btn></div>}
     </details>
-    <Status />
-    <Bar>
+    <Bar stick top={S.busy || S.err ? <Status /> : null}>
       {S.refit && <Btn onClick={() => set({ refit: false, screen: 'documents' })}>{t('쓰던 서류로')}</Btn>}
       <Btn main off={facts.length > 0 && !S.main.length} onClick={() => (S.refit ? write('letter') : oneStopDocs())}>{S.refit ? t('자기소개서 다시 쓰기') : t('서류 만들기')}</Btn>
     </Bar>
