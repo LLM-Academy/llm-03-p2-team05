@@ -27,13 +27,26 @@ export function ungrounded(s, src) {
   return '';
 }
 
-export function privateInfo(s) {
+/* 국제 전화(+84, +82 …), 한국 휴대폰·유선, 베트남 휴대폰(0으로 시작하는 10자리) */
+const INTL = /\+\s?\d(?:[\s().-]?\d){7,13}(?!\d)/;
+const PHONES = [INTL, /01\d[\s-]?\d{3,4}[\s-]?\d{4}/, /(?<!\d)0\d{1,2}[)-]\s?\d{3,4}-\d{4}(?!\d)/, /(?<!\d)0[35789]\d{1,2}[\s.-]?\d{3}[\s.-]?\d{3,4}(?!\d)/];
+/* 여권번호: 영문 1~2자와 숫자 7~8자(베트남, 중국, 한국 옛 번호), 한국 새 번호 M123A4567. 소문자는 앞에 여권이라는 말이 있을 때만 본다 */
+const PASSPORTS = [/(?<![A-Za-z0-9])(?:[A-Z]{1,2}\d{7,8}|[A-Z]\d{3}[A-Z]\d{4})(?![A-Za-z0-9])/, /(?:여권|passport|hộ chiếu|护照)[^\d\n]{0,20}\d{7,9}(?!\d)/i];
+/* 계좌·카드번호: 계좌라는 말 뒤의 긴 숫자, 또는 줄표로 이은 11자리 이상. 2024-03-01-2024-05-01 같은 기간은 뺀다 */
+const ACCOUNT_WORD = /(?:계좌|account\s*(?:no|number)|số tài khoản|stk|账号|账户)[^\d\n]{0,20}\d[\d\s-]{7,}\d/i;
+const DASHED = /(?<![\d-])\d{2,6}(?:-\d{2,8}){2,3}(?![\d-])/g;
+const account = s => ACCOUNT_WORD.test(s) || (s.match(DASHED) || []).some(x => !/^(?:19|20)\d\d-/.test(x) && x.replace(/-/g, '').length >= 11);
+export function privateInfo(v) {
+  /* 전각 숫자(０１０)도 잡는다 */
+  const s = String(v).normalize('NFKC');
   if (/\d{6}\s*-?\s*[1-8]\d{6}/.test(s)) return '외국인등록번호';
-  if (/01\d[\s-]?\d{3,4}[\s-]?\d{4}/.test(s)) return '전화번호';
+  if (PHONES.some(r => r.test(s))) return '전화번호';
   if (/[^\s@]+@[^\s@]+\.[^\s@]+/.test(s)) return '이메일';
+  if (PASSPORTS.some(r => r.test(s))) return '여권번호';
+  if (account(s)) return '계좌번호';
   return '';
 }
-export const mask = s => s.replace(/\d{6}\s*-?\s*[1-8]\d{6}/g, '(지움)').replace(/0\d{1,2}[\s)-]?\d{3,4}[\s-]?\d{4}/g, '(연락처 지움)').replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, '(이메일 지움)');
+export const mask = s => s.replace(/\d{6}\s*-?\s*[1-8]\d{6}/g, '(지움)').replace(new RegExp(INTL, 'g'), '(연락처 지움)').replace(/0\d{1,2}[\s)-]?\d{3,4}[\s-]?\d{4}/g, '(연락처 지움)').replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, '(이메일 지움)');
 
 /* 학생 조건 S5의 이름. 자격증 이름이 있으면 "자격과 도구", 도구·기술만 있으면 "사용 기술" */
 const CERT = /(기사|기능사|기능장|산업기사|자격증|면허|자격|컴퓨터활용능력|컴활|워드프로세서|한국사능력검정|TOEIC|토익|OPIc|오픽|토플|TOEFL|IELTS|MOS)/i;

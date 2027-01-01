@@ -3,5 +3,6 @@
 export const SHOW = {
   compare: false,  // 두 공고 나란히 비교(#compare)
   onePager: false, // 서류의 '1장 제안'
-  culture: false   // 서류의 '나라별 이력서와 다른 점'
+  culture: false,  // 서류의 '나라별 이력서와 다른 점'
+  alba: false      // 알바 안전 체크(#alba)와 시작 화면의 두 탭. 취업 서류 흐름에 집중하려고 숨겼다
 };

@@ -17,6 +17,12 @@ test('문장마다 근거를 검사한다', () => {
 test('개인정보를 찾고 공고의 연락처를 지운다', () => {
   assert.equal(privateInfo('제 번호는 010 1234 5678'), '전화번호'); assert.equal(privateInfo('990101-5123456'), '외국인등록번호'); assert.equal(privateInfo('a@b.com'), '이메일');
   assert.equal(privateInfo('하루에 120인분, 2025-2026년'), '');
+  /* 유학생이 적을 만한 번호: 국제 전화, 베트남 휴대폰, 유선, 여권, 계좌 */
+  for (const x of ['+84 912 345 678', '+82 10-1234-5678', '+84912345678', '0912 345 678', '0912345678', '051-123-4567', '０１０-１２３４-５６７８']) assert.equal(privateInfo('연락처는 ' + x + '입니다'), '전화번호', x);
+  for (const x of ['여권 C1234567', 'Hộ chiếu: B12345678', 'EA1234567', 'M123A4567', '여권번호는 c1234567']) assert.equal(privateInfo(x), '여권번호', x);
+  for (const x of ['110-123-456789', '계좌 1101 2345 6789', 'số tài khoản 0071000123456', '1234-5678-9012-3456']) assert.equal(privateInfo(x), '계좌번호', x);
+  /* 경험에 흔히 나오는 숫자는 막지 않는다 */
+  for (const x of ['2025-03-02부터 2025-08-31까지', '2024-03-2025-02', '2024.03.01-2024.05.01', '매출 1,200,000원, 손님 300명', 'TOPIK 5급, ISO 9001', '2023년 3월 ~ 2024년 12월', '학점 3.85/4.5', '하루 200~300잔, 09:00-18:00', 'Excel 2019, Python 3.12', '팔로워 12000명 늘었고 조회수 35000000회']) assert.equal(privateInfo(x), '', x);
   assert.ok(!/\d{4}|@/.test(mask('문의 051-123-4567, hr@example.com')));
 });
 test('인용이 답변에 있는지 확인한다', () => { assert.ok(quoteFound('Bán hết 120 phần', 'Chúng tôi bán hết 120 phần.')); assert.ok(!quoteFound('200 phần', 'bán hết 120 phần')); assert.ok(!quoteFound('.', 'a.')); });

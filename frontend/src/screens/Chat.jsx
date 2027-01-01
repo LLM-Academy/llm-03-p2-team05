@@ -103,7 +103,7 @@ export default function Chat({ opt }) {
       {SR && <button type="button" className={'mic' + (micOn ? ' on' : '')} aria-pressed={micOn} aria-label={micOn ? t('음성 입력 멈추기') : t('음성으로 말하기')} onClick={toggleMic}>{micOn ? <MicOff size={20} aria-hidden="true" /> : <Mic size={20} aria-hidden="true" />}</button>}
       <button type="button" onClick={send} className="main send" disabled={!S.draft.trim()} aria-label={t('답변 보내기')}>↑</button>
       </div></div>
-      <p className="src">{S.draft.length > 1500 && [...S.draft].length + ' / 2000 · '}{t('이름, 전화번호, 이메일, 외국인등록번호는 적지 마세요.')}</p>
+      <p className="src">{S.draft.length > 1500 && [...S.draft].length + ' / 2000 · '}{t('이름, 전화번호, 이메일, 여권번호, 외국인등록번호는 적지 마세요.')}{SR && ' ' + t('음성은 브라우저 회사(크롬은 Google)로 전해질 수 있어요.')}</p>
       {(micOn || micMsg) && <p className="src micmsg" role="status">{micOn ? t('듣고 있어요. 말해 주세요…') : micMsg}</p>}
     </form></div>}
     {/* 아래에 붙는 입력칸 밖에 두어, 키보드가 올라와도 자리를 차지하지 않는다 */}

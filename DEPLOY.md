@@ -38,6 +38,7 @@
    - 모국어로 시작 → 경험 3문항 → 공고 → 서류 1편이 실제 AI로 끝까지 되는지 한 번 해 본다.
 
 ### 환경 변수를 바꿨을 때
+- 서버 주소를 바꾸면 `frontend/public/_headers`의 `connect-src`도 같은 주소로 바꾼다. 안 바꾸면 브라우저가 서버 연결을 막는다.
 - `VITE_API_BASE`는 **빌드 인자**다. Cloudflare에서 바꿨으면 **다시 배포(Deploy)** 해야 화면에 반영된다.
 - 로컬에서 빌드해 `dist/`를 직접 올릴 때: `cd frontend && VITE_API_BASE=https://<서비스>.onrender.com npm run build`
 
@@ -45,6 +46,7 @@
 
 - `GET /`는 기본으로 JSON 상태만 돌려준다. 옛 vanilla 화면(`backend/public/`, 비자 신호등·회사 확인 포함)은 `SERVE_LEGACY_UI=true`일 때만 나온다.
 - `POST /api/jobs/analyze-external`(외부 공고 주소 분석)은 보완 기획안에서 제외해 기본으로 닫혀 있다. 로컬에서 볼 때만 `ENABLE_EXTERNAL_ANALYZE=true`. 화면의 '공고 주소'로 가져오기는 이것과 별개인 `POST /api/jobs/parse-external`이고 늘 열려 있다.
+- 같은 사람인지는 Cloudflare가 적는 `Cf-Connecting-Ip`로 센다. 서버를 Cloudflare 뒤가 아닌 곳으로 옮기면 `backend/src/ai.js`의 `clientIP`를 그곳에 맞게 고쳐야 한다.
 - AI 호출은 같은 IP에서 1분 60회·하루 180회, 서버 전체로 하루 200회(`AI_DAILY_LIMIT`)까지다. 넘으면 429 `ai_limit`이 오고 서버 전체 한도는 줄지 않는다.
 - AI 키가 비어 있으면 서버는 시작할 때 이유를 알려 주고 멈춘다. 키 없이 화면만 볼 때는 `AI=fake`.
 

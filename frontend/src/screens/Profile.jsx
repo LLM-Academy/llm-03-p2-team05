@@ -3,8 +3,9 @@
    S.pf는 몇 번째 질문인지, S.asked는 학생이 직접 답한 질문이다. 처음부터 들어 있는 예시값을 학생의 답처럼 보이지 않게 구분한다 */
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Check, Factory, FileText, GraduationCap, Languages, Megaphone, Monitor, ShoppingBag, Wrench } from 'lucide-react';
-import { get, set, useStore, useT } from '../store.js';
+import { AGREE_OF, get, set, useStore, useT } from '../store.js';
 import { LANGS } from '../text/index.js';
+import { AbroadList } from '../components/Privacy.jsx';
 import { NoTalk } from '../components/NoTalk.jsx';
 import { DoriSay, QuizTop, warmDori } from '../components/Dori.jsx';
 import { Bar, Btn, Status } from '../components/ui.jsx';
@@ -122,12 +123,12 @@ export default function Profile({ opt }) {
     <Status />
     <Bar stick top={<div className="consent-box">
       <label className="tick consent" htmlFor="agree">
-        <input type="checkbox" id="agree" checked={S.agree} onChange={e => set({ agree: e.target.checked, err: null })} />
-        <span>{t('외부 AI로 내 조건·답변·고른 공고를 보내는 데 동의합니다.')}</span>
+        <input type="checkbox" id="agree" checked={S.agree} onChange={e => set({ agree: e.target.checked, agreeOf: AGREE_OF, err: null })} />
+        <span>{t('내 조건·답변·고른 공고를 해외(싱가포르 서버, 미국 AI 회사 Anthropic)로 보내는 데 동의합니다.')}</span>
       </label>
       <details className="consent-more">
         <summary>{t('자세히')}</summary>
-        <p>{t('글을 만들기 위해 내 조건과 답변, 고른 공고가 외부 AI로 전송되고 AI 회사가 일정 기간 보관할 수 있다는 데 동의합니다. 이름, 연락처, 외국인등록번호는 적지 않겠습니다.')}</p>
+        <AbroadList />
       </details>
     </div>}>
       <Btn main className="tc" off={!S.agree} onClick={startChat}>{talked ? t('대화 이어 가기') : t('대화 시작하기')}</Btn>

@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
+import net from 'node:net';
 import { guessLang, validLang } from './lang.js';
 
 /* AI를 부르는 곳은 이 파일뿐이다. ai(task, { system, user, schema, input }, signal) → 형식에 맞는 객체 */
@@ -6,8 +7,11 @@ export class AIError extends Error { constructor(code, detail) { super(detail ||
 
 /* 요청마다 IP를 담아 둔다. app.js가 요청을 받을 때 여기에 IP를 넣고, withIPLimit이 읽는다 */
 export const requestMeta = new AsyncLocalStorage();
-/* 프록시(Render) 뒤에서는 X-Forwarded-For의 첫 IP가 실제 사용자다. 없으면 소켓 주소 */
+/* 배포한 서버(Render)는 Cloudflare 뒤에 있다. Cf-Connecting-Ip는 Cloudflare가 적으므로 이것을 먼저 쓴다.
+   X-Forwarded-For는 Cf-Connecting-Ip가 없을 때만 본다. 둘 다 없으면 소켓 주소 */
 export function clientIP(headers = {}, socket) {
+  const cf = String(headers['cf-connecting-ip'] || '').trim();
+  if (net.isIP(cf)) return cf;
   const first = String(headers['x-forwarded-for'] || '').split(',')[0].trim();
   return (first || socket?.remoteAddress || 'unknown').replace(/^::ffff:/, '');
 }
@@ -111,8 +115,9 @@ export function withIPLimit(ai, { perMin = 20, perDay = 60, now = () => Date.now
     let e = seen.get(ip);
     if (!e || e.day !== day) { e = { minute, minCount: 0, day, dayCount: 0 }; seen.set(ip, e); }
     if (e.minute !== minute) { e.minute = minute; e.minCount = 0; }
-    if (e.minCount >= perMin) throw new AIError('ai_limit', 'ip min ' + ip);
-    if (e.dayCount >= perDay) throw new AIError('ai_limit', 'ip day ' + ip);
+    /* 이 글은 서버 기록에 남으므로 IP를 적지 않는다 */
+    if (e.minCount >= perMin) throw new AIError('ai_limit', '같은 IP 1분 제한');
+    if (e.dayCount >= perDay) throw new AIError('ai_limit', '같은 IP 하루 제한');
     e.minCount++; e.dayCount++;
     if (++calls % 500 === 0) for (const [k, v] of seen) if (v.day !== day) seen.delete(k);
     return ai(...a);

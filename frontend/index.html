@@ -12,9 +12,9 @@
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://busan-job-buddy.pages.dev/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<!-- 글꼴 주소가 막히거나 느린 곳에서도 화면이 먼저 나오게, 글꼴은 다 받은 뒤에 입힌다 -->
-<link rel="stylesheet" media="print" onload="this.media='all'" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=Noto+Sans+KR:wght@400;600;700;800&display=swap">
+<!-- 글꼴 주소가 막히거나 느린 곳에서도 화면이 먼저 나오게, 글꼴은 다 받은 뒤에 입힌다(src/main.jsx). 보안 설정(public/_headers)이 태그 안의 onload를 막으므로 여기에 적지 않는다 -->
+<link rel="stylesheet" media="print" data-font href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" media="print" data-font href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=Noto+Sans+KR:wght@400;600;700;800&display=swap">
 </head>
 <body>
 <div id="root"></div>
