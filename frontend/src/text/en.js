@@ -27,6 +27,8 @@ export default {
   /* ---------- 공고 자세히 보기, 공고 붙여넣기 ---------- */
   '마감일 확인 필요': 'Check the deadline',
   '상시 채용': 'Always open',
+  '채용되면 마감': 'Open until filled',
+  '공고에는 #월 #일까지라고 걸려 있지만, 사람을 뽑으면 더 일찍 닫힐 수 있어요.': 'The listing says $1/$2, but it can close earlier once someone is hired.',
   '이 공고 고르기': 'Choose this job',
   '다시 확인 필요. ': 'Needs rechecking. ',
   '팀이 확인한 지 오래된 공고입니다. 아직 모집 중인지 원래 공고에서 먼저 보세요.': 'Our team checked this posting a while ago. See the original posting first to confirm it is still open.',
@@ -908,6 +910,7 @@ export default {
   '다시 왔네! 이제 #개만 하면 돼. 이어서 하자.': 'You are back! Steps left: $1. Let’s keep going.',
   '벌써 #개 끝났어! 이제 #개 남았어.': 'Steps done: $1! Steps left: $2.',
   '상시 채용은 사람을 뽑으면 일찍 끝날 수 있어. 오늘 시작하자!': 'An always-open job can close early once they hire. Let’s start today!',
+  '사람을 뽑으면 바로 닫히는 공고야. 오늘 시작하자!': 'This job closes as soon as they hire someone. Let’s start today!',
   '마감일이 안 적힌 공고야. 원래 공고에서 마감일부터 확인하자.': 'This posting has no deadline. Let’s check the original posting first.',
   '마감까지 할 일을 #개로 나눠 봤어. 하나씩 같이 하자!': 'I split the work before the deadline into $1 steps. Let’s do them one by one!',
   /* ---------- 지원서 칸 채우기 ---------- */

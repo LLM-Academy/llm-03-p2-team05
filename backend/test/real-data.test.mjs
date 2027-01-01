@@ -171,6 +171,12 @@ test('오늘(2026-12-31) 기준으로 거르면 모집 중 44건만 남고, 마�
   assert.equal(loadJobs(realCsv).jobs.length, 49);
   assert.equal(loadJobs(realCsv).excluded, undefined);
 
+  /* 채용되면 닫히는 공고 12건: 걸린 날짜가 있으면 그날까지만 보여 주되, 정해진 마감일이 아니라고 표시한다 */
+  const filling = jobs.filter(j => j.untilFilled);
+  assert.deepEqual(filling.map(j => j.id), ['real16', 'real17', 'real25', 'real29', 'real32', 'real33', 'real36', 'real37', 'real42', 'real44', 'real45', 'real46']);
+  assert.deepEqual(filling.filter(j => !j.deadline).map(j => j.id), ['real16', 'real17']);
+  assert.equal(byId('real25').deadline, '2027-02-27');
+
   assert.equal(isOpen({ deadline: '상시' }, '2099-01-01'), true, '상시 채용은 날짜가 지나도 남는다');
   assert.equal(isOpen({ deadline: null }, '2099-01-01'), true, '마감일이 비어 있으면 거르지 않는다');
   assert.equal(isOpen({ deadline: '2026-12-31' }, '2026-12-31'), true);

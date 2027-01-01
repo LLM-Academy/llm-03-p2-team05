@@ -26,13 +26,14 @@ export function planSteps(done) {
   return STEPS.map(key => ({ key, done: !!done[key], now: key === now }));
 }
 /* 도리가 할 말의 종류. 급한 것부터 고른다. back: 다른 날에 다시 들어왔는지 */
-export function dorisMood({ deadline, left, finished, applied, back }) {
+export function dorisMood({ deadline, untilFilled, left, finished, applied, back }) {
   if (applied) return 'applied';
   if (left !== null && left < 0) return 'past';
   if (left === 0) return 'today';
-  if (left !== null && left <= 3) return 'soon';
+  if (left !== null && left <= 3) return untilFilled ? 'filling' : 'soon';
   if (back) return 'back';
   if (finished >= 2) return 'going';
+  if (untilFilled) return 'filling';
   if (left !== null) return 'start';
   return deadline === '상시' ? 'always' : 'nodate';
 }

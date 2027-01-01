@@ -4,7 +4,7 @@
    - 원문 링크는 https://만 받는다(javascript:, http:, 자격 증명이 든 주소는 막는다). */
 import { createHash } from 'node:crypto';
 import { mask } from './evidence.js';
-import { today, normCategory } from './jobs.js';
+import { today, normCategory, untilFilled } from './jobs.js';
 import { CATEGORIES } from './options.js';
 import { extractPosting, normalizeText, MAX_URL } from './externalPosting.js';
 import { detectFields } from './jobFields.js';
@@ -167,7 +167,7 @@ export function parsePastedFallback(rawText, { url = '', day = today(), key = ''
   const id = 'pasted-' + createHash('sha256').update(key || text + '\n' + String(url || '')).digest('hex').slice(0, 10);
   return {
     id, source: 'pasted', company, title, category, location, area: location || null,
-    employment: employment || null, salary: salary || null, korean: korean || null, deadline: deadline || null,
+    employment: employment || null, salary: salary || null, korean: korean || null, deadline: deadline || null, ...(untilFilled(text) && { untilFilled: true }),
     duties: duties || null, requirements: requirements || null, preferences: preferences || null, documents: documents || null,
     benefits: benefits || null, process: process || null, workDays: workDays || null,
     requiredLanguages: [], preferredLanguages: [], visas: [], moreVisas: false, degree: null, career: null,

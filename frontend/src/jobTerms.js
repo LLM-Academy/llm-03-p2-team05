@@ -17,7 +17,7 @@ export function termsFields(job = {}) {
   return {
     pay: str(job.salary ?? job.pay),
     type: str(job.employment ?? job.type),
-    deadline: str(job.deadline),
+    deadline: job.untilFilled ? '채용 시 마감' : str(job.deadline),
     docs: str(job.documents ?? job.docs),
     benefits: str(job.benefits ?? job.welfare),
     process: str(job.process ?? job.hiringProcess),
@@ -161,6 +161,13 @@ export const TERM_GROUPS = [
     id: 'apply',
     title: { ko: '제출 · 마감 · 면접 주의', vi: 'Nộp hồ sơ · Hạn cuối · Lưu ý phỏng vấn', zh: '提交 · 截止 · 面试注意', en: 'Submission · deadline · interview notes' },
     items: [
+      {
+        id: 'deadline_filled', test: f => f.deadline === '채용 시 마감',
+        ko: '"채용 시 마감"은 사람을 뽑으면 바로 닫는다는 뜻이에요. 걸린 날짜까지 기다리지 말고 먼저 지원하세요.',
+        vi: '"채용 시 마감" nghĩa là tuyển được người thì đóng ngay. Đừng đợi đến ngày ghi trong tin, hãy nộp sớm.',
+        zh: '“채용 시 마감”是指招到人就马上结束。不要等到页面上的日期，请尽早投递。',
+        en: '"채용 시 마감" means the job closes as soon as someone is hired. Apply early instead of waiting for the listed date.',
+      },
       {
         id: 'deadline_always', test: f => has(/상시/, f.deadline),
         ko: '상시 채용은 정한 마감일이 없어요. 자리가 차면 갑자기 끝날 수 있어요.',

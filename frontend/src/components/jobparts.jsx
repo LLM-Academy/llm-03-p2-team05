@@ -96,7 +96,12 @@ export function useJobs() {
 }
 export function useEnds() {
   const t = useT();
-  return d => (!d ? t('마감일 확인 필요') : d === '상시' ? t('상시 채용') : t(Number(d.slice(5, 7)) + '월 ' + Number(d.slice(8)) + '일 마감'));
+  return ({ deadline: d, untilFilled }) => (untilFilled ? t('채용되면 마감') : !d ? t('마감일 확인 필요') : d === '상시' ? t('상시 채용') : t(Number(d.slice(5, 7)) + '월 ' + Number(d.slice(8)) + '일 마감'));
+}
+/* 채용되면 닫히는 공고에 날짜도 걸려 있으면, 그날까지 기다리지 않게 알려 준다 */
+export function Listed({ job }) {
+  const t = useT(), d = job.deadline;
+  return job.untilFilled && /^\d/.test(d || '') && <p className="src">{t('공고에는 ' + Number(d.slice(5, 7)) + '월 ' + Number(d.slice(8)) + '일까지라고 걸려 있지만, 사람을 뽑으면 더 일찍 닫힐 수 있어요.')}</p>;
 }
 /* 화면 언어로 옮겨 보여 준다. both면(회사에 보낼 질문) 복사될 한국어도 아래에 함께 둔다 */
 function Said({ text, both }) {
@@ -133,7 +138,8 @@ export function JobSheet({ m, inline }) {
       ? <><Btn main onClick={() => go('plan')}>{t('지원 준비하기')}</Btn><Btn plain onClick={oneStop}>{t('서류 한 번에 만들기')}</Btn></>
       : <Btn main onClick={() => choose(p.id)}>{t('이 공고 고르기')}</Btn>}>
     <p className="mute" lang="ko">{[p.company, p.area, p.employment, payText(p.salary)].filter(Boolean).join(' · ')}</p>
-    <p><Tag kind="mine">{ends(p.deadline)}</Tag> {p.korean && <><Tag>{!saysKorean(S.ui, p.korean) && t('한국어') + ' '}{koLang(t(p.korean))}</Tag> </>}{koLang(t(p.category))}</p>
+    <p><Tag kind="mine">{ends(p)}</Tag> {p.korean && <><Tag>{!saysKorean(S.ui, p.korean) && t('한국어') + ' '}{koLang(t(p.korean))}</Tag> </>}{koLang(t(p.category))}</p>
+    <Listed job={p} />
     {m.recheck && <p className="note"><b>{t('다시 확인 필요. ')}</b>{t('팀이 확인한 지 오래된 공고입니다. 아직 모집 중인지 원래 공고에서 먼저 보세요.')}</p>}
     {/* 가장 궁금한 것부터: 내 조건으로 지원할 수 있는지, 무엇을 물어봐야 하는지 */}
     {m.good.length + m.lacking.length + m.ask.length > 0 && <section className="can"><h4>{t('지원할 수 있나요?')}</h4>
