@@ -1444,3 +1444,9 @@ html[data-screen=plan] .dsay-bubble::before{background:var(--tint);border-color:
 @media(max-width:860px){html[data-screen=plan] .page{padding-top:14px;gap:10px}html[data-screen=plan] .lead h1{font-size:25px}html[data-screen=plan] .dsay{margin-bottom:10px}html[data-screen=plan] .dsay-pic{width:88px;height:88px}
 .plan-due{padding:12px 14px;margin-bottom:8px}.plan-days{margin-top:10px}.plan-steps li>button:first-child{min-height:46px;padding-block:5px}html[data-screen=plan] .bar{margin-top:12px}}
 @media(max-width:560px){html[data-screen=plan] .stick .barin{gap:8px;flex-direction:column}html[data-screen=plan] .stick .barin>button{width:100%;min-height:48px}html[data-screen=plan] .bar.stick{padding-block:10px calc(10px + env(safe-area-inset-bottom))}}
+
+/* 개인정보 안내: 동의 칸의 자세히, 처리방침 창 */
+.privacy{margin:0;display:grid;gap:10px}.privacy dt{font-weight:700;color:var(--ink);margin:0 0 2px}.privacy dd{margin:0;overflow-wrap:anywhere}
+.sheetbody .privacy{gap:14px;margin:0 0 14px;line-height:1.6}.privacy-h{margin:20px 0 10px;font-size:16px}
+.consent-more .privacy{font-size:13px;line-height:1.5;color:var(--mute);max-width:600px;gap:8px}
+.consent-more[open]{max-height:38vh;overflow:auto}

@@ -39,8 +39,8 @@ test('같은 IP에서 1분·하루 횟수를 넘으면 거절하고, 다른 IP�
 
 test('IP 제한에 걸린 요청은 서버 전체의 하루 한도를 쓰지 않는다 (X-Forwarded-For 첫 IP 기준)', async () => {
   const t = new Date(2026, 11, 29, 10, 0, 10).getTime();
-  const ai = withIPLimit(withDailyLimit(fakeAI, 2, () => '2026-12-29'), { perMin: 1, perDay: 10, now: () => t });
-  const app = await startApp({ ai });
+  const ai = withIPLimit(withDailyLimit(fakeAI, 2, () => '2026-12-29'), { perMin: 1, perDay: 10, now: () => t }), logs = [];
+  const app = await startApp({ ai, log: m => logs.push(String(m)) });
   const go = ip => app.call('/api/facts', { consent: true, student, qa }, { 'x-forwarded-for': ip });
   try {
     assert.equal((await go('203.0.113.7, 10.0.0.1')).status, 200);
@@ -49,10 +49,15 @@ test('IP 제한에 걸린 요청은 서버 전체의 하루 한도를 쓰지 않
     assert.equal((await go('203.0.113.7')).status, 429);
     /* 거절된 요청이 하루 한도(2)를 먹었다면 여기서 429가 난다 */
     assert.equal((await go('203.0.113.8, 10.0.0.1')).status, 200);
+    /* 서버 기록에 IP를 남기지 않는다 */
+    assert.ok(logs.some(l => l.includes('같은 IP 1분 제한')) && !logs.join('\n').includes('203.0.113'));
   } finally { await app.close(); }
   assert.equal(clientIP({ 'x-forwarded-for': ' 203.0.113.7 , 10.0.0.1' }, { remoteAddress: '10.0.0.9' }), '203.0.113.7');
   assert.equal(clientIP({}, { remoteAddress: '::ffff:127.0.0.1' }), '127.0.0.1');
   assert.equal(clientIP({}, {}), 'unknown');
+  /* Cloudflare가 적은 주소를 먼저 쓴다 */
+  assert.equal(clientIP({ 'cf-connecting-ip': '198.51.100.4', 'x-forwarded-for': '203.0.113.9' }, {}), '198.51.100.4');
+  assert.equal(clientIP({ 'cf-connecting-ip': 'abc', 'x-forwarded-for': '203.0.113.9' }, {}), '203.0.113.9');
 });
 
 test('모르는 AIError 코드가 와도 서버가 죽지 않고 500으로 돌려준다', async () => {

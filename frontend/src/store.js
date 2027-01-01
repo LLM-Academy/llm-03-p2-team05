@@ -43,6 +43,8 @@ export const fresh = (ui = 'ko', lang = 'ko') => ({
 
 /* ---------- 이 브라우저에만 적어 두기 ---------- */
 /* 상태의 모양을 바꾸면 KEY의 숫자를 올린다. 옛 모양을 읽어 화면이 깨지지 않게 한다 */
+/* 동의 칸에 보여 주는 내용(components/Privacy.jsx)이 바뀐 날. 내용을 고치면 이 날짜도 바꾼다 */
+export const AGREE_OF = '2027-01-01';
 const KEY = 'busan-job-buddy-3', IDLE = 7 * 24 * 60 * 60 * 1000;
 /* 잠깐 쓰는 값은 적지 않는다 */
 const SKIP = ['busy', 'long', 'started', 'err', 'note', 'sheet', 'copied', 'oneStop', 'prog'];
@@ -77,9 +79,12 @@ function load() {
     const { at, state } = JSON.parse(box.getItem(KEY));
     /* 이 탭에 적어 둔 언어가 있으면 그것을, 없으면(새 탭) 지난번에 고른 언어를 쓴다 */
     const ui = UI_LANGS.includes(state.ui) ? state.ui : (kept || 'ko');
+    /* 동의 내용이 바뀌면 새 내용으로 다시 동의를 받는다 */
+    if (state.agreeOf !== AGREE_OF) state.agree = false;
     const s = { ...fresh(ui), ...state, ui, pfSlots: cleanSlots(state.pfSlots) };
     /* 지금 숨긴 화면에서 멈췄던 사람은 갈 수 있는 곳에서 다시 시작한다 */
     if (s.screen === 'compare' && !SHOW.compare) s.screen = s.rec ? 'jobs' : 'start';
+    if (s.screen === 'alba' && !SHOW.alba) s.screen = 'start';
     if (s.tab === 'onepager' && !SHOW.onePager) s.tab = 'letter';
     keepUi(ui);
     if (!hasWork(s)) return s;

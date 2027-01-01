@@ -385,7 +385,7 @@ export const portfolio = S => portfolioText(S);
 export function canGo(screen, S = get()) {
   switch (screen) {
     case 'start': case 'profile': return true;
-    case 'alba': return true;
+    case 'alba': return SHOW.alba;
     case 'chat': return S.agree && S.qa.length > 0;
     case 'experience': return S.facts.length > 0;
     case 'jobs': return confirmed(S).length > 0;
