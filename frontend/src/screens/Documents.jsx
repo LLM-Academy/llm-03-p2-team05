@@ -12,6 +12,7 @@ import { NeedCard, postName } from './Fit.jsx';
 import { copyText, selectAll } from '../copy.js';
 import { onePagerText } from '../docRender.js';
 import { SHOW } from '../show.js';
+import { reasonText } from '../matchText.js';
 import { cheerFor } from '../words.js';
 import { answerOf, backToDocs, canGo, go, letter, openCompare, patchSentence, periodRows, portfolio, resume, saveEdit, showJobs, stale, tellMore, used, waiting, write, writeOnePager } from '../flow.js';
 
@@ -20,6 +21,7 @@ function Sentence({ s, when, onOpen }) {
   const S = useStore(), t = useT(), [editing, setEditing] = useState(false), [v, setV] = useState(s.ko), ta = useRef(null);
   const on = used(s), mine = s.keep === true && s.status !== 'ok', refs = s.refs.filter(r => S.sources[r]);
   const keep = val => patchSentence(s.key, { keep: val });
+  const why = S.ui !== 'ko' && s.reason && reasonText(s.reason, t, S.ui === S.lang ? s.reasonNative : '');
   const startEdit = () => { setV(s.ko); setEditing(true); };
   const save = async () => { if (await saveEdit(s, v)) setEditing(false); };
   /* 입력칸이 열려도 화면을 끌어내리지 않는다(왼쪽 종이는 그대로 보인다) */
@@ -28,12 +30,12 @@ function Sentence({ s, when, onOpen }) {
     <div className="head">
       <Tag kind={mine ? 'mine' : s.status} />
       {s.edited && <Tag kind="mine">{t('고친 문장')}</Tag>}
-      {s.part && <b className="part" lang="ko">{s.part}</b>}
+      {s.part && <b className="part">{t(s.part)}</b>}
       {!on && <span className="src">· {t('글에 안 들어감')}</span>}
     </div>
     <p className="txt" lang="ko">{s.ko}</p>
     {S.lang !== 'ko' && S.trans && s.native && <p className="src" lang={S.lang}>{s.native}</p>}
-    {s.reason && !mine && <p className={'why ' + s.status} lang="ko">{s.reason}</p>}
+    {s.reason && !mine && <p className={'why ' + s.status} lang={why ? undefined : 'ko'}>{why || s.reason}</p>}
     {when && on && <div className="period"><label htmlFor={'p' + s.key}>{t('한 기간')}</label>
       <input id={'p' + s.key} value={s.period || ''} maxLength={100} placeholder={t('예: 2026년 3월부터 5개월')} onChange={e => patchSentence(s.key, { period: e.target.value })} />
       {!s.period && <p className="src">{t('비어 있으면 직접 적어 주세요. 이력서에 한국어로 들어갑니다.')}</p>}</div>}

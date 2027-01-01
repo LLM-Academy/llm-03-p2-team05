@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { matchText } from '../src/matchText.js';
+import { matchText, reasonText } from '../src/matchText.js';
 import { tr } from '../src/text/index.js';
 import { jobsFile, match, recommend } from '../../backend/src/jobs.js';
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 
 const vi = s => matchText(s, k => tr('vi', k));
 
@@ -25,4 +25,19 @@ test('실제 공고와 여러 조건에서 나오는 말에 빠진 틀이 없고
   for (const x of seen) { const v = vi(x); if (!v || /[가-힣]/.test(v.replace(/".*"/g, ''))) left.push(x + ' → ' + v); }
   assert.ok(seen.size > 15, '문장 ' + seen.size + '개');
   assert.deepEqual(left, []);
+});
+
+test('서버가 문장에 붙이는 이유가 모두 화면 언어로 나온다', () => {
+  /* 서버 코드에 적힌 이유 문구를 그대로 모은다. 새 이유가 생겼는데 번역이 없으면 여기서 걸린다 */
+  const code = ['evidence', 'agent'].map(f => readFileSync(new URL('../../backend/src/' + f + '.js', import.meta.url), 'utf8')).join('\n');
+  const found = [...code.matchAll(/reason(?::| =) '([^']+)'( \+ )?(?:.*\+ '([^']+)' \})?/g)].map(([, head, more, tail = '']) => head + (more ? '이 경험을' : '') + tail);
+  assert.ok(found.length >= 10, '찾은 이유 ' + found.length + '개');
+  for (const lang of ['vi', 'zh', 'en']) for (const x of [...found, '근거에 없는 내용: 확인 필요']) {
+    const v = reasonText(x, k => tr(lang, k));
+    assert.ok(v && !/[가-힣]/.test(v.replaceAll('이 경험을', '')), lang + ': ' + x + ' → ' + v);
+  }
+  const t = k => tr('vi', k);
+  assert.equal(reasonText('근거에 없는 내용: 수상 경력', t, 'giải thưởng'), 'Nội dung không có trong căn cứ: giải thưởng', 'AI가 찾은 이유는 학생 언어로');
+  assert.equal(reasonText('근거에 없는 내용: 수상 경력', t), 'Nội dung không có trong căn cứ: 수상 경력');
+  assert.equal(reasonText('처음 보는 말', t), null);
 });

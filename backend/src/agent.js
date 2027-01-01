@@ -19,7 +19,7 @@ const SCHEMA = {
   resume: obj({ groups: arr({ title: str, period: str, refs, items: arr({ ko: str, native: str, refs }) }) }),
   repair: obj({ results: arr({ i: { type: 'integer' }, drop: bool, ko: str, native: str, refs }) }),
   portfolio: obj({ cases: arr({ title: str, sentences: arr({ part: { type: 'string', enum: ['상황', '한 일', '결과', '이어지는 점'] }, ko: str, native: str, kind: { type: 'string', enum: ['fact', 'wish'] }, refs }) }) }),
-  verify: obj({ results: arr({ i: { type: 'integer' }, ok: bool, opinion: bool, problem: str }) }),
+  verify: obj({ results: arr({ i: { type: 'integer' }, ok: bool, opinion: bool, problem: str, problem_native: str }) }),
   onepager: obj({ title: str, whyMe: arr({ ko: str, refs }), ideas: arr({ title: str, what: str, output: str }), bilingualSample: obj({ ko: str, native: str }) }),
   parse: obj({ company: str, title: str, category: str, location: str, employment: str, salary: str, korean: str, deadline: str, duties: str, requirements: str })
 };
@@ -185,15 +185,15 @@ export function makeAgent(ai) {
   }
 
   /* 근거 확인: 코드 검사를 먼저 하고, 통과한 문장만 다른 AI 호출로 다시 대조한다 */
-  async function verify(list, src, signal) {
+  async function verify(list, src, who, signal) {
     const out = list.map(s => ({ ...s, ...checkSentence({ ...s, ko: withPeriod(s) }, src) }));
     const todo = out.map((s, i) => ({ s, i })).filter(x => x.s.status !== 'bad');
     if (!todo.length) return out;
     let r = {};
     try {
       r = await ai('verify', {
-        system: RULE + '문장이 근거에 있는 내용만 말하는지 엄격하게 대조한다.\n- 근거에 없는 경력, 기간, 역할, 성과, 능력, 이유가 하나라도 있으면 ok는 false다.\n- 역할이나 결과를 근거보다 크게 말해도 false다.\n- 꾸미는 말도 하나씩 대조한다. 근거에는 팔았다고만 있는데 "준비한 음식"이라고 하면 false다.\n- 앞으로의 바람을 말하는 문장은 과거 사실을 지어내지 않았으면 true다.\n- 근거는 학생이 확인한 한국어 문장이다. 근거가 여러 개면 하나하나 따로 본다. 서로 다른 경험의 내용(장소, 기간, 역할, 숫자)을 섞어 새로운 사실을 만들면 false다.\n- 같은 뜻을 다르게 표현한 것은 true다.\n- opinion은 ok가 false일 때만 본다. 사실은 모두 근거에 있고, 근거에 없는 부분이 그 행동에서 바로 나온 학생의 생각(내 강점, 배운 점, 느낀 점)뿐이면 true다. 근거에 없는 경력, 기간, 숫자, 역할, 행동, 결과, 다른 사람의 평가가 하나라도 있으면 false다.\n- problem에는 근거에 없는 부분을 짧은 한국어로 쓴다. 없으면 빈 글로 둔다.\n- i는 문장 번호다. 모든 문장에 답한다.',
-        user: data(todo.map(({ s, i }) => i + '. 문장(' + (s.kind === 'wish' ? '바람' : '사실') + '): ' + withPeriod(s) + '\n   근거: ' + s.refs.map(k => src[k].all || src[k].text).join(' / ')).join('\n')), schema: SCHEMA.verify, input: { sentences: todo.map(({ s, i }) => ({ i, ko: s.ko })) }
+        system: RULE + '문장이 근거에 있는 내용만 말하는지 엄격하게 대조한다.\n- 근거에 없는 경력, 기간, 역할, 성과, 능력, 이유가 하나라도 있으면 ok는 false다.\n- 역할이나 결과를 근거보다 크게 말해도 false다.\n- 꾸미는 말도 하나씩 대조한다. 근거에는 팔았다고만 있는데 "준비한 음식"이라고 하면 false다.\n- 앞으로의 바람을 말하는 문장은 과거 사실을 지어내지 않았으면 true다.\n- 근거는 학생이 확인한 한국어 문장이다. 근거가 여러 개면 하나하나 따로 본다. 서로 다른 경험의 내용(장소, 기간, 역할, 숫자)을 섞어 새로운 사실을 만들면 false다.\n- 같은 뜻을 다르게 표현한 것은 true다.\n- opinion은 ok가 false일 때만 본다. 사실은 모두 근거에 있고, 근거에 없는 부분이 그 행동에서 바로 나온 학생의 생각(내 강점, 배운 점, 느낀 점)뿐이면 true다. 근거에 없는 경력, 기간, 숫자, 역할, 행동, 결과, 다른 사람의 평가가 하나라도 있으면 false다.\n- problem에는 근거에 없는 부분을 짧은 한국어로 쓰고, problem_native에는 같은 뜻을 ' + langName(langOf(who.student, who.facts)) + '로 쓴다. 학생이 읽는다. 없으면 둘 다 빈 글로 둔다.\n- i는 문장 번호다. 모든 문장에 답한다.',
+        user: data(todo.map(({ s, i }) => i + '. 문장(' + (s.kind === 'wish' ? '바람' : '사실') + '): ' + withPeriod(s) + '\n   근거: ' + s.refs.map(k => src[k].all || src[k].text).join(' / ')).join('\n')), schema: SCHEMA.verify, input: { student: who.student, facts: who.facts, sentences: todo.map(({ s, i }) => ({ i, ko: s.ko })) }
       }, signal);
     } catch (e) { if (signal?.aborted) throw e; }
     const got = new Map(arrayOf(r.results).map(x => [Number(x.i), x]));
@@ -201,15 +201,15 @@ export function makeAgent(ai) {
       const g = got.get(i);
       if (typeof g?.ok !== 'boolean') { s.status = 'ask'; s.reason = '자동 대조를 끝내지 못했습니다. 근거를 직접 확인하세요.'; }
       else if (!g.ok && g.opinion === true) { s.status = 'ask'; s.reason = '말한 적 없는 생각입니다. 내 생각과 같은지 확인하세요.'; }
-      else if (!g.ok) { s.status = 'bad'; s.reason = '근거에 없는 내용: ' + (text(g.problem) || '확인 필요'); }
+      else if (!g.ok) { s.status = 'bad'; s.reason = '근거에 없는 내용: ' + (text(g.problem) || '확인 필요'); if (text(g.problem) && text(g.problem_native)) s.reasonNative = text(g.problem_native); }
     }
     return out;
   }
 
   /* 근거가 없어 빠진 문장 바로 뒤에서 "이 경험을"처럼 가리키는 말로 시작하는 문장은 뜻이 끊긴다.
      그 문장만 근거 안에서 다시 쓰게 하고, 다시 대조해 통과하면 바꾼다. 못 고치면 학생이 직접 확인하게 한다 */
-  async function repair(list, src, L, signal) {
-    const idx = danglingAfterDrop(list);
+  async function repair(list, src, who, signal) {
+    const idx = danglingAfterDrop(list), L = langName(langOf(who.student, who.facts));
     if (!idx.length) return list;
     let r = {};
     try {
@@ -220,7 +220,7 @@ export function makeAgent(ai) {
     } catch (e) { if (signal?.aborted) throw e; }
     const got = new Map(arrayOf(r.results).map(x => [Number(x.i), x]));
     const tries = idx.map(i => ({ i, g: got.get(i) })).filter(({ g }) => g && !g.drop && text(g.ko)).map(({ i, g }) => ({ i, s: { ...list[i], ko: text(g.ko), native: text(g.native), refs: arrayOf(g.refs).map(String) } }));
-    const again = tries.length ? await verify(tries.map(t => t.s), src, signal) : [];
+    const again = tries.length ? await verify(tries.map(t => t.s), src, who, signal) : [];
     const out = [...list];
     for (const i of idx) {
       const k = tries.findIndex(t => t.i === i), c = k >= 0 ? again[k] : null;
@@ -311,16 +311,16 @@ export function makeAgent(ai) {
       }, signal);
       list = arrayOf(r.sections).flatMap(s => arrayOf(s.sentences).map(x => sentence(text(s.title), x, x.kind === 'wish' ? 'wish' : 'fact')));
     }
-    let checked = await verify(list.filter(s => s.ko), src, signal);
+    let checked = await verify(list.filter(s => s.ko), src, { student, facts }, signal);
     /* 이력서 항목은 서로 이어지지 않으므로 고치지 않는다 */
-    if (type !== 'resume') checked = await repair(checked, src, langName(langOf(student, facts)), signal);
+    if (type !== 'resume') checked = await repair(checked, src, { student, facts }, signal);
     return { type, sentences: checked, sources: publicSources(src), ...(profile ? { profile } : {}), ...(answers ? { questions: answers.map(({ sentences, ...q }) => q) } : {}) };
   }
 
   /* 학생이 고친 문장을 다시 확인한다. 근거 번호가 없으면 확인한 경험 전체와 대조한다 */
   async function verifySentences({ student, facts, posting, sentences }, signal) {
     const src = buildSources(student, factsFor(facts, posting), posting?.text);
-    return { sentences: await verify(sentences.map(s => ({ ...s, refs: s.refs.length ? s.refs : refsForClaim(withPeriod(s), src) })), src, signal), sources: publicSources(src) };
+    return { sentences: await verify(sentences.map(s => ({ ...s, refs: s.refs.length ? s.refs : refsForClaim(withPeriod(s), src) })), src, { student, facts }, signal), sources: publicSources(src) };
   }
 
   /* 회사별 한 장 작업물: 학생이 이미 한 일이 아니라, 지원 회사를 위해 입사 전에 미리 구상해 본 아이디어 제안이다.
