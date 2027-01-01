@@ -159,6 +159,9 @@ test('마감일: 접수 기간이면 끝나는 날을 쓰고, 끝나는 날의 �
   assert.equal(of('접수기간 : 2026-12-24 ~ 01-23'), null, '끝나는 날의 연도를 짐작하지 않는다');
   assert.equal(of('접수기간 : 2026-12-24 ~ 채용시까지'), '상시');
   assert.equal(of('등록일 : 2026-12-20'), null);
+  const filling = line => parsePastedFallback('가상무역 해외영업 채용\n주요업무\n해외영업 업무와 서류 작업을 합니다.\n' + line).untilFilled;
+  for (const x of ['마감일 : 채용시 마감', '접수기간 : 2026-12-24 ~ 채용 시까지', '마감일 : 2027-02-27 (채용시까지)', '충원 시 마감', '채용 완료 시까지']) assert.equal(filling(x), true, x);
+  for (const x of ['마감일 : 2027-01-23', '마감일 : 2027-01-23 (채용 시 마감될 수 있음)', '채용 시 조기 마감 가능', '상시 채용']) assert.equal(filling(x), undefined, x);
   const text = '가상무역 채용\n접수기간 : 2026-12-24 ~ 2027-01-23', base = parsePastedFallback(text);
   assert.equal(applyAiFields(base, { deadline: '2026-12-24' }, text).deadline, '2027-01-23', 'AI가 시작일을 줘도 바꾸지 않는다');
 });

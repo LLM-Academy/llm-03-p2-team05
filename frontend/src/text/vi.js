@@ -27,6 +27,8 @@ export default {
   /* ---------- 공고 자세히 보기, 공고 붙여넣기 ---------- */
   '마감일 확인 필요': 'Cần hỏi hạn nộp',
   '상시 채용': 'Tuyển liên tục',
+  '채용되면 마감': 'Đóng khi tuyển đủ',
+  '공고에는 #월 #일까지라고 걸려 있지만, 사람을 뽑으면 더 일찍 닫힐 수 있어요.': 'Tin ghi đến ngày $2/$1, nhưng có thể đóng sớm hơn khi tuyển được người.',
   '이 공고 고르기': 'Chọn việc này',
   '다시 확인 필요. ': 'Cần kiểm tra lại. ',
   '팀이 확인한 지 오래된 공고입니다. 아직 모집 중인지 원래 공고에서 먼저 보세요.': 'Tin này đã được kiểm tra khá lâu. Hãy xem tin gốc để biết còn tuyển không.',
@@ -908,6 +910,7 @@ export default {
   '다시 왔네! 이제 #개만 하면 돼. 이어서 하자.': 'Bạn quay lại rồi! Chỉ còn $1 việc. Làm tiếp nhé.',
   '벌써 #개 끝났어! 이제 #개 남았어.': 'Đã xong $1 việc rồi! Còn $2 việc nữa.',
   '상시 채용은 사람을 뽑으면 일찍 끝날 수 있어. 오늘 시작하자!': 'Tin tuyển liên tục có thể đóng sớm khi đủ người. Bắt đầu hôm nay nhé!',
+  '사람을 뽑으면 바로 닫히는 공고야. 오늘 시작하자!': 'Tin này tuyển được người là đóng ngay. Bắt đầu hôm nay nhé!',
   '마감일이 안 적힌 공고야. 원래 공고에서 마감일부터 확인하자.': 'Tin này không ghi hạn nộp. Xem hạn ở tin gốc trước nhé.',
   '마감까지 할 일을 #개로 나눠 봤어. 하나씩 같이 하자!': 'Mình chia việc cần làm trước hạn thành $1 bước. Cùng làm từng bước nhé!',
   /* ---------- 지원서 칸 채우기 ---------- */

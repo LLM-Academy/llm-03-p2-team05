@@ -139,6 +139,10 @@ export function normDeadline(text) {
   return m && isDate(m[1]) ? m[1] : null;
 }
 
+/* 사람을 뽑으면 바로 닫는 공고: "채용 시까지", "채용시 마감", "충원 시 마감". 함께 적힌 날짜는 채용 사이트에 걸린 날짜일 뿐 정해진 마감일이 아니다.
+   "채용 시 마감될 수 있음"은 마감일이 따로 있는 공고에 붙는 말이라 뺀다 */
+export const untilFilled = text => /(?:채용|충원)\s*(?:완료\s*)?시\s*(?:까지|마감(?!\s*될))/.test(String(text || ''));
+
 /* 언어 칸: "영어 (Fluent, Toeic...)"처럼 괄호 안 설명을 떼고 학생이 고를 수 있는 언어만 남긴다.
    한국어는 '한국어' 칸(TOPIK·KIIP)에서 따로 보므로 언어 목록에서는 뺀다 */
 function parseLangs(column, text, notes) {
@@ -169,9 +173,9 @@ export function loadJobs(text, { openOnly = false, day = today() } = {}) {
     seen.add(get('번호'));
     if (get('원문 링크') && !/^https?:\/\//.test(get('원문 링크'))) bad.push('원문 링크는 http로 시작해야 합니다');
     if (get('확인 날짜') && !isDate(get('확인 날짜'))) bad.push('확인 날짜는 2026-12-28처럼 적습니다');
-    const deadlineText = get('마감일'), deadline = normDeadline(deadlineText);
-    if (deadlineText && !deadline) bad.push('마감일은 2026-12-28처럼 적거나 "상시"로 적습니다');
-    else if (deadline && deadline !== deadlineText) note.push(`마감일 "${deadlineText}"을(를) ${deadline}(으)로 읽었습니다`);
+    const deadlineText = get('마감일'), deadline = normDeadline(deadlineText), filling = untilFilled(deadlineText);
+    if (deadlineText && !deadline && !filling) bad.push('마감일은 2026-12-28처럼 적거나 "상시" 또는 "채용 시 마감"으로 적습니다');
+    else if (deadline && deadline !== deadlineText && !filling) note.push(`마감일 "${deadlineText}"을(를) ${deadline}(으)로 읽었습니다`);
     /* 직무 분야는 추천의 희망 직무와 맞추는 칸이라 8개 갈래로 옮기지 못하면 그 줄을 쓴다(옮길 수 없는 값은 뺀다) */
     const categoryText = get('직무 분야'), category = normCategory(categoryText);
     if (categoryText && !category) bad.push(`직무 분야 "${categoryText}"은(는) ${CATEGORIES.join(' / ')} 중 하나로 옮기지 못했습니다`);
@@ -208,7 +212,7 @@ export function loadJobs(text, { openOnly = false, day = today() } = {}) {
       area: get('근무 지역') || null, employment: get('고용 형태') || null, degree, career,
       korean: korean || null, requiredLanguages, preferredLanguages, salary: get('연봉') || null,
       visas, moreVisas: more, ...(koreanOnly && { koreanOnly: true }),
-      ...(needNat.length && { requiredNationalities: needNat }), ...(likeNat.length && { preferredNationalities: likeNat }), documents: get('제출 서류') || null, deadline, url: get('원문 링크'), checkedOn: get('확인 날짜'), ...details
+      ...(needNat.length && { requiredNationalities: needNat }), ...(likeNat.length && { preferredNationalities: likeNat }), documents: get('제출 서류') || null, deadline, ...(filling && { untilFilled: true }), url: get('원문 링크'), checkedOn: get('확인 날짜'), ...details
     };
     const where = `공고 ${i + 1}번째 줄(${job.id || '번호 없음'}): `;
     if (bad.length) problems.push(...bad.map(b => where + b)); else { jobs.push(job); warnings.push(...note.map(n => where + n)); }
@@ -258,7 +262,7 @@ export function match(job, s, day = today(), stale = STALE) {
 
   if (closed(job, day)) blocked.push('마감된 공고');
   if (daysSince(job.checkedOn, day) >= stale.hide) blocked.push('확인한 지 오래된 공고');
-  if (!job.deadline) ask.push('마감일이 언제인가요?');
+  if (!job.deadline && !job.untilFilled) ask.push('마감일이 언제인가요?');
   if (s.wantedJobs.includes(job.category)) good.push('희망 직무: ' + job.category); else blocked.push('희망 직무가 아님');
 
   if (job.career === '경력') { if (s.workYears) { good.push('회사 경력 ' + s.workYears + '년이 있음'); ask.push('필요한 경력의 기간과 분야가 맞나요?'); } else blocked.push('경력직 공고'); }

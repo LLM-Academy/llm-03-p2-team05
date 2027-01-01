@@ -6,12 +6,12 @@ import { set, useStore, useT } from '../store.js';
 import { DoriSay } from '../components/Dori.jsx';
 import { Bar, Btn, Page, Sheet, Status } from '../components/ui.jsx';
 import { FormFill } from '../components/FormFill.jsx';
-import { Ask, JobTerms, useEnds } from '../components/jobparts.jsx';
+import { Ask, JobTerms, Listed, useEnds } from '../components/jobparts.jsx';
 import { applied, compare, docDone, fits, go, hasDoc, markPlan, planOf, showJobs } from '../flow.js';
 import { alarmsFor, daysLeft, dayStrip, dorisMood, googleCalendar, icsFile, planSteps, STEPS, today } from '../plan.js';
 
 const LABEL = { talk: '경험 말하기', read: '공고 이해하기', letter: '자기소개서 확인하기', resume: '이력서 확인하기', apply: '직접 지원하기' };
-const POSE = { applied: 'yay', past: 'hmm', today: 'hmm', soon: 'hmm', back: 'check', going: 'yay', start: 'check', always: 'check', nodate: 'find' };
+const POSE = { applied: 'yay', past: 'hmm', today: 'hmm', soon: 'hmm', back: 'check', going: 'yay', start: 'check', filling: 'check', always: 'check', nodate: 'find' };
 function sayOf(mood, { left, todo, done }) {
   switch (mood) {
     case 'applied': return '지원까지 해냈어! 기다리는 동안 다른 공고도 하나 볼까?';
@@ -20,6 +20,7 @@ function sayOf(mood, { left, todo, done }) {
     case 'soon': return '마감까지 ' + left + '일이야. 미루면 안 돼! 남은 일은 ' + todo + '개야.';
     case 'back': return '다시 왔네! 이제 ' + todo + '개만 하면 돼. 이어서 하자.';
     case 'going': return '벌써 ' + done + '개 끝났어! 이제 ' + todo + '개 남았어.';
+    case 'filling': return '사람을 뽑으면 바로 닫히는 공고야. 오늘 시작하자!';
     case 'always': return '상시 채용은 사람을 뽑으면 일찍 끝날 수 있어. 오늘 시작하자!';
     case 'nodate': return '마감일이 안 적힌 공고야. 원래 공고에서 마감일부터 확인하자.';
     default: return '마감까지 할 일을 ' + STEPS.length + '개로 나눠 봤어. 하나씩 같이 하자!';
@@ -60,10 +61,12 @@ export default function Plan() {
   /* 다른 날에 다시 들어왔는지는 처음 열 때 한 번만 본다 */
   const [back] = useState(() => !!mine.seen && mine.seen !== day);
   useEffect(() => { if (mine.seen !== day) markPlan({ seen: day }); }, [day]);
-  const left = daysLeft(job.deadline, day), strip = dayStrip(job.deadline, day), sent = applied(S);
+  const left = daysLeft(job.deadline, day);
+  /* 채용되면 닫히는 공고의 날짜는 정해진 마감일이 아니라서 남은 날을 세거나 캘린더에 넣지 않는다 */
+  const filling = !!job.untilFilled && !(left < 0), strip = filling ? [] : dayStrip(job.deadline, day), sent = applied(S);
   const steps = planSteps({ talk: true, read: !!mine.read, letter: docDone(S, 'letter'), resume: docDone(S, 'resume'), apply: sent });
   const now = steps.find(s => s.now)?.key, done = steps.filter(s => s.done).length, todo = steps.length - done;
-  const mood = dorisMood({ deadline: job.deadline, left, finished: done, applied: sent, back });
+  const mood = dorisMood({ deadline: job.deadline, untilFilled: job.untilFilled, left, finished: done, applied: sent, back });
   const ask = [...fits(S.rec), ...(S.rec?.near || [])].find(m => m.job?.id === job.id)?.ask || [];
   const openDoc = tab => set({ screen: 'documents', tab, copied: '', err: null, sheet: null });
   const original = () => window.open(job.url, '_blank', 'noopener,noreferrer');
@@ -76,8 +79,8 @@ export default function Plan() {
         : now === 'resume' ? [t('이력서 확인하기'), () => openDoc('resume')]
           : job.url ? [t('원래 공고에서 지원하기') + ' ↗', original] : [t('지원했어요'), () => markPlan({ applied: day })];
   /* 마지막 단계에서는 '지원했어요'가 아래 버튼 자리를 쓰고, 캘린더는 마감일 칸으로 올라간다 */
-  const dated = !sent && left !== null && left >= 0, asking = now === 'apply' && !!job.url;
-  const count = left === null ? ends(job.deadline) : left < 0 ? t('마감 지남') : left === 0 ? t('오늘 마감') : t(left + '일 남음');
+  const dated = !sent && !filling && left !== null && left >= 0, asking = now === 'apply' && !!job.url;
+  const count = filling || left === null ? ends(job) : left < 0 ? t('마감 지남') : left === 0 ? t('오늘 마감') : t(left + '일 남음');
   return <Page title={sent ? t('지원을 마쳤어요') : done > 1 ? t('지원 준비를 이어서 해요') : t('지원 준비를 시작해요')}>
     <DoriSay pose={POSE[mood]} beat={mood}>{t(sayOf(mood, { left, todo, done }))}</DoriSay>
     <section className="plan-due" aria-label={t('마감일')}>
@@ -85,7 +88,7 @@ export default function Plan() {
         <strong className={left !== null && left <= 3 ? 'warn' : ''}>{count}</strong></div>
       {strip.length > 0 && <ol className={'plan-days' + (strip.length > 10 ? ' two' : '')} aria-hidden="true">{strip.map((d, i) =>
         <li key={i} className={i === 0 ? 'on' : i === strip.length - 1 ? 'end' : ''}><b>{d}</b>{i === 0 ? <span>{t('오늘')}</span> : i === strip.length - 1 && <span>{t('마감')}</span>}</li>)}</ol>}
-      {left !== null && !strip.length && left > 0 && <p className="src">{ends(job.deadline)}</p>}
+      {filling ? <Listed job={job} /> : left !== null && !strip.length && left > 0 && <p className="src">{ends(job)}</p>}
       {asking && dated && <Btn small plain className="plan-cal" onClick={() => setOpen('cal')}>{t('캘린더에 마감일 넣기')}</Btn>}
     </section>
     <ol className="plan-steps">{steps.map((s, i) => <li key={s.key} className={s.done ? 'done' : s.now ? 'now' : ''} aria-current={s.now ? 'step' : undefined}>

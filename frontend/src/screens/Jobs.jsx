@@ -25,7 +25,7 @@ function Board() {
           {SHOW.compare && r.jobs.length > 1 && <Btn small plain className="withicon" onClick={openCompare}><Columns2 size={16} aria-hidden="true" />{t('두 공고 나란히 비교')}</Btn>}</div>
         <ul className="rows" ref={rows}>{all.map(m => { const p = m.job, on = wide && !pasting && shown?.job.id === p.id, why = whyOf(m, t), visa = asksVisa(m); return <li key={p.id} className="jobcard">
           <button type="button" className={'ro' + (on ? ' on' : '')} aria-pressed={wide ? on : undefined} onClick={() => set({ sheet: 'job:' + p.id })}>
-            <span className="r"><span lang="ko">{[p.company, nearArea(p.area)].filter(Boolean).join(' · ')}</span><span className={p.deadline ? '' : 'warn'}>{ends(p.deadline)}</span></span>
+            <span className="r"><span lang="ko">{[p.company, nearArea(p.area)].filter(Boolean).join(' · ')}</span><span className={p.deadline || p.untilFilled ? '' : 'warn'}>{ends(p)}</span></span>
             <b className="rt" lang="ko">{p.title}</b>
             <span className="pay" lang="ko">{shortPay([p.employment, payText(p.salary)].filter(Boolean).join(' · '))}{!p.salary && <>{p.employment ? ' · ' : ''}<span lang={S.ui}>{t('급여 안 적혀 있음')}</span></>}</span>
             {m.link ? <span className="linkline"><TwoLang native={m.link.native} ko={m.link.ko} /></span> : why && <span className="linkline">{t('맞는 이유')}: {why}</span>}

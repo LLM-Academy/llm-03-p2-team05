@@ -22,7 +22,7 @@ function JobCard({ side, m, rows, out, demo, other }) {
         <p className="cmp-co" lang="ko">{[j.company, j.area].filter(Boolean).join(' · ')}</p>
         <p className="cmp-pay" lang="ko">{[j.employment, payText(j.salary)].filter(Boolean).join(' · ')}{!j.salary && <span lang={S.ui}> · {t('급여 안 적혀 있음')}</span>}</p>
       </div>
-      <Tag kind={j.deadline ? 'mine' : 'ask'}>{ends(j.deadline)}</Tag>
+      <Tag kind={j.deadline || j.untilFilled ? 'mine' : 'ask'}>{ends(j)}</Tag>
     </header>
 
     <section className="cmp-sec">

@@ -26,6 +26,9 @@ test('도리는 급한 것부터 말한다', () => {
   assert.equal(m(), 'start'); assert.equal(m({ finished: 2 }), 'going'); assert.equal(m({ back: true }), 'back');
   assert.equal(m({ left: 2, back: true }), 'soon'); assert.equal(m({ left: 0 }), 'today'); assert.equal(m({ left: -1 }), 'past');
   assert.equal(m({ left: -1, applied: true }), 'applied');
+  assert.equal(m({ untilFilled: true }), 'filling', '채용되면 닫히는 공고는 마감까지 나눠 하자고 하지 않는다');
+  assert.equal(m({ untilFilled: true, left: null, deadline: null }), 'filling'); assert.equal(m({ untilFilled: true, left: -1 }), 'past');
+  assert.equal(m({ untilFilled: true, left: 3, back: true }), 'filling'); assert.equal(m({ untilFilled: true, left: 0 }), 'today');
   assert.equal(m({ left: null, deadline: '상시' }), 'always'); assert.equal(m({ left: null, deadline: null }), 'nodate');
 });
 test('캘린더 파일: 하루 일정과 아직 안 지난 알림만 넣는다', () => {
