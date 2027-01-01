@@ -24,6 +24,8 @@ export const fresh = (ui = 'ko', lang = 'ko') => ({
   /* prog: 조건·대화 화면에서 지금 단계가 얼마나 찼는지(0~1). 머리의 단계 막대가 읽는다(잠깐 쓰는 값) */
   prog: null,
   /* 맞춰 보기와 서류. resumeProfile: 이력서를 쓸 때 서버가 돌려준 기본 칸(label, value) */
+  /* words: 모국어로 적은 전공(major)·자격증(cert)을 서류에 쓸 한국어로 바꾼 말 { of: 학생이 적은 말, ko } */
+  words: {},
   fit: null, main: [], questions: [], refit: false, qs: null, sents: [], res: [], port: [], resumeProfile: null, sources: {}, tab: 'letter', filter: 'ask', trans: true, copied: '',
   /* plan: 공고 번호마다 지원 준비를 어디까지 했는지 { read: 공고를 이해했는지, applied: 지원한 날, seen: 마지막으로 본 날 } */
   plan: {},

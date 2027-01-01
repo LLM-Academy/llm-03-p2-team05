@@ -10,6 +10,7 @@ import { NoTalk } from '../components/NoTalk.jsx';
 import { DoriSay, QuizTop, warmDori } from '../components/Dori.jsx';
 import { Bar, Btn, Status } from '../components/ui.jsx';
 import { away, startChat } from '../flow.js';
+import { notKorean } from '../docRender.js';
 
 const JOB_ICON = { '마케팅': Megaphone, '사무·인사': FileText, '판매·상담': ShoppingBag, '통역': Languages, 'IT': Monitor, '기술·설계': Wrench, '생산': Factory, '교육': GraduationCap };
 const LANG_MARK = { '베트남어': 'Vi', '중국어': '中', '영어': 'En', '일본어': 'あ', '러시아어': 'Ру', '말레이어': 'Ms' };
@@ -116,7 +117,7 @@ export default function Profile({ opt }) {
       <div className="grid">
         {sel('years', t('회사에서 일한 기간'), [[0, t('없음 또는 1년 미만')], ...Array.from({ length: 10 }, (_, i) => [i + 1, t(i + 1 + '년' + (i === 9 ? ' 이상' : ''))])], v => put('years', Number(v)))}
         {sel('kiip', t('사회통합프로그램 (선택)'), [[0, t('없음')], ...Array.from({ length: opt.kiipMax || 5 }, (_, i) => [i + 1, t((i + 1) + '단계')])], v => put('kiip', Number(v)))}
-        <Field id="school" label={t('학교')} hint={t('서버와 AI로 보내지 않습니다. 이력서에만 넣습니다.')}><input id="school" value={S.school} onChange={e => set({ school: e.target.value })} /></Field>
+        <Field id="school" label={t('학교')} hint={t('서버와 AI로 보내지 않습니다. 이력서에만 넣습니다.')}><input id="school" value={S.school} placeholder="부산대학교" onChange={e => set({ school: e.target.value })} />{notKorean(S.school) && <p className="src">{t('한국어로 적어 주세요. 적은 그대로 이력서에 들어가요.')}</p>}</Field>
         <Field id="cert" label={t('자격증, 쓸 수 있는 도구')}><input id="cert" value={S.cert} placeholder={t('예: 컴퓨터활용능력 2급')} onChange={e => put('cert', e.target.value)} /></Field>
       </div>
     </details>

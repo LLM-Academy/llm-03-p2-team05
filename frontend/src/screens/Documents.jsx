@@ -10,7 +10,7 @@ import { FormFill } from '../components/FormFill.jsx';
 import { applyWay, saidDocs } from '../formFields.js';
 import { NeedCard, postName } from './Fit.jsx';
 import { copyText, selectAll } from '../copy.js';
-import { onePagerText } from '../docRender.js';
+import { notKorean, onePagerText } from '../docRender.js';
 import { SHOW } from '../show.js';
 import { reasonText } from '../matchText.js';
 import { cheerFor } from '../words.js';
@@ -37,8 +37,9 @@ function Sentence({ s, when, onOpen }) {
     {S.lang !== 'ko' && S.trans && s.native && <p className="src" lang={S.lang}>{s.native}</p>}
     {s.reason && !mine && <p className={'why ' + s.status} lang={why ? undefined : 'ko'}>{why || s.reason}</p>}
     {when && on && <div className="period"><label htmlFor={'p' + s.key}>{t('한 기간')}</label>
-      <input id={'p' + s.key} value={s.period || ''} maxLength={100} placeholder={t('예: 2026년 3월부터 5개월')} onChange={e => patchSentence(s.key, { period: e.target.value })} />
-      {!s.period && <p className="src">{t('비어 있으면 직접 적어 주세요. 이력서에 한국어로 들어갑니다.')}</p>}</div>}
+      <input id={'p' + s.key} value={s.period || ''} maxLength={100} placeholder="2026년 3월부터 5개월" onChange={e => patchSentence(s.key, { period: e.target.value })} />
+      {!s.period && <p className="src">{t('비어 있으면 직접 적어 주세요. 이력서에 한국어로 들어갑니다.')}</p>}
+      {notKorean(s.period) && <p className="why ask">{t('한국어로 적어 주세요. 적은 그대로 이력서에 들어가요.')}</p>}</div>}
     <div className="acts">
       {refs.length > 0 && <Btn small plain onClick={() => onOpen(s)}>{t('근거 ')}{refs.length} ›</Btn>}
       {!refs.length && s.edited && <span className="src">{t('확인한 경험 전체와 대조함')}</span>}
@@ -72,6 +73,18 @@ function EvidenceSheet({ s, onClose }) {
   </Sheet>;
 }
 
+/* 모국어로 적은 전공과 자격증을 한국어로 바꾼 말. 서류에 그대로 들어가니 학생이 보고 고칠 수 있게 둔다 */
+function KoWords() {
+  const S = useStore(), t = useT();
+  const rows = [['major', '전공'], ['cert', '자격증, 쓸 수 있는 도구']].filter(([k]) => S.words?.[k] && S.words[k].of === String(S[k] || '').trim());
+  if (!rows.length) return null;
+  return <section className="card contact">
+    <p>{t('적어 준 말을 한국어로 바꿨어요. 맞는지 보고, 다르면 고쳐 주세요.')}</p>
+    <div className="grid">{rows.map(([k, name]) => <div key={k}><label htmlFor={'ko-' + k}>{t(name)}</label>
+      <input id={'ko-' + k} lang="ko" value={S.words[k].ko} maxLength={k === 'major' ? 50 : 200} onChange={e => set({ words: { ...S.words, [k]: { ...S.words[k], ko: e.target.value } }, copied: '' })} />
+      <p className="src" lang={S.lang}>{S.words[k].of}</p></div>)}</div>
+  </section>;
+}
 /* 연락처와 이메일. 서버와 AI로 보내지 않고 이력서 글에만 넣는다 */
 function Contact() {
   const S = useStore(), t = useT();
@@ -190,6 +203,7 @@ export default function Documents({ schema }) {
 
       <div className="doc-check no-print">
         {SHOW.culture && <CultureTip />}
+        {cv && <KoWords />}
         {cv && <Contact />}
         {left > 0 && <div className="card progress">
           <p className="sum">{t('확인할 문장 ' + left + '개가 남았어요')}</p>
