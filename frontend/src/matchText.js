@@ -33,17 +33,33 @@ const RULES = [
   ['공고에 {a} 표시가 없음', /^공고에 (\S+) 표시가 없음$/, 'r'],
   ['{a} 필요', /^(.+) 필요$/, 'l']
 ];
+/* 서류 문장을 빼거나 직접 확인하게 한 이유(backend/src/evidence.js의 checkSentence, agent.js의 verify·repair) */
+const REASONS = [
+  ['말한 적 없는 생각입니다. 내 생각과 같은지 확인하세요.', /^말한 적 없는 생각입니다\. 내 생각과 같은지 확인하세요\.$/],
+  ['자동 대조를 끝내지 못했습니다. 근거를 직접 확인하세요.', /^자동 대조를 끝내지 못했습니다\. 근거를 직접 확인하세요\.$/],
+  ['연결된 근거가 없습니다.', /^연결된 근거가 없습니다\.$/],
+  ['확인하지 않은 내용을 근거로 썼습니다.', /^확인하지 않은 내용을 근거로 썼습니다\.$/],
+  ['내 경험이라고 썼지만 공고만 근거로 댔습니다.', /^내 경험이라고 썼지만 공고만 근거로 댔습니다\.$/],
+  ['근거에 없는 숫자가 있습니다: {a}', /^근거에 없는 숫자가 있습니다: (.+)$/, 'r'],
+  ['근거에 없는 직함이나 역할이 있습니다: {a}', /^근거에 없는 직함이나 역할이 있습니다: (.+)$/, 'r'],
+  ['근거에 없는 내용이 있습니다.', /^근거에 없는 내용: 확인 필요$/],
+  ['근거에 없는 내용: {a}', /^근거에 없는 내용: (.+)$/s, 'r'],
+  ['앞 문장이 빠져서 이어지도록 고쳤습니다. 처음 문장: {a}', /^앞 문장이 빠져서 이어지도록 고쳤습니다\. 처음 문장: (.+)$/s, 'r'],
+  ['앞 문장이 빠져서 "{a}"이 무엇을 가리키는지 흐려졌습니다. 고치거나 빼 주세요.', /^앞 문장이 빠져서 "(.+)"이 무엇을 가리키는지 흐려졌습니다\. 고치거나 빼 주세요\.$/s, 'r']
+];
 const WORDS = ['전문학사', '학사', '석사', 'TOPIK 없음', 'TOPIK #급', '스페인어', '사회통합프로그램 #단계', '{a} 또는 {b}'];
 /* text/check.js가 번역이 있는지 볼 문구 */
-export const KEYS = [...RULES.map(r => r[0]), ...WORDS];
+export const KEYS = [...RULES.map(r => r[0]), ...REASONS.map(r => r[0]), ...WORDS];
 
 const either = (v, t) => v.split(' 또는 ').map(x => t(x)).reduce((a, b) => t('{a} 또는 {b}').replace('{a}', () => a).replace('{b}', () => b));
 const HOW = { r: v => v, l: either, w: (v, t) => v.split(', ').map(x => t(x)).join(', ') };
 /* 옮긴 문장. 모르는 문장이면 null */
-export function matchText(s, t) {
-  for (const [key, re, how = ''] of RULES) {
+export function matchText(s, t, rules = RULES) {
+  for (const [key, re, how = ''] of rules) {
     const m = re.exec(s);
     if (m) return ['{a}', '{b}'].reduce((out, slot, i) => out.replace(slot, () => HOW[how[i]]?.(m[i + 1], t) ?? ''), t(key));
   }
   return null;
 }
+/* 서류 문장의 이유. native는 AI가 찾은 이유를 학생 언어로 쓴 말이다. 없으면 그 자리에 한국어가 남는다 */
+export const reasonText = (s, t, native = '') => matchText(native ? '근거에 없는 내용: ' + native : s, t, REASONS);

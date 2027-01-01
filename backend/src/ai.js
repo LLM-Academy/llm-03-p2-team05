@@ -55,7 +55,7 @@ export async function fakeAI(task, { input }) {
   /* 한국어가 아닌 답변은 실제 번역 대신 원문 앞에 표시만 붙인다. 숫자와 단위는 그대로 남는다 */
   if (task === 'facts') return { lang, facts: input.qa.map((x, i) => ({ native: first(x.answer), ko: guessLang(x.answer) === 'ko' ? first(x.answer) : '(예시 번역) ' + first(x.answer), answer: i + 1, quote: first(x.answer) })) };
   if (task === 'link') return { results: input.jobs.map((j, i) => ({ id: j.id, ko: i ? '' : '말한 경험이 이 직무와 이어집니다.', native: i ? '' : (other ? '(' + lang + ' 예시 번역) ' : '') + '말한 경험이 이 직무와 이어집니다.', refs: i ? [] : [input.facts[0].id] })) };
-  if (task === 'verify') return { results: input.sentences.map(s => { const ok = !/총괄|대표|수상/.test(s.ko); return { i: s.i, ok, opinion: false, problem: ok ? '' : '근거보다 역할을 크게 말함' }; }) };
+  if (task === 'verify') return { results: input.sentences.map(s => { const ok = !/총괄|대표|수상/.test(s.ko); return { i: s.i, ok, opinion: false, problem: ok ? '' : '근거보다 역할을 크게 말함', problem_native: ok ? '' : ko('근거보다 역할을 크게 말함').native }; }) };
   if (task === 'fidelity') return { results: input.facts.map((x, i) => ({ i, back: x.native || x.quote, same: true, problem: '' })) };
   /* 빠진 문장 뒤의 "이 경험을"을 근거에 있는 말로 바꾼 것처럼 돌려준다 */
   if (task === 'repair') return { results: input.idx.map(i => { const x = input.sentences[i]; return { i, drop: false, ko: x.ko.replace(/^이 경험을/, '맡은 일을 끝까지 한 경험을'), native: x.native, refs: x.refs }; }) };

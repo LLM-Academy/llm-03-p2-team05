@@ -364,7 +364,7 @@ export const saveEdit = step(async (s, ko) => {
   const r = await call('documents/verify', { facts: confirmed(), posting: posting(), sentences: [{ section: s.section, ko, kind: s.kind, refs: [], period: s.period }] }, '고친 문장을 확인하고 있습니다', () => saveEdit(s, ko));
   if (!r) return false;
   const v = r.sentences[0];
-  patchSentence(s.key, { ko, native: ko === s.ko ? s.native : '', status: v.status, reason: v.reason, refs: [], edited: true, keep: undefined });
+  patchSentence(s.key, { ko, native: ko === s.ko ? s.native : '', status: v.status, reason: v.reason, reasonNative: v.reasonNative, refs: [], edited: true, keep: undefined });
   set({ sheet: null });
   return true;
 });

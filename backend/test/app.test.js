@@ -133,6 +133,7 @@ test('회사 문항: 글자 수를 넘으면 한 번 줄여 쓰고, 쓸 내용�
   })();
 });
 test('문항이 없으면 전처럼 세 부분으로 쓴다', using({}, async app => { const r = (await app.call('/api/documents', { consent: true, type: 'letter', student, facts, posting, questions: [] })).body; assert.equal(r.questions, undefined); assert.equal(new Set(r.sentences.map(s => s.section)).size, 3); }));
-test('사실은 맞고 학생의 생각만 더한 문장은 직접 확인이 된다', using({ ai: async (t, x) => ({ results: x.input.sentences.map(s => ({ i: s.i, ok: false, opinion: s.ko.includes('강점'), problem: 'p' })) }) }, async app => {
+test('사실은 맞고 학생의 생각만 더한 문장은 직접 확인이 된다', using({ ai: async (t, x) => ({ results: x.input.sentences.map(s => ({ i: s.i, ok: false, opinion: s.ko.includes('강점'), problem: 'p', problem_native: 'pn' })) }) }, async app => {
   const r = (await app.call('/api/documents/verify', { consent: true, student, facts, posting, sentences: ['제 강점은 설명입니다.', '대회에서 상을 받았습니다.'].map(ko => ({ ko, refs: ['F1'] })) })).body; assert.deepEqual(r.sentences.map(s => s.status), ['ask', 'bad']);
+  assert.deepEqual(r.sentences.map(s => s.reasonNative), [undefined, 'pn'], 'AI가 찾은 이유는 학생 언어로도 준다');
 }));
