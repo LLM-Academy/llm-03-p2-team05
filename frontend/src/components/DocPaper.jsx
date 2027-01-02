@@ -11,11 +11,12 @@ const Chip = ({ k, v }) => <span className="doc-chip"><b>{k}</b> {v}</span>;
 export function CoverPaper({ S, schema }) {
   const b = buildBundle(S, schema), preset = presetOf(schema, b.track);
   const job = { company: b.coverLetter.company, role: b.coverLetter.role };
-  const headline = [job.company, job.role].filter(Boolean).join(' · ') || '지원 자기소개서';
+  const headline = [job.company, job.role].filter(Boolean).join(' · ') || '지원 자기소개서', name = String(S.name || '').trim();
   return <article lang="ko" className="doc-paper doc-cover" data-doc="coverLetter" data-track={b.track} data-evidence-ids={b.coverLetter.evidenceIds.join(',')}>
     <div className="doc-masthead">
       <span className="doc-kind">자기소개서</span>
       <h3 className="doc-headline">{headline}</h3>
+      {name && <p className="doc-who">지원자 <b>{name}</b></p>}
       <p className="doc-sub">지원 직무 분야 · {preset.label || '공통'}</p>
     </div>
     {b.coverLetter.sections.length
@@ -314,7 +315,7 @@ function TimelinePortfolio({ pf, preset, job, title, sub, slots }) {
 export function PortfolioPaper({ S, schema }) {
   const b = buildBundle(S, schema), pf = b.portfolio, preset = presetOf(schema, pf.track), job = jobInfo(S);
   const title = [job.role, job.company].filter(Boolean).join(' · ') || '경험 사례 정리';
-  const sub = `경험 사례 ${pf.cases.length}개 · 지원 직무 분야 ${preset.label || '공통'}`;
+  const name = String(S.name || '').trim(), sub = `${name ? `지원자 ${name} · ` : ''}경험 사례 ${pf.cases.length}개 · 지원 직무 분야 ${preset.label || '공통'}`;
   const slots = S.pfSlots || {};
   const props = { pf, preset, job, title, sub, slots };
   if (pf.track === 'it') return <EngineeringPortfolio {...props} />;

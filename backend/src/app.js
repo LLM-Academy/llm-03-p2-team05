@@ -98,7 +98,9 @@ function readStudent(v) {
     /* 국적은 공고의 국적 조건과 비교할 때만 쓴다. AI에 보내는 글에는 넣지 않는다. 고르지 않으면 빈 값 */
     nationality: v.nationality ? pick(v.nationality, options.NATIONALITIES, 'student.nationality') : '', major: noPrivate(str(v.major, 'student.major', 100)), skills: noPrivate(str(v.skills, 'student.skills', 200)),
     languages: array(v.languages ?? [], 'student.languages', 10).map(x => pick(x, options.LANGUAGES, 'student.languages')),
-    wantedJobs: array(v.wantedJobs, 'student.wantedJobs', 10).map(x => pick(x, options.CATEGORIES, 'student.wantedJobs'))
+    wantedJobs: array(v.wantedJobs, 'student.wantedJobs', 10).map(x => pick(x, options.CATEGORIES, 'student.wantedJobs')),
+    /* wantedJobs 가운데 학생이 고르지 않고 경험에서 자동으로 더한 것. 추천 순서를 정할 때만 쓴다 */
+    autoJobs: array(v.autoJobs ?? [], 'student.autoJobs', 10).map(x => pick(x, options.CATEGORIES, 'student.autoJobs'))
   };
   if (!student.wantedJobs.length) throw bad('하고 싶은 일을 하나 이상 골라 주세요.');
   return student;
@@ -266,7 +268,7 @@ export function createApp({
       return { ok: true, job, from: page ? 'url' : 'text' };
     },
     '/api/fit': (b, sig) => { const x = { student: readStudent(b.student), facts: readFacts(b.facts, true), posting: readPosting(b.posting, jobs(), true) }; consent(b); return agent.fit(x, sig); },
-    '/api/documents': (b, sig) => { const x = { type: pick(b.type, ['letter', 'resume', 'portfolio'], 'type'), student: readStudent(b.student), facts: readFacts(b.facts, true), posting: readPosting(b.posting, jobs(), true) }; x.main = readMain(b.main, x.facts); x.questions = readQuestions(b.questions, x.type); consent(b); return agent.write(x, sig); },
+    '/api/documents': (b, sig) => { const x = { type: pick(b.type, ['letter', 'resume', 'portfolio'], 'type'), student: readStudent(b.student), facts: readFacts(b.facts, true), posting: readPosting(b.posting, jobs(), true) }; x.main = readMain(b.main, x.facts); x.questions = readQuestions(b.questions, x.type); consent(b); return agent.write(x, sig, day); },
     '/api/documents/one-pager': (b, sig) => { const x = { profile: readProfile(b.profile), job: readJob(b.job, jobs()), facts: readOneFacts(b.facts), lang: readLangField(b.lang, 'lang') }; consent(b); return agent.onePager(x, sig); },
     '/api/documents/verify': (b, sig) => { const x = { student: readStudent(b.student), facts: readFacts(b.facts, true), posting: readPosting(b.posting, jobs()), sentences: readSentences(b.sentences) }; consent(b); return agent.verifySentences(x, sig); }
   };

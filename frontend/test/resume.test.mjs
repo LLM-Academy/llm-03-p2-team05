@@ -1,7 +1,7 @@
 /* 이력서: 기간을 가진 문장을 빼도 기간이 남고, 모국어로 적은 전공은 한국어로 들어간다 */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildBundle, holdPeriod, notKorean, resumeRows, resumeText, wordOf } from '../src/docRender.js';
+import { buildBundle, fileTitle, holdPeriod, notKorean, resumeRows, resumeText, wordOf } from '../src/docRender.js';
 import { formFields } from '../src/formFields.js';
 
 const s = (ko, section, period, more = {}) => ({ ko, section, period, status: 'ok', refs: [], ...more });
@@ -22,3 +22,8 @@ test('한국어로 바꾼 전공이 이력서, 복사 글, 칸 채우기에 모�
   assert.equal(wordOf({ major: '무역학' }, 'major'), '무역학', '예전에 저장한 상태에는 words가 없다');
 });
 test('한글이 없는 글만 알려 준다', () => assert.deepEqual(['5 tháng', '2026.3 - 2026.7', '5개월', '', undefined].map(notKorean), [true, false, false, false, false]));
+test('PDF 파일 이름은 서류마다 다르고 쓸 수 없는 글자를 뺀다', () => {
+  const x = { ...S, name: '응우옌 테스트', job: { company: '(주)가상/회사' } };
+  assert.deepEqual(['letter', 'resume', 'portfolio'].map(tab => fileTitle({ ...x, tab })), ['자기소개서_응우옌 테스트_(주)가상 회사', '이력서_응우옌 테스트_(주)가상 회사', '포트폴리오_응우옌 테스트_(주)가상 회사']);
+  assert.equal(fileTitle({ ...S, tab: 'resume' }), '이력서');
+});

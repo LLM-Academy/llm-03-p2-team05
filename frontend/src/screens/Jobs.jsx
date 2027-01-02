@@ -6,12 +6,20 @@ import { Columns2 } from 'lucide-react';
 import { Bar, Btn, Page, Status, Tag, TwoLang, useWide } from '../components/ui.jsx';
 import { Found, FEW, JobSheet, More, PasteSheet, asksVisa, useEnds, useJobs, whyOf } from '../components/jobparts.jsx';
 import { KeptDocs } from '../components/KeptDocs.jsx';
-import { askForPost, askedPost, chosen, fits, go, linkUp, openCompare, showJobs } from '../flow.js';
+import { askForPost, askedPost, autoJobsShown, chosen, fits, go, linkUp, openCompare, showJobs, undoAutoJob } from '../flow.js';
 import { nearArea, payText, shortPay } from '../words.js';
 import { SHOW } from '../show.js';
 
 /* '더 보기'를 한 번 누를 때 나오는 수. 한꺼번에 다 펼치면 휴대폰에서 너무 길어진다 */
 const STEP = 5;
+/* 대화에서 자동으로 더한 직무는 몰래 섞지 않고 알려 준다. 한 번 눌러 뺄 수 있다 */
+function AutoJobs() {
+  const S = useStore(), t = useT(), list = autoJobsShown(S);
+  return list.length > 0 && <div className="autojobs">
+    <p>{t('말해 준 경험을 보고 이 직무도 목록 뒤에 넣었어요.')}</p>
+    <div className="row">{list.map(j => <Btn key={j} small off={!!S.busy} onClick={() => undoAutoJob(j)}>{t('{job} 빼기').replace('{job}', t(j))}</Btn>)}</div>
+  </div>;
+}
 /* 목록과 상세가 나란히. 좁은 화면에서는 상세가 창으로 뜬다 */
 function Board() {
   const S = useStore(), t = useT(), ends = useEnds(), wide = useWide(), { r, sheetJob, all, open, hidden, shown, pasting } = useJobs(), rows = useRef(null);
@@ -23,6 +31,7 @@ function Board() {
         <div className="linkrow"><Btn small plain onClick={() => go('profile')}>{t('조건 바꾸기')}</Btn>
           {r.jobs.length > 0 && r.link !== 'done' && <Btn small plain onClick={linkUp}>{t('내 경험과 이어지는 점 보기')} ›</Btn>}
           {SHOW.compare && r.jobs.length > 1 && <Btn small plain className="withicon" onClick={openCompare}><Columns2 size={16} aria-hidden="true" />{t('두 공고 나란히 비교')}</Btn>}</div>
+        <AutoJobs />
         <ul className="rows" ref={rows}>{all.map(m => { const p = m.job, on = wide && !pasting && shown?.job.id === p.id, why = whyOf(m, t), visa = asksVisa(m); return <li key={p.id} className="jobcard">
           <button type="button" className={'ro' + (on ? ' on' : '')} aria-pressed={wide ? on : undefined} onClick={() => set({ sheet: 'job:' + p.id })}>
             <span className="r"><span lang="ko">{[p.company, nearArea(p.area)].filter(Boolean).join(' · ')}</span><span className={p.deadline || p.untilFilled ? '' : 'warn'}>{ends(p)}</span></span>

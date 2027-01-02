@@ -1,7 +1,7 @@
 /* 이력서에서 학생이 실제로 한 일이 기간 때문에 빠지던 문제와, 모국어로 적은 전공이 그대로 들어가던 문제. 학생과 공고는 모두 가상이다 */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { koWord, makeAgent } from '../src/agent.js';
+import { koWord, makeAgent, yearOf } from '../src/agent.js';
 import { fakeAI } from '../src/ai.js';
 import { students } from './helper.js';
 
@@ -43,4 +43,16 @@ test('모국어로 적은 전공은 한국어로 바꿔 넣고, 뜻을 더한 �
   assert.equal(same.words, undefined, '이미 한국어면 바꾸지 않는다'); assert.match(same.profile[0].value, /^경영학 · /);
   assert.equal(koWord('Business', '경영학 석사'), ''); assert.equal(koWord('IELTS 6.0', 'IELTS 7.0 점수'), ''); assert.equal(koWord('Bằng lái xe', '운전면허, 지게차 면허'), '');
   assert.equal(koWord('Quản trị kinh doanh', 'Business'), ''); assert.equal(koWord('工商管理', '경영학'), '경영학'); assert.equal(koWord('', '경영학'), ''); assert.equal(koWord(undefined, undefined), '');
+});
+test('이력서 기간의 "작년"은 연도로 바꾼다', async () => {
+  const of = p => yearOf(p, '2027-01-02');
+  assert.deepEqual(['작년, 3개월', '재작년 여름', '올해 3월부터', '지난해 2학기', '지지난해', '6개월, 주 2일', '작년(2026년)', ''].map(of), ['2026년, 3개월', '2025년 여름', '2027년 3월부터', '2026년 2학기', '2025년', '6개월, 주 2일', '작년(2026년)', '']);
+  const { agent } = withAI(() => false, { groups: [{ ...group, period: '작년' }] }), said = [{ ...facts[0], ko: '작년에 화장품 가게에서 8개월 동안 아르바이트를 했습니다.' }, ...facts.slice(1)];
+  assert.equal((await agent.write({ type: 'resume', student, facts: said, posting }, undefined, '2027-01-02')).sentences[0].period, '2026년');
+});
+test('자기소개서에 쓴 전공 이름을 돌려줘 이력서와 같게 한다', async () => {
+  const letter = (ko, major_ko, major = student.major) => makeAgent(async (task, x, s) => (task === 'letter' ? { major_ko, sections: [{ title: '관련 경험', sentences: [{ ko, native: '', kind: 'fact', refs: ['S1'] }] }] } : fakeAI(task, x, s))).write({ type: 'letter', student: { ...student, major }, facts, posting });
+  assert.deepEqual((await letter('전공은 정보기술입니다.', '정보기술')).words, { major: '정보기술' });
+  assert.equal((await letter('전공은 정보기술학입니다.', '정보기술')).words, undefined, '글과 다른 이름은 쓰지 않는다');
+  assert.equal((await letter('전공은 경영학입니다.', '경영학', '경영학')).words, undefined, '이미 한국어면 바꾸지 않는다');
 });

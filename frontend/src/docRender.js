@@ -64,6 +64,9 @@ export function extractTools(text, schema) {
   return out;
 }
 
+/* PDF로 저장할 때의 파일 이름: 이력서_이름_회사. 파일 이름에 쓸 수 없는 글자는 뺀다 */
+const DOC_NAME = { letter: '자기소개서', resume: '이력서', portfolio: '포트폴리오', onepager: '입사 전 제안' };
+export const fileTitle = S => [DOC_NAME[S.tab] || '서류', S.name, S.job?.company].map(x => String(x || '').replace(/[\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean).join('_');
 /* 지금 공고(우리 표의 공고 또는 붙여 넣은 글)의 회사·직무·분야 */
 export function jobInfo(S) {
   const j = S.job;
