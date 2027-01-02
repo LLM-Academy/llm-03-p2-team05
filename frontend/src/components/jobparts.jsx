@@ -111,9 +111,9 @@ function Said({ text, both }) {
 function List({ kind, title, items }) {
   return items?.length > 0 && <div className={'list ' + kind}><Tag kind={kind}>{title} {items.length}</Tag><ul>{items.map((x, i) => <li key={i}><Said text={x} both={kind === 'ask'} /></li>)}</ul></div>;
 }
-/* 줄로 나뉜 글(자격 요건·우대 사항·복리 후생 등). 붙여넣은 공고 상세에서 보여 준다 */
+/* 줄로 나뉜 글(자격 요건·우대 사항·복리 후생 등). 공고 표에는 한 칸에 " / "로 이어 적혀 있어 그것도 나눈다("C#/C++"처럼 붙은 것은 그대로) */
 function Lines({ kind, title, text }) {
-  const items = String(text || '').split('\n').map(x => x.trim()).filter(Boolean);
+  const items = String(text || '').split(/\n|\s\/\s/).map(x => x.trim()).filter(Boolean);
   return items.length > 0 && <div className={'list ' + kind}><Tag kind={kind}>{title} {items.length}</Tag><ul>{items.map((x, i) => <li key={i} lang="ko">{x}</li>)}</ul></div>;
 }
 /* inline이면 목록 옆의 칸, 아니면 창으로 뜬다 */

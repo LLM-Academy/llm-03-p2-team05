@@ -10,7 +10,7 @@ import { FormFill } from '../components/FormFill.jsx';
 import { applyWay, saidDocs } from '../formFields.js';
 import { NeedCard, postName } from './Fit.jsx';
 import { copyText, selectAll } from '../copy.js';
-import { notKorean, onePagerText } from '../docRender.js';
+import { fileTitle, notKorean, onePagerText } from '../docRender.js';
 import { SHOW } from '../show.js';
 import { reasonText } from '../matchText.js';
 import { cheerFor } from '../words.js';
@@ -144,6 +144,14 @@ export default function Documents({ schema }) {
   const copy = async () => { const ok = await copyText(out); set({ copied: ok ? 'ok' : 'manual' }); };
   /* 자동 복사가 막히면 복사용 글자를 창에 펼쳐 전체를 선택해 둔다 */
   useEffect(() => { if (S.copied === 'manual') { const el = document.getElementById('final'); if (el) selectAll(el); } }, [S.copied]);
+  /* 브라우저는 PDF 파일 이름을 문서 제목에서 가져온다. 인쇄하는 동안만 서류 이름으로 바꾼다(탭과 방문 기록에 학생 이름이 남지 않게) */
+  const file = fileTitle(S);
+  useEffect(() => {
+    let was = '';
+    const before = () => { was ||= document.title; document.title = file; }, after = () => { if (was) document.title = was; was = ''; };
+    addEventListener('beforeprint', before); addEventListener('afterprint', after);
+    return () => { after(); removeEventListener('beforeprint', before); removeEventListener('afterprint', after); };
+  }, [file]);
   /* 온라인 지원서나 회사 양식으로 받는 공고면 칸 채우기를, 아니면 PDF를 앞세운다 */
   const fillFirst = ['online', 'form'].includes(applyWay(saidDocs(S)));
   const card = s => <Sentence key={s.key} s={s} when={when.get(s.section)?.key === s.key} onOpen={setEv} />;
@@ -193,10 +201,10 @@ export default function Documents({ schema }) {
 
     {items.length > 0 && <div className={'doc-2col mtab-' + mobTab}>
       <div className="doc-stage">
-        {cv && <div className="doc-name-field no-print">
-          <label htmlFor="res-name-input">{t('이력서에 표시할 이름 (선택, 서버로 보내지 않습니다)')}</label>
-          <input id="res-name-input" value={S.name} maxLength={40} placeholder={t('비워 두면 “이름” 자리로 남습니다')} onChange={e => set({ name: e.target.value })} />
-        </div>}
+        <div className="doc-name-field no-print">
+          <label htmlFor="res-name-input">{t('서류에 표시할 이름 (서버로 보내지 않습니다)')}</label>
+          <input id="res-name-input" value={S.name} maxLength={40} placeholder={t('서류 세 개에 모두 들어가요')} onChange={e => set({ name: e.target.value })} />
+        </div>
         {cv ? <ResumePaper S={S} schema={schema} /> : pf ? <PortfolioPaper S={S} schema={schema} /> : <CoverPaper S={S} schema={schema} />}
         <p className="doc-hint no-print">{HINT}</p>
       </div>

@@ -14,7 +14,7 @@ const SCHEMA = {
   facts: obj({ lang: str, facts: arr({ native: str, ko: str, answer: { type: 'integer' }, quote: str }) }),
   link: obj({ results: arr({ id: str, ko: str, native: str, refs }) }),
   fit: obj({ needs: arr({ need: str, need_native: str, source: str, level: { type: 'string', enum: ['have', 'near', 'none'] }, refs, ko: str, native: str }), main: refs }),
-  letter: obj({ sections: arr({ title: str, sentences: arr({ ko: str, native: str, kind: { type: 'string', enum: ['fact', 'wish'] }, refs }) }) }),
+  letter: obj({ sections: arr({ title: str, sentences: arr({ ko: str, native: str, kind: { type: 'string', enum: ['fact', 'wish'] }, refs }) }), major_ko: str }),
   answers: obj({ answers: arr({ n: { type: 'integer' }, sentences: arr({ ko: str, native: str, kind: { type: 'string', enum: ['fact', 'wish'] }, refs }), ask: str, ask_native: str }) }),
   resume: obj({ groups: arr({ title: str, period: str, refs, items: arr({ ko: str, native: str, refs }) }), major_ko: str, skills_ko: str }),
   repair: obj({ results: arr({ i: { type: 'integer' }, drop: bool, ko: str, native: str, refs }) }),
@@ -92,6 +92,12 @@ const notKo = v => /\p{L}/u.test(v) && !/[가-힣]/.test(v);
 export function koWord(from, to, max = 50) {
   const a = text(from), b = text(to), digits = v => (v.match(/\d+/g) || []).sort().join(), count = v => v.split(/[,，、/]/).filter(x => x.trim()).length;
   return notKo(a) && /[가-힣]/.test(b) && [...b].length <= max && digits(a) === digits(b) && count(b) <= count(a) && !/학사|석사|박사/.test(b) ? b : '';
+}
+
+/* "작년"처럼 읽는 날에 따라 달라지는 말은 이력서에서 연도로 바꾼다. 학생이 연도를 함께 말했으면 그대로 둔다 */
+export function yearOf(period, day = today()) {
+  const v = text(period), y = Number(day.slice(0, 4));
+  return /\d{4}/.test(v) ? v : v.replace(/재작년|지지난해/g, y - 2 + '년').replace(/작년|지난해/g, y - 1 + '년').replace(/올해|금년/g, y + '년');
 }
 
 /* 앞 문장을 가리키는 말로 시작하는 문장 */
@@ -278,7 +284,7 @@ export function makeAgent(ai) {
     return questions.map((q, i) => { const a = got.get(i + 1); return { section: '문항 ' + (i + 1), text: q.text, limit: q.limit, ask: a ? text(a.ask) : '이 문항에 쓸 경험을 더 말해 주세요.', askNative: a ? text(a.ask_native) : '', sentences: a?.sentences || [] }; });
   }
 
-  async function write({ type, student, facts: all, posting, main = [], questions = [] }, signal) {
+  async function write({ type, student, facts: all, posting, main = [], questions = [] }, signal, day = today()) {
     const facts = factsFor(all, posting);
     const src = buildSources(student, facts, posting.text), L = langName(langOf(student, facts)), input = { student, facts, posting, src };
     const sentence = (section, x, kind) => ({ section, ko: text(x.ko), native: text(x.native), kind, refs: arrayOf(x.refs).map(String) });
@@ -315,17 +321,20 @@ export function makeAgent(ai) {
       list = answers.flatMap(a => a.sentences.map(x => sentence(a.section, x, x.kind === 'wish' ? 'wish' : 'fact')));
     } else {
       const r = await ai('letter', {
-        system: RULE + '한국 회사에 낼 ' + (student.workYears ? '' : '신입 ') + '자기소개서 초안을 쓴다.\n- 부분은 "지원 동기", "관련 경험", "입사 후 할 일" 3개. 각 2~4문장으로 쓴다. "관련 경험" 끝에는 전공·학위, 한국어, 할 수 있는 언어를 각각 짧은 한 문장으로 따로 붙인다(한 문장에 몰아넣지 않는다). 언어를 어디서 어떻게 썼는지는 그 경험을 쓸 때만 쓴다.\n- "지원 동기"는 학생이 말한 이유로 짧게 쓰고, 공고 문구를 풀어 쓴 문장으로 채우지 않는다. 첫 문장은 "베트남에 화장품을 알리는 일을 해 보고 싶어 지원합니다"처럼 지원하는 목적을 바로 밝힌다. "~를 좋아합니다"로 시작해 다음 문장을 "그래서"로 잇는 틀을 쓰지 않는다. 학생의 말을 글자 그대로 옮긴 번역 투 문장도 쓰지 않는다.' + (main.length ? '\n- 중심 경험은 ' + main.join(', ') + '이다. "관련 경험"은 중심 경험의 가장 구체적인 장면(언제, 어디서, 무엇을 어떻게)으로 바로 시작해 가장 자세히 쓴다. 그 경험을 공고의 어느 업무에 살리고 싶은지 wish 한 문장으로 잇는다.\n- 나머지 경험은 공고의 업무나 조건과 바로 이어질 때만 짧게 한 문장으로 쓰고, 아니면 뺀다. 모든 경험을 늘어놓지 않는다. 같은 경험을 여러 부분에서 되풀이하지 않는다.' : '') + '\n- "지원 동기"와 "입사 후 할 일"은 학생이 말한 지원 이유와 하고 싶은 일(F)로 쓴다. 학생이 말하지 않은 바람은 되도록 만들지 않는다.\n- "입사 후 할 일"도 "~해 보겠습니다", "~해 보려고 합니다"처럼 말하듯 끝내고 "~하고 싶습니다"를 쓰지 않는다. "~에 기여하겠습니다" 같은 딱딱한 끝은 쓰지 않는다.' + LETTER + L + '로 쓴다.',
+        system: RULE + '한국 회사에 낼 ' + (student.workYears ? '' : '신입 ') + '자기소개서 초안을 쓴다.\n- 부분은 "지원 동기", "관련 경험", "입사 후 할 일" 3개. 각 2~4문장으로 쓴다. "관련 경험" 끝에는 전공·학위, 한국어, 할 수 있는 언어를 각각 짧은 한 문장으로 따로 붙인다(한 문장에 몰아넣지 않는다). 언어를 어디서 어떻게 썼는지는 그 경험을 쓸 때만 쓴다.\n- "지원 동기"는 학생이 말한 이유로 짧게 쓰고, 공고 문구를 풀어 쓴 문장으로 채우지 않는다. 첫 문장은 "베트남에 화장품을 알리는 일을 해 보고 싶어 지원합니다"처럼 지원하는 목적을 바로 밝힌다. "~를 좋아합니다"로 시작해 다음 문장을 "그래서"로 잇는 틀을 쓰지 않는다. 학생의 말을 글자 그대로 옮긴 번역 투 문장도 쓰지 않는다.' + (main.length ? '\n- 중심 경험은 ' + main.join(', ') + '이다. "관련 경험"은 중심 경험의 가장 구체적인 장면(언제, 어디서, 무엇을 어떻게)으로 바로 시작해 가장 자세히 쓴다. 그 경험을 공고의 어느 업무에 살리고 싶은지 wish 한 문장으로 잇는다.\n- 나머지 경험은 공고의 업무나 조건과 바로 이어질 때만 짧게 한 문장으로 쓰고, 아니면 뺀다. 모든 경험을 늘어놓지 않는다. 같은 경험을 여러 부분에서 되풀이하지 않는다.' : '') + '\n- "지원 동기"와 "입사 후 할 일"은 학생이 말한 지원 이유와 하고 싶은 일(F)로 쓴다. 학생이 말하지 않은 바람은 되도록 만들지 않는다.\n- "입사 후 할 일"도 "~해 보겠습니다", "~해 보려고 합니다"처럼 말하듯 끝내고 "~하고 싶습니다"를 쓰지 않는다. "~에 기여하겠습니다" 같은 딱딱한 끝은 쓰지 않는다.' + LETTER + L + '로 쓴다.\n- major_ko에는 글에 쓴 학생의 전공 이름을 글자 그대로 쓴다. 글에 쓰지 않았으면 비운다.',
         user: data(listOf(src)), schema: SCHEMA.letter, input
       }, signal);
       list = arrayOf(r.sections).flatMap(s => arrayOf(s.sentences).map(x => sentence(text(s.title), x, x.kind === 'wish' ? 'wish' : 'fact')));
+      /* 글에 쓴 전공 이름을 돌려줘 이력서도 같은 이름을 쓰게 한다. 글에 그대로 없으면(뒤에 "학"이 더 붙은 것도) 쓰지 않는다 */
+      const major = koWord(student.major, r.major_ko);
+      if (major && list.some(s => s.ko.split(major).slice(1).some(rest => !/^학/.test(rest)))) words = { major };
     }
     list = list.filter(s => s.ko);
     let checked = await verify([...list, ...spans], src, { student, facts }, signal);
     /* 기간은 그 묶음에서 빠지지 않은 첫 항목에 둔다. 첫 항목이 빠져도 기간은 남는다 */
     for (const x of checked.splice(list.length)) {
       const s = x.status === 'bad' ? null : checked.find(s => s.group === x.group && s.status !== 'bad');
-      if (s) Object.assign(s, { period: x.period, refs: [...new Set([...s.refs, ...x.refs])] });
+      if (s) Object.assign(s, { period: yearOf(x.period, day), refs: [...new Set([...s.refs, ...x.refs])] });
     }
     checked = checked.map(({ group, ...s }) => s);
     /* 이력서 항목은 서로 이어지지 않으므로 고치지 않는다 */

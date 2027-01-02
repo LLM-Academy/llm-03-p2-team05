@@ -76,3 +76,10 @@ test('공고 표를 바꾸면 다시 읽고, 못 쓰는 표면 전에 읽은 공
     put(csv({ 번호: 'a3' })); assert.deepEqual(ids(), ['a3']);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
+test('경험에서 자동으로 더한 직무의 공고는 학생이 고른 직무의 공고 뒤에 온다', () => {
+  const base = jobs[0], of = (id, category, more = {}) => ({ ...base, id, category, requiredLanguages: [], preferredLanguages: [], ...more });
+  const list = [of('a', '사무·인사', { preferredLanguages: ['베트남어'] }), of('b', 'IT'), of('c', '사무·인사'), of('d', 'IT')], ids = s => { const r = recommend(list, s, DAY); return [...r.top, ...r.rest].map(m => m.job.id); };
+  const s = { ...lin, languages: ['베트남어'], wantedJobs: ['IT', '사무·인사'] };
+  assert.equal(ids(s)[0], 'a', '둘 다 직접 골랐으면 잘 맞는 순서 그대로');
+  assert.deepEqual(ids({ ...s, autoJobs: ['사무·인사'] }), ['b', 'd', 'a', 'c']);
+});

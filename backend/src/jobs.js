@@ -316,7 +316,9 @@ export function match(job, s, day = today(), stale = STALE) {
 export function recommend(jobs, s, day = today(), stale = STALE) {
   const all = jobs.map(j => match(j, s, day, stale)), score = m => m.good.length * 2 - m.ask.length - m.lacking.length * 2;
   const end = m => (/^\d/.test(m.job.deadline || '') ? m.job.deadline : '9');
-  const fit = all.filter(m => !m.blocked.length).sort((a, b) => score(b) - score(a) || end(a).localeCompare(end(b)));
+  /* 경험에서 자동으로 더한 직무(autoJobs)의 공고는 학생이 직접 고른 직무의 공고 뒤에 둔다 */
+  const added = m => Number((s.autoJobs || []).includes(m.job.category));
+  const fit = all.filter(m => !m.blocked.length).sort((a, b) => added(a) - added(b) || score(b) - score(a) || end(a).localeCompare(end(b)));
   return {
     top: fit.slice(0, 3), rest: fit.slice(3), fit: fit.length, total: jobs.length,
     near: all.filter(m => m.blocked.length === 1 && !/마감|희망|경력|확인한 지|국적/.test(m.blocked[0]))

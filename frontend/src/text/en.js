@@ -357,8 +357,10 @@ export default {
   '포트폴리오 만들기': 'Create my portfolio',
   '서류 종류': 'Document type',
   'PDF 인쇄/저장': 'Print / Save PDF',
-  '이력서에 표시할 이름 (선택, 서버로 보내지 않습니다)': 'Name to show on the resume (optional, not sent to the server)',
-  '비워 두면 “이름” 자리로 남습니다': 'Leave it empty to keep the name placeholder',
+  '서류에 표시할 이름 (서버로 보내지 않습니다)': 'Name to show on your documents (not sent to the server)',
+  '서류 세 개에 모두 들어가요': 'Shown on all 3 documents',
+  '말해 준 경험을 보고 이 직무도 목록 뒤에 넣었어요.': 'Based on your experience, we also added this job type to the end of the list.',
+  '{job} 빼기': 'Remove {job}',
   '표준 이력서 양식입니다. 기간을 바꾸면 미리보기에 바로 반영됩니다. PDF 인쇄/저장으로 제출용 파일을 만드세요.': 'This is the standard resume layout. Changing a period updates the preview right away. Use Print / Save PDF to make the file to submit.',
   '지원 직무 분야에 따라 양식이 달라집니다. 결과물 링크·이미지는 이 브라우저에만 저장되고 서버로 보내지 않습니다.': 'The layout changes with the job track you are applying for. Deliverable links and images stay only in this browser and are never sent to the server.',
   /* ---------- 포트폴리오 결과물 링크 · 스크린샷 자리 ---------- */

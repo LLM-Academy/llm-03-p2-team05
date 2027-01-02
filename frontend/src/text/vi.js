@@ -357,8 +357,10 @@ export default {
   '포트폴리오 만들기': 'Tạo hồ sơ năng lực',
   '서류 종류': 'Loại hồ sơ',
   'PDF 인쇄/저장': 'In/Lưu PDF',
-  '이력서에 표시할 이름 (선택, 서버로 보내지 않습니다)': 'Tên hiển thị trên sơ yếu lý lịch (không bắt buộc, không gửi lên máy chủ)',
-  '비워 두면 “이름” 자리로 남습니다': 'Để trống thì chỗ tên vẫn để trống',
+  '서류에 표시할 이름 (서버로 보내지 않습니다)': 'Tên hiển thị trên hồ sơ (không gửi lên máy chủ)',
+  '서류 세 개에 모두 들어가요': 'Sẽ có trong cả 3 hồ sơ',
+  '말해 준 경험을 보고 이 직무도 목록 뒤에 넣었어요.': 'Dựa trên kinh nghiệm bạn kể, mình đã thêm cả công việc này vào cuối danh sách.',
+  '{job} 빼기': 'Bỏ {job}',
   '표준 이력서 양식입니다. 기간을 바꾸면 미리보기에 바로 반영됩니다. PDF 인쇄/저장으로 제출용 파일을 만드세요.': 'Đây là mẫu sơ yếu lý lịch chuẩn. Đổi thời gian là bản xem trước cập nhật ngay. Hãy dùng "In/Lưu PDF" để tạo tệp nộp.',
   '지원 직무 분야에 따라 양식이 달라집니다. 결과물 링크·이미지는 이 브라우저에만 저장되고 서버로 보내지 않습니다.': 'Mẫu hồ sơ thay đổi theo nhóm nghề ứng tuyển. Liên kết và ảnh sản phẩm chỉ lưu trên trình duyệt này, không gửi lên máy chủ.',
   /* ---------- 포트폴리오 결과물 링크 · 스크린샷 자리 ---------- */

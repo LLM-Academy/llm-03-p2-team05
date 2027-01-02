@@ -21,7 +21,7 @@ const step = f => async (...a) => {
 export const retryLast = () => { if (back || !again) return; const at = failed || place(); back = at; return Promise.resolve(again()).finally(() => { failed = get().err ? at : null; back = null; }); };
 
 /* 학교와 이름은 보내지 않는다. 국적은 공고의 국적 조건을 비교할 때만 서버가 쓴다 */
-export const student = (S = get()) => ({ language: S.lang, visa: S.visa, topik: S.topik, kiip: S.kiip || 0, nationality: S.nationality || '', degree: S.degree, major: wordOf(S, 'major'), skills: wordOf(S, 'cert'), workYears: S.years, languages: S.langs, wantedJobs: S.jobs });
+export const student = (S = get()) => ({ language: S.lang, visa: S.visa, topik: S.topik, kiip: S.kiip || 0, nationality: S.nationality || '', degree: S.degree, major: wordOf(S, 'major'), skills: wordOf(S, 'cert'), workYears: S.years, languages: S.langs, wantedJobs: S.jobs, autoJobs: (S.autoJobs || []).filter(j => S.jobs.includes(j)) });
 export const answered = (S = get()) => S.qa.filter(x => x.answer).map(({ kind, question, answer, posting }) => ({ kind, question, answer, posting }));
 export const confirmed = (S = get()) => S.facts.filter(f => f.on).map(({ id, native, ko, answer, quote, posting }) => ({ id, native, ko, answer, quote, posting }));
 /* pick: 고른 공고 번호. 'own'은 예전에 글만 붙여 넣은 상태. job: 고른 공고(공고 표의 공고 또는 붙여넣은 공고) */
@@ -121,6 +121,8 @@ export function autoPatch(fields) {
   if (!add.length) return {};
   return { jobs: [...S.jobs, ...add], autoJobs: [...new Set([...(S.autoJobs || []), ...add])] };
 }
+/* 지금 목록에 공고가 있는, 경험에서 자동으로 더한 분야. 이미 고른 공고의 분야는 빼면 쓰던 서류가 치워지므로 넣지 않는다 */
+export const autoJobsShown = (S = get()) => (S.autoJobs || []).filter(j => S.jobs.includes(j) && S.job?.category !== j && fits(S.rec).some(m => m.job.category === j));
 /* 경험에서 자동으로 더한 분야를 1탭으로 뺀다. 같은 분야는 다시 자동으로 더하지 않는다 */
 export function undoAutoJob(job) {
   set(s => ({ jobs: s.jobs.filter(j => j !== job), autoJobs: (s.autoJobs || []).filter(j => j !== job), autoOff: [...new Set([...(s.autoOff || []), job])] }));
@@ -264,7 +266,9 @@ function applyDoc(type, r) {
   const sents = r.sentences.map((s, i) => ({ ...s, key: type[0] + Date.now() + i }));
   return s => ({
     sources: { ...s.sources, ...r.sources }, copied: '', refit: false, filter: 'ask', made: { ...s.made, [type]: sig(s) },
-    ...(type === 'letter' ? { sents, qs: r.questions || null } : type === 'portfolio' ? { port: sents } : { res: sents, resumeProfile: r.profile || null, words: { ...s.words, ...word('major', r.words?.major), ...word('cert', r.words?.skills) } })
+    /* 자기소개서에 쓴 전공 이름을 이력서도 쓴다 */
+    words: { ...s.words, ...word('major', r.words?.major), ...word('cert', r.words?.skills) },
+    ...(type === 'letter' ? { sents, qs: r.questions || null } : type === 'portfolio' ? { port: sents } : { res: sents, resumeProfile: r.profile || null })
   });
 }
 export const write = step(async type => {
