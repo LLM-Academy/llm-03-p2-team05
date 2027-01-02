@@ -1,7 +1,7 @@
 /* 지원서 칸 채우기: 채용 사이트의 온라인 지원서나 회사 양식은 칸이 나뉘어 있다.
    이미 만든 이력서와 자기소개서를 그 칸 모양대로 나눠 준다. 새 글을 쓰지 않고 AI도 부르지 않는다.
    화면과 저장소를 부르지 않는 순수한 함수만 둔다(test/form.test.mjs가 그대로 부른다) */
-import { buildBundle, koreanLevel } from './docRender.js';
+import { buildBundle, koreanLevel, wordOf } from './docRender.js';
 
 /* 공고에 적힌 '제출 서류'로 내는 방식을 가른다. 적힌 말만 보고, 모르면 none으로 둔다.
    form: 회사가 정한 양식, online: 사이트의 온라인 지원서, file: 파일로 내기 */
@@ -63,12 +63,12 @@ export function formFields(S) {
   const pick = (label, value) => field(label, value, { pick: true });
   const add = (group, title, fields) => { const list = fields.filter(f => f.value || f.empty); if (list.length) out.push({ group, title, fields: list.map((f, i) => ({ ...f, id: out.length + '-' + i })) }); };
   add('기본 정보', '', [field('이름', S.name), field('연락처', S.phone), field('이메일', S.email), pick('국적', S.nationality), pick('비자', S.visa)]);
-  add('학력', '', [field('학교', S.school), field('전공', S.major), pick('학력 구분', deg.kind), pick('졸업 상태', deg.state)]);
+  add('학력', '', [field('학교', S.school), field('전공', wordOf(S, 'major')), pick('학력 구분', deg.kind), pick('졸업 상태', deg.state)]);
   for (const x of b.resume.experiences) add('경력·활동', x.title, [
     field('근무처·활동 이름', x.title), field('기간', x.period, { empty: !x.period }),
     field('담당 업무', x.highlights.map(h => '- ' + h).join('\n'), { count: true })
   ]);
-  add('언어·자격', '', [pick('한국어 시험', S.topik || S.kiip ? koreanLevel(S).replace(/^TOPIK 없음, /, '') : ''), pick('외국어', (S.langs || []).join(', ')), field('자격증, 쓸 수 있는 도구', S.cert)]);
+  add('언어·자격', '', [pick('한국어 시험', S.topik || S.kiip ? koreanLevel(S).replace(/^TOPIK 없음, /, '') : ''), pick('외국어', (S.langs || []).join(', ')), field('자격증, 쓸 수 있는 도구', wordOf(S, 'cert'))]);
   /* 회사 문항이 있으면 문항마다 한 칸. 글자 수는 서류 화면의 문항 표시와 같게 센다 */
   const used = s => s.keep ?? s.status === 'ok';
   add('자기소개서', '', S.qs

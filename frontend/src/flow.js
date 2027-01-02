@@ -2,7 +2,7 @@
 import { get, reset, set } from './store.js';
 import { api, ApiError } from './api.js';
 import { TEXT, tr } from './text/index.js';
-import { used, resumeText, portfolioText } from './docRender.js';
+import { holdPeriod, portfolioText, resumeText, used, wordOf } from './docRender.js';
 import { SHOW } from './show.js';
 export { used };
 
@@ -21,7 +21,7 @@ const step = f => async (...a) => {
 export const retryLast = () => { if (back || !again) return; const at = failed || place(); back = at; return Promise.resolve(again()).finally(() => { failed = get().err ? at : null; back = null; }); };
 
 /* 학교와 이름은 보내지 않는다. 국적은 공고의 국적 조건을 비교할 때만 서버가 쓴다 */
-export const student = (S = get()) => ({ language: S.lang, visa: S.visa, topik: S.topik, kiip: S.kiip || 0, nationality: S.nationality || '', degree: S.degree, major: S.major, skills: S.cert, workYears: S.years, languages: S.langs, wantedJobs: S.jobs });
+export const student = (S = get()) => ({ language: S.lang, visa: S.visa, topik: S.topik, kiip: S.kiip || 0, nationality: S.nationality || '', degree: S.degree, major: wordOf(S, 'major'), skills: wordOf(S, 'cert'), workYears: S.years, languages: S.langs, wantedJobs: S.jobs });
 export const answered = (S = get()) => S.qa.filter(x => x.answer).map(({ kind, question, answer, posting }) => ({ kind, question, answer, posting }));
 export const confirmed = (S = get()) => S.facts.filter(f => f.on).map(({ id, native, ko, answer, quote, posting }) => ({ id, native, ko, answer, quote, posting }));
 /* pick: 고른 공고 번호. 'own'은 예전에 글만 붙여 넣은 상태. job: 고른 공고(공고 표의 공고 또는 붙여넣은 공고) */
@@ -260,10 +260,11 @@ export const compare = step(async () => {
 const readQuestions = S => S.questions.filter(q => q.text.trim()).map(q => ({ text: q.text.trim(), limit: String(q.limit).trim() ? Number(q.limit) : null }));
 /* 서류 하나를 화면 상태에 넣는다(화면 이동은 부르는 쪽이 정한다) */
 function applyDoc(type, r) {
+  const word = (k, ko) => (ko ? { [k]: { of: String(get()[k] || '').trim(), ko } } : {});
   const sents = r.sentences.map((s, i) => ({ ...s, key: type[0] + Date.now() + i }));
   return s => ({
     sources: { ...s.sources, ...r.sources }, copied: '', refit: false, filter: 'ask', made: { ...s.made, [type]: sig(s) },
-    ...(type === 'letter' ? { sents, qs: r.questions || null } : type === 'portfolio' ? { port: sents } : { res: sents, resumeProfile: r.profile || null })
+    ...(type === 'letter' ? { sents, qs: r.questions || null } : type === 'portfolio' ? { port: sents } : { res: sents, resumeProfile: r.profile || null, words: { ...s.words, ...word('major', r.words?.major), ...word('cert', r.words?.skills) } })
   });
 }
 export const write = step(async type => {
@@ -342,7 +343,7 @@ export function closeOneStop() {
 /* 회사별 '입사 전 제안 · 아이디어 1장'. 누르기 전에는 부르지 않는다(쓰던 AI 한도를 아끼려고).
    프로필은 국적·언어·전공·기술만 보낸다(이름·학교·연락처는 보내지 않는다) */
 export const onePagerBody = (S = get()) => ({
-  profile: { nationality: S.nationality || '', language: S.lang, languages: S.langs || [], major: S.major || '', skills: S.cert || '' },
+  profile: { nationality: S.nationality || '', language: S.lang, languages: S.langs || [], major: wordOf(S, 'major'), skills: wordOf(S, 'cert') },
   job: posting(), facts: confirmed(), lang: S.lang
 });
 export const writeOnePager = step(async () => {
@@ -354,14 +355,14 @@ export const writeOnePager = step(async () => {
 });
 /* 문장 하나 바꾸기 (key로 찾는다) */
 export function patchSentence(key, patch) {
-  const f = x => (x.key === key ? { ...x, ...patch } : x);
-  set(s => ({ sents: s.sents.map(f), res: s.res.map(f), port: s.port.map(f), copied: '' }));
+  const f = x => (x.key === key ? { ...x, ...patch } : x), hold = 'period' in patch ? x => x : holdPeriod;
+  set(s => ({ sents: s.sents.map(f), res: hold(s.res.map(f)), port: s.port.map(f), copied: '' }));
 }
 /* 고친 문장은 확인한 경험 전체와 다시 대조한다. 서버가 돌려준 refs는 쓰지 않는다 */
 export const saveEdit = step(async (s, ko) => {
   ko = ko.trim();
   if (!ko) return false;
-  const r = await call('documents/verify', { facts: confirmed(), posting: posting(), sentences: [{ section: s.section, ko, kind: s.kind, refs: [], period: s.period }] }, '고친 문장을 확인하고 있습니다', () => saveEdit(s, ko));
+  const r = await call('documents/verify', { facts: confirmed(), posting: posting(), sentences: [{ section: s.section, ko, kind: s.kind, refs: [] }] }, '고친 문장을 확인하고 있습니다', () => saveEdit(s, ko));
   if (!r) return false;
   const v = r.sentences[0];
   patchSentence(s.key, { ko, native: ko === s.ko ? s.native : '', status: v.status, reason: v.reason, reasonNative: v.reasonNative, refs: [], edited: true, keep: undefined });

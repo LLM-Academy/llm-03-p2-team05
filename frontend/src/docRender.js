@@ -4,6 +4,21 @@
 
 export const used = s => s.keep ?? s.status === 'ok';
 
+/* 글자가 있는데 한글이 하나도 없는지. 한국어 서류에 모국어가 그대로 들어가는 것을 알려 줄 때 쓴다 */
+export const notKorean = v => /\p{L}/u.test(String(v || '')) && !/[가-힣]/.test(String(v || ''));
+/* 서류에 쓰는 전공(major)과 자격증·도구(cert). 모국어로 적었으면 이력서를 쓸 때 받은 한국어(S.words)를 쓴다.
+   학생이 그 뒤에 조건을 바꿨으면(of가 다르면) 옛 번역을 쓰지 않는다 */
+export const wordOf = (S, k) => { const v = String(S[k] || '').trim(), w = S.words?.[k]; return (w && w.of === v && String(w.ko || '').trim()) || v; };
+/* 이력서의 기간은 묶음에 하나다. 기간을 가진 문장을 뺐으면 같은 묶음에서 쓰는 첫 문장으로 옮긴다 */
+export function holdPeriod(res) {
+  const has = s => !!String(s.period || '').trim();
+  return [...new Set(res.map(s => s.section))].reduce((list, sec) => {
+    const mine = list.filter(s => s.section === sec), to = mine.find(used), from = mine.find(s => !used(s) && has(s));
+    if (!to || !from || mine.some(s => used(s) && has(s))) return list;
+    return list.map(s => (s === to ? { ...s, period: from.period } : s === from ? { ...s, period: '' } : s));
+  }, res);
+}
+
 export const splitVals = v => (Array.isArray(v) ? v : String(v ?? '').split(/[,/]/)).map(x => String(x).trim()).filter(Boolean);
 
 /* 승인된 문장을 문단으로 묶는다. 빈 줄(\n\n)이 있으면 거기서 나누고, 없으면 3문장까지 한 문단으로 묶는다 */
@@ -71,17 +86,19 @@ export const koreanLevel = S => topikText(S) + (S.kiip ? ', 사회통합프로�
 const CERT = /(기사|기능사|기능장|산업기사|자격증|면허|자격|컴퓨터활용능력|컴활|워드프로세서|한국사능력검정|TOEIC|토익|OPIc|오픽|토플|TOEFL|IELTS|MOS)/i;
 export const skillsLabel = s => { const v = String(s || '').trim(); return !v ? '' : (CERT.test(v) ? '자격과 도구' : '사용 기술'); };
 
+const degreeLine = S => [S.school, wordOf(S, 'major'), S.degree].map(x => String(x || '').trim()).filter(Boolean).join(' · ');
 /* 이력서 기본 칸. 서버가 준 r.profile(label, value)이 있으면 그 값을 쓰고(기술 칸 이름 skillsLabel 포함),
    학교는 서버로 보내지 않으므로 학력에만 화면에서 곁들인다. 비자·연락처·이메일도 화면에서만 넣는다 */
 export function resumeRows(S) {
   const server = Array.isArray(S.resumeProfile) ? S.resumeProfile.filter(r => r && r.label && r.value) : null;
   let rows;
   if (server && server.length) {
-    rows = server.map(({ label, value }) => [label, label === '학력' ? [S.school, value].map(x => String(x || '').trim()).filter(Boolean).join(' · ') : value]);
+    const cert = wordOf(S, 'cert');
+    rows = server.map(({ label, value }) => [label, label === '학력' ? degreeLine(S) || value : cert && (label === '사용 기술' || label === '자격과 도구') ? cert : value]);
   } else {
-    const cert = String(S.cert || '').trim();
+    const cert = wordOf(S, 'cert');
     rows = [
-      ['학력', [S.school, S.major, S.degree].map(x => String(x || '').trim()).filter(Boolean).join(' · ')],
+      ['학력', degreeLine(S)],
       ['한국어', koreanLevel(S)],
       ['언어', (S.langs || []).join(', ')],
       [skillsLabel(cert) || '사용 기술', cert],
@@ -90,7 +107,7 @@ export function resumeRows(S) {
   }
   rows = rows.filter(([, v]) => v !== null && v !== undefined && String(v).trim() !== '');
   if (!rows.some(([k]) => k === '학력')) {
-    const deg = [S.school, S.major, S.degree].map(x => String(x || '').trim()).filter(Boolean).join(' · ');
+    const deg = degreeLine(S);
     if (deg) rows.unshift(['학력', deg]);
   }
   if (!rows.some(([k]) => k === '비자') && S.visa) rows.push(['비자', S.visa]);
@@ -100,9 +117,9 @@ export function resumeRows(S) {
 }
 
 function profileOf(S) {
-  const cert = String(S.cert || '').trim();
+  const cert = wordOf(S, 'cert');
   const serverLabel = (Array.isArray(S.resumeProfile) ? S.resumeProfile : []).map(r => r?.label).find(l => l === '사용 기술' || l === '자격과 도구');
-  const degree = [S.school, S.major, S.degree].map(x => String(x || '').trim()).filter(Boolean).join(' · ');
+  const degree = degreeLine(S);
   return {
     photoSlot: true,
     degree: degree || null,

@@ -48,7 +48,7 @@ function readProfile(v) {
     nationality: noPrivate(str(v.nationality, 'profile.nationality', 30)),
     language: readLangField(v.language, 'profile.language'),
     languages: array(v.languages ?? [], 'profile.languages', 10).map((x, i) => noPrivate(str(x, `profile.languages[${i}]`, 30))),
-    major: noPrivate(str(v.major, 'profile.major', 50)),
+    major: noPrivate(str(v.major, 'profile.major', 100)),
     skills: noPrivate(str(v.skills, 'profile.skills', 200))
   };
 }
@@ -96,7 +96,7 @@ function readStudent(v) {
     language: readLang(v.language), visa: pick(v.visa, options.VISAS, 'student.visa'),
     degree: pick(v.degree, options.DEGREES, 'student.degree'), topik, kiip, workYears,
     /* 국적은 공고의 국적 조건과 비교할 때만 쓴다. AI에 보내는 글에는 넣지 않는다. 고르지 않으면 빈 값 */
-    nationality: v.nationality ? pick(v.nationality, options.NATIONALITIES, 'student.nationality') : '', major: noPrivate(str(v.major, 'student.major', 50)), skills: noPrivate(str(v.skills, 'student.skills', 200)),
+    nationality: v.nationality ? pick(v.nationality, options.NATIONALITIES, 'student.nationality') : '', major: noPrivate(str(v.major, 'student.major', 100)), skills: noPrivate(str(v.skills, 'student.skills', 200)),
     languages: array(v.languages ?? [], 'student.languages', 10).map(x => pick(x, options.LANGUAGES, 'student.languages')),
     wantedJobs: array(v.wantedJobs, 'student.wantedJobs', 10).map(x => pick(x, options.CATEGORIES, 'student.wantedJobs'))
   };

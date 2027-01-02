@@ -16,7 +16,7 @@ const SCHEMA = {
   fit: obj({ needs: arr({ need: str, need_native: str, source: str, level: { type: 'string', enum: ['have', 'near', 'none'] }, refs, ko: str, native: str }), main: refs }),
   letter: obj({ sections: arr({ title: str, sentences: arr({ ko: str, native: str, kind: { type: 'string', enum: ['fact', 'wish'] }, refs }) }) }),
   answers: obj({ answers: arr({ n: { type: 'integer' }, sentences: arr({ ko: str, native: str, kind: { type: 'string', enum: ['fact', 'wish'] }, refs }), ask: str, ask_native: str }) }),
-  resume: obj({ groups: arr({ title: str, period: str, refs, items: arr({ ko: str, native: str, refs }) }) }),
+  resume: obj({ groups: arr({ title: str, period: str, refs, items: arr({ ko: str, native: str, refs }) }), major_ko: str, skills_ko: str }),
   repair: obj({ results: arr({ i: { type: 'integer' }, drop: bool, ko: str, native: str, refs }) }),
   portfolio: obj({ cases: arr({ title: str, sentences: arr({ part: { type: 'string', enum: ['상황', '한 일', '결과', '이어지는 점'] }, ko: str, native: str, kind: { type: 'string', enum: ['fact', 'wish'] }, refs }) }) }),
   verify: obj({ results: arr({ i: { type: 'integer' }, ok: bool, opinion: bool, problem: str, problem_native: str }) }),
@@ -86,7 +86,13 @@ const arrayOf = x => (Array.isArray(x) ? x : []);
 const text = x => String(x ?? '').trim();
 /* 서류 단계에서 학생의 언어: 화면이 보낸 값, 없으면 원래 답변(quote)에서 어림한다 */
 const langOf = (student, facts) => student.language || guessLang(facts.map(f => f.quote).join(' '));
-const withPeriod = s => s.ko + (s.period ? ' (기간: ' + s.period + ')' : '');
+/* 학생이 모국어로 적은 전공과 자격증: 한글이 하나도 없는 글만 한국어로 바꾼다 */
+const notKo = v => /\p{L}/u.test(v) && !/[가-힣]/.test(v);
+/* AI가 바꾼 말이 뜻을 더하지 않았는지 본다. 숫자와 개수가 그대로이고 학위를 붙이지 않았을 때만 쓴다. 아니면 빈 글 */
+export function koWord(from, to, max = 50) {
+  const a = text(from), b = text(to), digits = v => (v.match(/\d+/g) || []).sort().join(), count = v => v.split(/[,，、/]/).filter(x => x.trim()).length;
+  return notKo(a) && /[가-힣]/.test(b) && [...b].length <= max && digits(a) === digits(b) && count(b) <= count(a) && !/학사|석사|박사/.test(b) ? b : '';
+}
 
 /* 앞 문장을 가리키는 말로 시작하는 문장 */
 const POINTER = /^(이렇게|이런|이러한|이와 같|그런|그렇게|이를|그때|(이|그|위|앞의)\s*(두\s*|세\s*)?(경험|일|활동|사례))/;
@@ -186,14 +192,14 @@ export function makeAgent(ai) {
 
   /* 근거 확인: 코드 검사를 먼저 하고, 통과한 문장만 다른 AI 호출로 다시 대조한다 */
   async function verify(list, src, who, signal) {
-    const out = list.map(s => ({ ...s, ...checkSentence({ ...s, ko: withPeriod(s) }, src) }));
+    const out = list.map(s => ({ ...s, ...checkSentence(s, src) }));
     const todo = out.map((s, i) => ({ s, i })).filter(x => x.s.status !== 'bad');
     if (!todo.length) return out;
     let r = {};
     try {
       r = await ai('verify', {
         system: RULE + '문장이 근거에 있는 내용만 말하는지 엄격하게 대조한다.\n- 근거에 없는 경력, 기간, 역할, 성과, 능력, 이유가 하나라도 있으면 ok는 false다.\n- 역할이나 결과를 근거보다 크게 말해도 false다.\n- 꾸미는 말도 하나씩 대조한다. 근거에는 팔았다고만 있는데 "준비한 음식"이라고 하면 false다.\n- 앞으로의 바람을 말하는 문장은 과거 사실을 지어내지 않았으면 true다.\n- 근거는 학생이 확인한 한국어 문장이다. 근거가 여러 개면 하나하나 따로 본다. 서로 다른 경험의 내용(장소, 기간, 역할, 숫자)을 섞어 새로운 사실을 만들면 false다.\n- 같은 뜻을 다르게 표현한 것은 true다.\n- opinion은 ok가 false일 때만 본다. 사실은 모두 근거에 있고, 근거에 없는 부분이 그 행동에서 바로 나온 학생의 생각(내 강점, 배운 점, 느낀 점)뿐이면 true다. 근거에 없는 경력, 기간, 숫자, 역할, 행동, 결과, 다른 사람의 평가가 하나라도 있으면 false다.\n- problem에는 근거에 없는 부분을 짧은 한국어로 쓰고, problem_native에는 같은 뜻을 ' + langName(langOf(who.student, who.facts)) + '로 쓴다. 학생이 읽는다. 없으면 둘 다 빈 글로 둔다.\n- i는 문장 번호다. 모든 문장에 답한다.',
-        user: data(todo.map(({ s, i }) => i + '. 문장(' + (s.kind === 'wish' ? '바람' : '사실') + '): ' + withPeriod(s) + '\n   근거: ' + s.refs.map(k => src[k].all || src[k].text).join(' / ')).join('\n')), schema: SCHEMA.verify, input: { student: who.student, facts: who.facts, sentences: todo.map(({ s, i }) => ({ i, ko: s.ko })) }
+        user: data(todo.map(({ s, i }) => i + '. 문장(' + (s.kind === 'wish' ? '바람' : '사실') + '): ' + s.ko + '\n   근거: ' + s.refs.map(k => src[k].all || src[k].text).join(' / ')).join('\n')), schema: SCHEMA.verify, input: { student: who.student, facts: who.facts, sentences: todo.map(({ s, i }) => ({ i, ko: s.ko })) }
       }, signal);
     } catch (e) { if (signal?.aborted) throw e; }
     const got = new Map(arrayOf(r.results).map(x => [Number(x.i), x]));
@@ -276,20 +282,23 @@ export function makeAgent(ai) {
     const facts = factsFor(all, posting);
     const src = buildSources(student, facts, posting.text), L = langName(langOf(student, facts)), input = { student, facts, posting, src };
     const sentence = (section, x, kind) => ({ section, ko: text(x.ko), native: text(x.native), kind, refs: arrayOf(x.refs).map(String) });
-    let list, answers, profile;
+    let list, answers, profile, words, spans = [];
     if (type === 'resume') {
       const r = await ai('resume', {
-        system: RULE + '한국 회사에 낼 이력서의 "경험" 칸을 쓴다. 학력, 한국어, 언어 칸은 화면이 조건으로 따로 만들므로 쓰지 않는다.\n- 학생이 확인한 사실(F)만 쓴다. 공고(P)는 무엇을 앞에 둘지 정할 때만 본다.\n- 같은 곳에서 한 일이나 같은 활동은 묶음(groups) 하나로 묶는다. 묶음은 최대 4개.' + (main.length ? '\n- 중심 경험은 ' + main.join(', ') + '이다. 이 경험의 묶음을 맨 앞에 쓰고, 그 묶음의 첫 항목에는 중심 경험 가운데 공고의 주된 업무와 가장 가까운 사실을 반드시 쓴다(예: 카페에서 매주 새 메뉴를 소개하는 인스타그램 게시물을 베트남어로 작성). 같은 곳에서 한 일이 여러 개여도 공고와 가까운 사실이 빠지거나 다른 항목에 묻히지 않게 한다. 나머지 묶음은 공고의 업무와 가까운 순서로 쓴다.' : '') + '\n- title은 근무처나 활동 이름과 맡은 자리를 짧은 명사구로 쓴다. 예: "서면 카페 아르바이트", "학생 동아리 웹사이트 조별 과제". 근거에 있는 말만 쓴다.\n- period에는 그 일을 언제, 얼마 동안 했는지 학생이 말한 만큼만 쓴다. 예: 5개월, 주말. 말하지 않았으면 빈 글로 두고, 연도를 짐작하지 않는다.\n- items는 그 묶음에서 학생이 실제로 한 일. 하나에 내용 하나, 묶음마다 1~3개. 공고의 업무와 가까운 항목부터 쓴다. "~ 담당"이나 "~하는 방법 습득"처럼 맡은 자리나 배운 점만 적지 말고, 실제로 한 행동을 구체적인 짧은 명사구로 쓴다. 예: "베트남 관광객에게 메뉴와 재료를 베트남어로 설명", "가격과 할인을 쉬운 한국어로 안내", "매장 계산 업무". 제목이나 기간을 되풀이하지 않는다.\n- 같은 일을 두 줄로 나눠 쓰지 않는다. 비슷한 항목은 하나로 합치고, 한 묶음 안의 항목은 서로 다른 일을 쓴다.' + RESUME_VOICE + '\n- 직함, 기간, 숫자, 성과를 만들지 않는다. 역할을 키우지 않는다. 말하지 않은 행동(준비, 기획, 제작 등)을 꾸미는 말로도 덧붙이지 않는다.\n- 지원하는 이유나 바람은 넣지 않는다.\n- 묶음과 항목마다 근거 번호 refs를 단다. native는 ' + L + ' 뜻이다.',
+        system: RULE + '한국 회사에 낼 이력서의 "경험" 칸을 쓴다. 학력, 한국어, 언어 칸은 화면이 조건으로 따로 만들므로 쓰지 않는다.\n- 학생이 확인한 사실(F)만 쓴다. 공고(P)는 무엇을 앞에 둘지 정할 때만 본다.\n- 같은 곳에서 한 일이나 같은 활동은 묶음(groups) 하나로 묶는다. 묶음은 최대 4개.' + (main.length ? '\n- 중심 경험은 ' + main.join(', ') + '이다. 이 경험의 묶음을 맨 앞에 쓰고, 그 묶음의 첫 항목에는 중심 경험 가운데 공고의 주된 업무와 가장 가까운 사실을 반드시 쓴다(예: 카페에서 매주 새 메뉴를 소개하는 인스타그램 게시물을 베트남어로 작성). 같은 곳에서 한 일이 여러 개여도 공고와 가까운 사실이 빠지거나 다른 항목에 묻히지 않게 한다. 나머지 묶음은 공고의 업무와 가까운 순서로 쓴다.' : '') + '\n- title은 근무처나 활동 이름과 맡은 자리를 짧은 명사구로 쓴다. 예: "서면 카페 아르바이트", "학생 동아리 웹사이트 조별 과제". 근거에 있는 말만 쓴다.\n- period에는 그 일을 언제, 얼마 동안 했는지 학생이 말한 만큼만 쓴다. 예: 5개월, 주말. 말하지 않았으면 빈 글로 두고, 연도를 짐작하지 않는다.\n- items는 그 묶음에서 학생이 실제로 한 일. 하나에 내용 하나, 묶음마다 1~3개. 공고의 업무와 가까운 항목부터 쓴다. "~ 담당"이나 "~하는 방법 습득"처럼 맡은 자리나 배운 점만 적지 말고, 실제로 한 행동을 구체적인 짧은 명사구로 쓴다. 예: "베트남 관광객에게 메뉴와 재료를 베트남어로 설명", "가격과 할인을 쉬운 한국어로 안내", "매장 계산 업무". 제목이나 기간을 되풀이하지 않는다.\n- 같은 일을 두 줄로 나눠 쓰지 않는다. 비슷한 항목은 하나로 합치고, 한 묶음 안의 항목은 서로 다른 일을 쓴다.' + RESUME_VOICE + '\n- 직함, 기간, 숫자, 성과를 만들지 않는다. 역할을 키우지 않는다. 말하지 않은 행동(준비, 기획, 제작 등)을 꾸미는 말로도 덧붙이지 않는다.\n- 지원하는 이유나 바람은 넣지 않는다.\n- 묶음과 항목마다 근거 번호 refs를 단다. native는 ' + L + ' 뜻이다.\n- major_ko와 skills_ko는 ' + (notKo(text(student.major)) || notKo(text(student.skills)) ? '학생이 모국어로 적은 전공(S1)과 자격증·도구(S5)를 한국 이력서에 쓰는 한국어로 옮긴 말이다. 예: "Quản trị kinh doanh" → "경영학". 학위나 급수를 더하지 않고, 프로그램과 시험 이름은 그대로 둔다. 이미 한국어이거나 없으면 빈 글로 둔다.' : '빈 글로 둔다.'),
         user: data(listOf(src)), schema: SCHEMA.resume, input
       }, signal);
-      /* 묶음의 제목과 기간도 근거와 대조한다. 걸리면 제목은 "경험 1"로, 기간은 비운다. 기간은 묶음의 첫 항목에 붙인다 */
+      /* 묶음의 제목과 기간도 근거와 대조한다. 걸리면 제목은 "경험 1"로, 기간은 비운다.
+         기간은 묶음 전체의 기간이다. 항목에 붙여 대조하면 "그 일만 8개월 했다"로 읽혀 맞는 항목이 빠지므로 따로(spans) 대조한다 */
       list = arrayOf(r.groups).slice(0, 4).flatMap((g, n) => {
         const items = arrayOf(g.items).filter(x => text(x.ko)).slice(0, 3), gRefs = [...new Set([...arrayOf(g.refs), ...items.flatMap(x => arrayOf(x.refs))].map(String).filter(k => k[0] !== 'P'))];
         const title = text(g.title), period = text(g.period), sure = ko => ko && gRefs.length && [...ko].length <= 60 && checkSentence({ ko, kind: 'fact', refs: gRefs }, src).status === 'ok';
         const head = sure(title) ? title : '경험 ' + (n + 1), when = period && sure(head + ' (기간: ' + period + ')') ? period : '';
-        return items.map((x, i) => ({ ...sentence(head, x, 'fact'), period: i ? '' : when, ...(i || !when ? {} : { refs: [...new Set([...arrayOf(x.refs).map(String), ...gRefs])] }) }));
+        if (when) spans.push({ group: n, period: when, section: head, ko: head + ' (기간: ' + when + ')', kind: 'fact', refs: gRefs });
+        return items.map(x => ({ ...sentence(head, x, 'fact'), period: '', group: n }));
       });
-      profile = profileOf(student);
+      words = { major: koWord(student.major, r.major_ko), skills: koWord(student.skills, r.skills_ko, 200) };
+      profile = profileOf({ ...student, major: words.major || student.major, skills: words.skills || student.skills });
     } else if (type === 'portfolio') {
       const r = await ai('portfolio', {
         system: RULE + '한국 회사에 낼 포트폴리오(경험 사례 정리) 초안을 쓴다. 이력서보다 자세하고 자기소개서보다 짧게, 경험 하나를 사례 하나로 정리한다.\n- 사례는 최대 3개. ' + (main.length ? '중심 경험 ' + main.join(', ') + '부터 쓰고, ' : '') + '나머지는 공고의 업무와 가까운 경험만 쓴다. 해 본 일(F)이 아닌 지원 이유나 바람으로는 사례를 만들지 않는다.\n- 같은 경험(같은 근무처나 같은 활동)은 사례 하나로만 쓴다. 한 곳에서 한 일이 여러 개면 사례를 나누지 말고 그 사례의 "한 일"에 함께 쓴다. 같은 카페의 인스타그램 게시물 작성과 메뉴 설명, 같은 축제 봉사의 통역과 안내소 응대는 각각 사례 하나다.\n- title은 그 경험을 25자 안팎의 짧은 한국어 명사구로 쓴다. 근거에 있는 말만 쓰고 직함이나 성과를 붙이지 않는다.\n- 사례마다 part 순서대로 쓴다: "상황" 1문장(언제, 어디서, 무슨 일), "한 일" 1~3문장(학생이 직접 한 행동), "결과" 0~1문장(학생이 말한 결과가 있을 때만), "이어지는 점" 1문장(이 경험을 공고의 어느 업무에 살릴 수 있는지, kind는 wish).\n- 면접에서 3줄로 말하듯 담백하게 쓴다: 상황(문제나 장면) → 내가 직접 한 일 → 결과. "상황"은 언제, 어디서, 무슨 일이 있었는지 30자 안팎 1문장, "한 일"은 내가 직접 한 행동만 1~2문장, "결과"는 달라진 점만 1문장으로 쓴다. "한 일"은 "제가"를 넣지 않아도 내가 한 일임이 분명하게 쓴다.\n- 상황, 한 일, 결과, 이어지는 점에서 같은 낱말이나 같은 내용을 되풀이하지 않는다. 상황에는 배경만, 한 일에는 직접 한 행동만, 결과에는 달라진 점만 쓴다. 이어지는 점에서는 앞의 상황이나 한 일을 되풀이하지 말고, 이 경험을 공고의 어느 업무에 어떻게 살릴지만 쓴다. "이 경험을 살려" 같은 상투구를 사례마다 똑같이 쓰지 않는다.' + LETTER + L + '로 쓴다.',
@@ -311,16 +320,24 @@ export function makeAgent(ai) {
       }, signal);
       list = arrayOf(r.sections).flatMap(s => arrayOf(s.sentences).map(x => sentence(text(s.title), x, x.kind === 'wish' ? 'wish' : 'fact')));
     }
-    let checked = await verify(list.filter(s => s.ko), src, { student, facts }, signal);
+    list = list.filter(s => s.ko);
+    let checked = await verify([...list, ...spans], src, { student, facts }, signal);
+    /* 기간은 그 묶음에서 빠지지 않은 첫 항목에 둔다. 첫 항목이 빠져도 기간은 남는다 */
+    for (const x of checked.splice(list.length)) {
+      const s = x.status === 'bad' ? null : checked.find(s => s.group === x.group && s.status !== 'bad');
+      if (s) Object.assign(s, { period: x.period, refs: [...new Set([...s.refs, ...x.refs])] });
+    }
+    checked = checked.map(({ group, ...s }) => s);
     /* 이력서 항목은 서로 이어지지 않으므로 고치지 않는다 */
     if (type !== 'resume') checked = await repair(checked, src, { student, facts }, signal);
-    return { type, sentences: checked, sources: publicSources(src), ...(profile ? { profile } : {}), ...(answers ? { questions: answers.map(({ sentences, ...q }) => q) } : {}) };
+    return { type, sentences: checked, sources: publicSources(src), ...(profile ? { profile } : {}), ...(words?.major || words?.skills ? { words } : {}), ...(answers ? { questions: answers.map(({ sentences, ...q }) => q) } : {}) };
   }
 
-  /* 학생이 고친 문장을 다시 확인한다. 근거 번호가 없으면 확인한 경험 전체와 대조한다 */
+  /* 학생이 고친 문장을 다시 확인한다. 근거 번호가 없으면 확인한 경험 전체와 대조한다.
+     이력서의 기간(period)은 학생이 화면에서 직접 적는 칸이라 문장과 함께 대조하지 않는다 */
   async function verifySentences({ student, facts, posting, sentences }, signal) {
     const src = buildSources(student, factsFor(facts, posting), posting?.text);
-    return { sentences: await verify(sentences.map(s => ({ ...s, refs: s.refs.length ? s.refs : refsForClaim(withPeriod(s), src) })), src, { student, facts }, signal), sources: publicSources(src) };
+    return { sentences: await verify(sentences.map(s => ({ ...s, refs: s.refs.length ? s.refs : refsForClaim(s.ko, src) })), src, { student, facts }, signal), sources: publicSources(src) };
   }
 
   /* 회사별 한 장 작업물: 학생이 이미 한 일이 아니라, 지원 회사를 위해 입사 전에 미리 구상해 본 아이디어 제안이다.

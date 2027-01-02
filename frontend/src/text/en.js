@@ -805,7 +805,8 @@ export default {
   '안전한 알바': 'Safe job',
   '위험한 알바': 'Risky job',
   '예: 지원 동기와 입사 후 포부를 적어 주세요.': 'e.g. Your motivation and plans after joining.',
-  '예: 2026년 3월부터 5개월': 'e.g. From March 2026, 5 months',
+  '적어 준 말을 한국어로 바꿨어요. 맞는지 보고, 다르면 고쳐 주세요.': 'We changed what you wrote into Korean. Check it, and fix it if it is wrong.',
+  '한국어로 적어 주세요. 적은 그대로 이력서에 들어가요.': 'Please write this in Korean. It goes into your resume exactly as typed.',
   '상담 연락처 자세히 보기': 'More contact details',
   /* ---------- 고정 질문: backend/src/agent.js의 FIRST·HOW·OTHER·WHY·PLAN과 같은 문장 ---------- */
   '학교, 아르바이트, 동아리에서 가장 기억에 남는 경험을 말해 주세요. 그때 무엇을 했나요? 어떤 언어로 답해도 됩니다.': 'Tell us about an experience you remember most from school, a part-time job or a club. What did you do? You can answer in any language.',

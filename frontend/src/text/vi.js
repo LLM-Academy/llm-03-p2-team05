@@ -805,7 +805,8 @@ export default {
   '안전한 알바': 'Ví dụ an toàn',
   '위험한 알바': 'Ví dụ nguy hiểm',
   '예: 지원 동기와 입사 후 포부를 적어 주세요.': 'Ví dụ: Lý do ứng tuyển và kế hoạch sau khi vào làm.',
-  '예: 2026년 3월부터 5개월': 'Ví dụ: Từ tháng 3/2026, 5 tháng',
+  '적어 준 말을 한국어로 바꿨어요. 맞는지 보고, 다르면 고쳐 주세요.': 'Mình đã đổi phần bạn viết sang tiếng Hàn. Hãy xem có đúng không, nếu sai thì sửa lại nhé.',
+  '한국어로 적어 주세요. 적은 그대로 이력서에 들어가요.': 'Hãy viết bằng tiếng Hàn. Nội dung này được đưa nguyên văn vào sơ yếu lý lịch.',
   '상담 연락처 자세히 보기': 'Xem chi tiết liên hệ tư vấn',
   /* ---------- 고정 질문: backend/src/agent.js의 FIRST·HOW·OTHER·WHY·PLAN과 같은 문장 ---------- */
   '학교, 아르바이트, 동아리에서 가장 기억에 남는 경험을 말해 주세요. 그때 무엇을 했나요? 어떤 언어로 답해도 됩니다.': 'Hãy kể về một trải nghiệm bạn nhớ nhất ở trường, khi làm thêm hoặc trong câu lạc bộ. Lúc đó bạn đã làm gì?',
